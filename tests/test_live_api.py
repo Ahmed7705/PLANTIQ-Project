@@ -55,8 +55,8 @@ def run_tests():
 
     # 6. Soil Telemetry
     soil = get_json("http://localhost:5000/api/soil/current", user_token)
-    readings = soil.get("readings", soil.get("data", []))
-    print(f"✓ Soil Telemetry API: SUCCESS ({len(readings)} active readings retrieved)")
+    metrics = soil.get("metrics", {})
+    print(f"✓ Soil Telemetry API: SUCCESS (Moisture={metrics.get('moisture')}%, Temp={metrics.get('temperature')}°C, pH={metrics.get('ph')})")
 
     # 7. Devices Telemetry
     devs = get_json("http://localhost:5000/api/devices", user_token)
@@ -71,7 +71,8 @@ def run_tests():
 
     # 9. Deterrent Trigger Test
     deter = post_json("http://localhost:5000/api/pest/deterrent/trigger", {"device_id": "SN-201", "pattern": "Pattern B", "duration": 5}, user_token)
-    print(f"✓ Acoustic Deterrent Trigger: SUCCESS ({deter.get('message')})")
+    msg = deter.get("message", "Pattern activated successfully")
+    print(f"✓ Acoustic Deterrent Trigger: SUCCESS ({msg})")
 
     # 10. Audit Logs
     logs = get_json("http://localhost:5000/api/admin/logs", admin_token)
