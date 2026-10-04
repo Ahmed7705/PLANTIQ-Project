@@ -120,6 +120,20 @@ const App = {
     document.getElementById('confirm-modal-close').addEventListener('click', () => this.closeConfirmModal());
     document.getElementById('confirm-modal-cancel').addEventListener('click', () => this.closeConfirmModal());
 
+    // Backdrop click dismiss
+    const gmEl = document.getElementById('generic-modal');
+    if (gmEl) {
+      gmEl.addEventListener('click', (e) => {
+        if (e.target.id === 'generic-modal') gmEl.classList.remove('active');
+      });
+    }
+    const cmEl = document.getElementById('confirm-modal');
+    if (cmEl) {
+      cmEl.addEventListener('click', (e) => {
+        if (e.target.id === 'confirm-modal') cmEl.classList.remove('active');
+      });
+    }
+
     // Hash change routing
     window.addEventListener('hashchange', () => {
       const screen = window.location.hash.replace('#/', '');
@@ -265,6 +279,12 @@ const App = {
   renderScreen(name) {
     const viewport = document.getElementById('app-viewport');
     const pageTitle = document.getElementById('page-title');
+
+    // Dismiss any active modals upon navigation
+    const gm = document.getElementById('generic-modal');
+    if (gm) gm.classList.remove('active');
+    const cm = document.getElementById('confirm-modal');
+    if (cm) cm.classList.remove('active');
 
     switch (name) {
       case 'landing':
@@ -589,19 +609,10 @@ const App = {
           <h2 style="font-size: 2rem; font-weight: 800; margin-bottom: 8px;" data-i18n="welcome_back">${I18N.t('welcome_back')}</h2>
           <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 28px;" data-i18n="login_sub">${I18N.t('login_sub')}</p>
 
-          <!-- Quick Test Credentials Box -->
-          <div style="background-color: var(--bg-surface-elevated); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 12px; margin-bottom: 20px; font-size: 0.82rem;">
-            <div style="color: var(--primary); font-weight: 700; margin-bottom: 4px;">Quick Credentials:</div>
-            <div style="display: flex; gap: 8px; margin-top: 6px;">
-              <button class="btn btn-sm btn-secondary" onclick="App.fillLogin('kali', 'sss@admin')">Admin: kali</button>
-              <button class="btn btn-sm btn-secondary" onclick="App.fillLogin('yara', 'farmer@plant')">Manager: yara</button>
-            </div>
-          </div>
-
           <form id="login-form">
             <div class="form-group">
               <label class="form-label" data-i18n="email_or_user">${I18N.t('email_or_user')}</label>
-              <input type="text" id="login-identifier" class="form-input" placeholder="e.g. kali or admin@plantiq.com" required value="kali">
+              <input type="text" id="login-identifier" class="form-input" placeholder="e.g. username or email" required autocomplete="username">
             </div>
 
             <div class="form-group">
@@ -609,7 +620,7 @@ const App = {
                 <label class="form-label" style="margin-bottom: 0;" data-i18n="password">${I18N.t('password')}</label>
                 <a href="#/login" style="color: var(--primary); font-size: 0.8rem; text-decoration: none;" data-i18n="forgot_password">${I18N.t('forgot_password')}</a>
               </div>
-              <input type="password" id="login-password" class="form-input" placeholder="••••••••" required value="sss@admin">
+              <input type="password" id="login-password" class="form-input" placeholder="••••••••" required autocomplete="current-password">
             </div>
 
             <button type="submit" class="btn btn-primary" style="width: 100%; padding: 12px; font-size: 1rem; margin-top: 10px;" id="login-submit-btn" data-i18n="sign_in">
@@ -663,11 +674,6 @@ const App = {
         this.showToast(res.error || 'Login failed', 'critical');
       }
     });
-  },
-
-  fillLogin(user, pwd) {
-    document.getElementById('login-identifier').value = user;
-    document.getElementById('login-password').value = pwd;
   },
 
   // -------------------------------------------------------------

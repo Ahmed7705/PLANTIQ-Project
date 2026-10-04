@@ -110,7 +110,7 @@ def get_historical_records():
     if category == 'sensors':
         rows = query_db("""
             SELECT 'SENSOR' as record_type, record_id as id, device_id as source,
-                   CONCAT('Moisture: ', moisture_value, '%, Temp: ', temperature, '°C, pH: ', ph_level) as summary,
+                   CONCAT('Moisture: ', moisture_value, '%%, Temp: ', temperature, '°C, pH: ', ph_level) as summary,
                    'INFO' as badge_level, timestamp
             FROM sensor_data
             ORDER BY timestamp DESC LIMIT %s OFFSET %s
@@ -118,7 +118,7 @@ def get_historical_records():
     elif category == 'detections':
         rows = query_db("""
             SELECT 'PEST' as record_type, detection_id as id, camera_name as source,
-                   CONCAT(pest_type, ' (', confidence, '%) - ', threat_level) as summary,
+                   CONCAT(pest_type, ' (', confidence, '%%) - ', threat_level) as summary,
                    threat_level as badge_level, timestamp
             FROM pest_detections
             ORDER BY timestamp DESC LIMIT %s OFFSET %s
@@ -126,7 +126,7 @@ def get_historical_records():
     elif category == 'diseases':
         rows = query_db("""
             SELECT 'DISEASE' as record_type, health_id as id, plant_type as source,
-                   CONCAT(disease_name, ' (', confidence, '%) - ', health_status) as summary,
+                   CONCAT(disease_name, ' (', confidence, '%%) - ', health_status) as summary,
                    health_status as badge_level, timestamp
             FROM plant_health
             ORDER BY timestamp DESC LIMIT %s OFFSET %s
@@ -139,7 +139,7 @@ def get_historical_records():
             FROM alerts
             UNION ALL
             SELECT 'PEST' as record_type, detection_id as id, camera_name as source,
-                   CONCAT(pest_type, ' (', confidence, '%)') as summary, threat_level as badge_level, timestamp
+                   CONCAT(pest_type, ' (', confidence, '%%)') as summary, threat_level as badge_level, timestamp
             FROM pest_detections
             ORDER BY timestamp DESC LIMIT %s OFFSET %s
         """, (limit, offset))
