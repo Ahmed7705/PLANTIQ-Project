@@ -151,7 +151,7 @@ const App = {
     document.getElementById('app-sidebar').classList.remove('open');
 
     // Check if auth pages or fullwidth landing
-    const isAuthPage = screenName === 'login' || screenName === 'register' || screenName === 'landing';
+    const isAuthPage = screenName === 'login' || screenName === 'register' || screenName === 'landing' || screenName === 'verify-email' || screenName === 'forgot-password';
     const sidebar = document.getElementById('app-sidebar');
     const header = document.getElementById('app-header');
     const viewport = document.getElementById('app-viewport');
@@ -210,6 +210,11 @@ const App = {
       <button class="nav-item ${this.currentScreen === 'pest' ? 'active' : ''}" onclick="App.navigate('pest')">
         ${Icons.pest}
         <span data-i18n="nav_pest">${I18N.t('nav_pest')}</span>
+      </button>
+      <button class="nav-item ${this.currentScreen === 'ai-chat' ? 'active' : ''}" onclick="App.navigate('ai-chat')">
+        ${Icons.bot}
+        <span data-i18n="nav_ai_chat">${I18N.t('nav_ai_chat')}</span>
+        <span class="badge badge-optimal" style="font-size: 0.65rem; padding: 2px 6px; margin-inline-start: auto;">AI</span>
       </button>
 
       <div class="nav-section-title" data-i18n="nav_system">${I18N.t('nav_system')}</div>
@@ -308,9 +313,21 @@ const App = {
         pageTitle.textContent = I18N.t('create_account');
         this.renderRegister(viewport);
         break;
+      case 'verify-email':
+        pageTitle.textContent = I18N.t('verify_email_title');
+        this.renderVerifyEmail(viewport);
+        break;
+      case 'forgot-password':
+        pageTitle.textContent = I18N.t('forgot_password_title');
+        this.renderForgotPassword(viewport);
+        break;
       case 'dashboard':
         pageTitle.textContent = I18N.t('nav_dashboard');
         this.renderDashboard(viewport);
+        break;
+      case 'ai-chat':
+        pageTitle.textContent = I18N.t('nav_ai_chat');
+        this.renderAIChat(viewport);
         break;
       case 'soil':
         pageTitle.textContent = I18N.t('nav_soil');
@@ -734,7 +751,7 @@ const App = {
             <div class="form-group">
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                 <label class="form-label" style="margin-bottom: 0;" data-i18n="password">${I18N.t('password')}</label>
-                <a href="#/login" style="color: var(--primary); font-size: 0.8rem; text-decoration: none;" data-i18n="forgot_password">${I18N.t('forgot_password')}</a>
+                <a href="#/forgot-password" onclick="event.preventDefault(); App.navigate('forgot-password');" style="color: var(--primary); font-size: 0.8rem; text-decoration: none;" data-i18n="forgot_password">${I18N.t('forgot_password')}</a>
               </div>
               <input type="password" id="login-password" class="form-input" placeholder="••••••••" required autocomplete="current-password">
             </div>
@@ -786,6 +803,10 @@ const App = {
         } else {
           this.navigate('dashboard');
         }
+      } else if (res.requires_verification) {
+        this.pendingVerificationEmail = res.email || identifier;
+        this.showToast(res.error || 'Please verify your email address to activate your account.', 'warning');
+        this.navigate('verify-email');
       } else {
         this.showToast(res.error || 'Login failed', 'critical');
       }
@@ -882,13 +903,533 @@ const App = {
       });
 
       if (res.success) {
-        this.currentUser = res.user;
-        this.showToast('Account created successfully!', 'optimal');
-        this.navigate('dashboard');
+        this.pendingVerificationEmail = email;
+        this.showToast(res.message || 'Account created! Please check your email for the verification code.', 'optimal');
+        this.navigate('verify-email');
       } else {
         this.showToast(res.error || 'Registration failed', 'critical');
       }
     });
+  },
+
+  // -------------------------------------------------------------
+  // EMAIL VERIFICATION PAGE (OTP)
+  // -------------------------------------------------------------
+  renderVerifyEmail(container) {
+    const email = this.pendingVerificationEmail || '';
+    container.innerHTML = `
+      <div class="auth-page-container">
+        <div class="auth-form-side">
+          <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 24px;">
+            <div class="brand-icon-wrapper">${Icons.leaf}</div>
+            <strong style="font-size: 1.4rem;">Plant<span style="color: var(--primary);">IQ</span></strong>
+          </div>
+
+          <div style="width: 52px; height: 52px; border-radius: 14px; background: var(--primary-light); color: var(--primary); display: flex; align-items: center; justify-content: center; margin-bottom: 16px;">
+            ${Icons.mail}
+          </div>
+
+          <h2 style="font-size: 1.85rem; font-weight: 800; margin-bottom: 8px;" data-i18n="verify_email_title">${I18N.t('verify_email_title')}</h2>
+          <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 24px; line-height: 1.6;" data-i18n="verify_email_sub">${I18N.t('verify_email_sub')}</p>
+
+          <form id="verify-email-form">
+            <div class="form-group">
+              <label class="form-label" data-i18n="email_address">${I18N.t('email_address')}</label>
+              <input type="email" id="verify-email-input" class="form-input" value="${email}" placeholder="user@domain.com" required ${email ? 'readonly' : ''}>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" style="text-align: center; display: block;" data-i18n="otp_label">${I18N.t('otp_label')}</label>
+              <div class="otp-input-wrapper">
+                <input type="text" id="verify-otp-input" class="otp-input-large" maxlength="6" pattern="[0-9]{6}" placeholder="000000" autocomplete="one-time-code" autofocus required>
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%; padding: 12px; font-size: 1rem; margin-top: 10px;" id="verify-submit-btn" data-i18n="verify_btn">
+              ${I18N.t('verify_btn')}
+            </button>
+          </form>
+
+          <div style="margin-top: 20px; display: flex; justify-content: space-between; align-items: center; font-size: 0.88rem;">
+            <button type="button" class="btn btn-sm btn-secondary" id="resend-code-btn" data-i18n="resend_otp_btn">
+              ${I18N.t('resend_otp_btn')}
+            </button>
+            <a href="#/login" onclick="event.preventDefault(); App.navigate('login');" style="color: var(--primary); text-decoration: none; font-weight: 600;" data-i18n="back_to_login">
+              ${I18N.t('back_to_login')}
+            </a>
+          </div>
+        </div>
+
+        <div class="auth-image-side">
+          <img src="/assets/scenery/farm_login.jpg" alt="Field Verification">
+          <div class="auth-overlay-text">
+            <h3 style="font-size: 2.2rem; font-weight: 800; line-height: 1.2; margin-bottom: 12px;">Verified Agricultural Security</h3>
+            <p style="color: #E2E8F0; font-size: 1rem; max-width: 480px;">Protecting your farm data with authenticated zero-trust access controls.</p>
+          </div>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('verify-email-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const targetEmail = document.getElementById('verify-email-input').value.trim();
+      const code = document.getElementById('verify-otp-input').value.trim();
+      const btn = document.getElementById('verify-submit-btn');
+
+      if (code.length !== 6) {
+        this.showToast('Please enter the 6-digit verification code.', 'warning');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = I18N.t('loading');
+
+      const res = await API.auth.verifyEmail(targetEmail, code);
+      btn.disabled = false;
+      btn.textContent = I18N.t('verify_btn');
+
+      if (res.success) {
+        this.currentUser = res.user;
+        this.showToast('Email verified successfully! Welcome to PlantIQ.', 'optimal');
+        if (res.user && res.user.role === 'ADMIN') {
+          this.navigate('admin-dashboard');
+        } else {
+          this.navigate('dashboard');
+        }
+      } else {
+        this.showToast(res.error || 'Verification failed. Please check the code.', 'critical');
+      }
+    });
+
+    document.getElementById('resend-code-btn').addEventListener('click', async () => {
+      const targetEmail = document.getElementById('verify-email-input').value.trim();
+      if (!targetEmail) {
+        this.showToast('Please enter your email address first.', 'warning');
+        return;
+      }
+      const resendBtn = document.getElementById('resend-code-btn');
+      resendBtn.disabled = true;
+      resendBtn.textContent = I18N.t('loading');
+
+      const res = await API.auth.resendVerification(targetEmail);
+      resendBtn.disabled = false;
+      resendBtn.textContent = I18N.t('resend_otp_btn');
+
+      if (res.success) {
+        this.showToast(res.message || 'New verification code sent to your email.', 'optimal');
+      } else {
+        this.showToast(res.error || 'Failed to resend verification code.', 'critical');
+      }
+    });
+  },
+
+  // -------------------------------------------------------------
+  // FORGOT / RESET PASSWORD PAGE
+  // -------------------------------------------------------------
+  renderForgotPassword(container) {
+    container.innerHTML = `
+      <div class="auth-page-container">
+        <div class="auth-form-side">
+          <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 24px;">
+            <div class="brand-icon-wrapper">${Icons.leaf}</div>
+            <strong style="font-size: 1.4rem;">Plant<span style="color: var(--primary);">IQ</span></strong>
+          </div>
+
+          <div style="width: 52px; height: 52px; border-radius: 14px; background: rgba(239, 68, 68, 0.12); color: #EF4444; display: flex; align-items: center; justify-content: center; margin-bottom: 16px;">
+            ${Icons.key}
+          </div>
+
+          <h2 style="font-size: 1.85rem; font-weight: 800; margin-bottom: 8px;" id="pwd-flow-title" data-i18n="forgot_password_title">${I18N.t('forgot_password_title')}</h2>
+          <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 24px; line-height: 1.6;" id="pwd-flow-sub" data-i18n="forgot_password_sub">${I18N.t('forgot_password_sub')}</p>
+
+          <!-- Step 1: Request Code Form -->
+          <form id="forgot-req-form">
+            <div class="form-group">
+              <label class="form-label" data-i18n="email_address">${I18N.t('email_address')}</label>
+              <input type="email" id="forgot-email" class="form-input" placeholder="user@domain.com" required autocomplete="email">
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%; padding: 12px; font-size: 1rem; margin-top: 10px;" id="send-reset-btn" data-i18n="send_code_btn">
+              ${I18N.t('send_code_btn')}
+            </button>
+          </form>
+
+          <!-- Step 2: Reset Form (Hidden until code is sent) -->
+          <form id="forgot-reset-form" style="display: none;">
+            <div class="form-group">
+              <label class="form-label" style="text-align: center; display: block;" data-i18n="otp_label">${I18N.t('otp_label')}</label>
+              <div class="otp-input-wrapper">
+                <input type="text" id="reset-code-input" class="otp-input-large" maxlength="6" pattern="[0-9]{6}" placeholder="000000" required>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" data-i18n="new_password_label">${I18N.t('new_password_label')}</label>
+              <input type="password" id="reset-new-password" class="form-input" placeholder="••••••••" required autocomplete="new-password">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" data-i18n="confirm_new_password_label">${I18N.t('confirm_new_password_label')}</label>
+              <input type="password" id="reset-confirm-password" class="form-input" placeholder="••••••••" required autocomplete="new-password">
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%; padding: 12px; font-size: 1rem; margin-top: 10px;" id="reset-submit-btn" data-i18n="update_password_btn">
+              ${I18N.t('update_password_btn')}
+            </button>
+          </form>
+
+          <div style="margin-top: 24px; text-align: center; font-size: 0.9rem;">
+            <a href="#/login" onclick="event.preventDefault(); App.navigate('login');" style="color: var(--primary); text-decoration: none; font-weight: 600;" data-i18n="back_to_login">
+              ${I18N.t('back_to_login')}
+            </a>
+          </div>
+        </div>
+
+        <div class="auth-image-side">
+          <img src="/assets/scenery/farm_register.jpg" alt="Farm Security">
+          <div class="auth-overlay-text">
+            <h3 style="font-size: 2.2rem; font-weight: 800; line-height: 1.2; margin-bottom: 12px;">Instant Password Recovery</h3>
+            <p style="color: #E2E8F0; font-size: 1rem; max-width: 480px;">Fast and secure identity verification delivered straight to your mailbox.</p>
+          </div>
+        </div>
+      </div>
+    `;
+
+    let resetEmail = '';
+
+    document.getElementById('forgot-req-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      resetEmail = document.getElementById('forgot-email').value.trim();
+      const btn = document.getElementById('send-reset-btn');
+
+      btn.disabled = true;
+      btn.textContent = I18N.t('loading');
+
+      const res = await API.auth.forgotPassword(resetEmail);
+      btn.disabled = false;
+      btn.textContent = I18N.t('send_code_btn');
+
+      if (res.success) {
+        this.showToast(res.message || 'Reset code sent to your email.', 'optimal');
+        document.getElementById('forgot-req-form').style.display = 'none';
+        document.getElementById('forgot-reset-form').style.display = 'block';
+        document.getElementById('pwd-flow-title').textContent = I18N.t('reset_password_title');
+        document.getElementById('pwd-flow-sub').textContent = I18N.t('reset_password_sub');
+      } else {
+        this.showToast(res.error || 'Failed to send reset code.', 'critical');
+      }
+    });
+
+    document.getElementById('forgot-reset-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const code = document.getElementById('reset-code-input').value.trim();
+      const newPwd = document.getElementById('reset-new-password').value;
+      const confPwd = document.getElementById('reset-confirm-password').value;
+      const btn = document.getElementById('reset-submit-btn');
+
+      if (newPwd !== confPwd) {
+        this.showToast('Passwords do not match.', 'warning');
+        return;
+      }
+      if (newPwd.length < 6) {
+        this.showToast('Password must be at least 6 characters long.', 'warning');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = I18N.t('loading');
+
+      const res = await API.auth.resetPassword(resetEmail, code, newPwd);
+      btn.disabled = false;
+      btn.textContent = I18N.t('update_password_btn');
+
+      if (res.success) {
+        this.showToast(res.message || 'Password reset successfully! Please sign in.', 'optimal');
+        this.navigate('login');
+      } else {
+        this.showToast(res.error || 'Password reset failed.', 'critical');
+      }
+    });
+  },
+
+  // -------------------------------------------------------------
+  // PLANTIQ AI AGRONOMIST CHAT (Gemini 3.8-Flash + Telemetry)
+  // -------------------------------------------------------------
+  async renderAIChat(container) {
+    container.innerHTML = `
+      <div class="ai-chat-wrapper">
+        <!-- Header -->
+        <div class="ai-chat-header">
+          <div class="ai-header-left">
+            <div class="ai-avatar-glow">
+              ${Icons.bot}
+            </div>
+            <div>
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <h2 style="font-size: 1.15rem; font-weight: 800; margin: 0;" data-i18n="ai_agronomist_title">${I18N.t('ai_agronomist_title')}</h2>
+                <span class="badge badge-optimal" style="font-size: 0.68rem; font-weight: 800;" data-i18n="ai_agronomist_badge">${I18N.t('ai_agronomist_badge')}</span>
+              </div>
+              <p style="font-size: 0.8rem; color: var(--text-muted); margin: 2px 0 0 0;" data-i18n="ai_agronomist_sub">${I18N.t('ai_agronomist_sub')}</p>
+            </div>
+          </div>
+
+          <div class="ai-telemetry-strip" id="ai-telemetry-bar">
+            <span>${Icons.soil} Moisture: <strong id="ai-tel-moist">--%</strong></span>
+            <span>${Icons.thermometer} Temp: <strong id="ai-tel-temp">--°C</strong></span>
+            <span>pH: <strong id="ai-tel-ph">--</strong></span>
+            <span class="badge badge-optimal" style="font-size: 0.65rem;">TELEMETRY ACTIVE</span>
+          </div>
+        </div>
+
+        <!-- Chat History -->
+        <div class="ai-chat-body" id="ai-chat-body">
+          <div class="ai-message bot">
+            <div class="ai-msg-avatar bot-avatar">${Icons.bot}</div>
+            <div class="ai-msg-bubble">
+              ${I18N.currentLang === 'ar' 
+                ? 'أهلاً بك! أنا مستشارك الزراعي الذكي من بلانت آي كيو، مدعوم بأحدث نموذج ذكاء اصطناعي Google Gemini 3.8 ومربوط مباشرة بحساسات مزرعتك في الوقت الفعلي. يمكنك استشارتي في أي وقت بخصوص جداول الري، توازن العناصر الغذائية (NPK)، تشخيص أعراض النباتات، أو مكافحة الآفات.' 
+                : 'Hello! I am your PlantIQ AI Agronomist, powered by Google Gemini 3.8 and linked directly to your live field sensor readings. Ask me anything about irrigation optimization, NPK nutrient balance, leaf symptoms, or pest deterrence!'}
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Prompts -->
+        <div class="ai-quick-prompts">
+          <button class="ai-quick-pill" onclick="App.sendAIQuickPrompt('${I18N.t('ai_quick_prompt_1')}')">
+            ${Icons.sparkles} ${I18N.t('ai_quick_prompt_1')}
+          </button>
+          <button class="ai-quick-pill" onclick="App.sendAIQuickPrompt('${I18N.t('ai_quick_prompt_2')}')">
+            ${Icons.sparkles} ${I18N.t('ai_quick_prompt_2')}
+          </button>
+          <button class="ai-quick-pill" onclick="App.sendAIQuickPrompt('${I18N.t('ai_quick_prompt_3')}')">
+            ${Icons.sparkles} ${I18N.t('ai_quick_prompt_3')}
+          </button>
+        </div>
+
+        <!-- Input Bar -->
+        <form class="ai-chat-input-bar" id="ai-chat-form">
+          <input type="text" id="ai-user-input" class="ai-input-field" placeholder="${I18N.t('ai_chat_placeholder')}" required autocomplete="off">
+          <button type="submit" class="btn btn-primary" id="ai-submit-btn" style="display: flex; align-items: center; gap: 8px;">
+            ${Icons.send} <span data-i18n="ai_send_btn">${I18N.t('ai_send_btn')}</span>
+          </button>
+        </form>
+      </div>
+    `;
+
+    // Fetch and display latest telemetry in the chat header
+    try {
+      const soilData = await API.soil.getCurrent('all');
+      if (soilData && soilData.metrics) {
+        const m = soilData.metrics;
+        const moistEl = document.getElementById('ai-tel-moist');
+        const tempEl = document.getElementById('ai-tel-temp');
+        const phEl = document.getElementById('ai-tel-ph');
+        if (moistEl) moistEl.textContent = `${m.moisture}%`;
+        if (tempEl) tempEl.textContent = `${m.temperature}°C`;
+        if (phEl) phEl.textContent = `${m.ph}`;
+      }
+    } catch (e) {
+      console.warn('Could not fetch soil metrics for AI chat:', e);
+    }
+
+    document.getElementById('ai-chat-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = document.getElementById('ai-user-input');
+      const msg = input.value.trim();
+      if (!msg) return;
+      input.value = '';
+      this.handleSendAIChat(msg);
+    });
+  },
+
+  sendAIQuickPrompt(promptText) {
+    const input = document.getElementById('ai-user-input');
+    if (input) {
+      input.value = promptText;
+      this.handleSendAIChat(promptText);
+      input.value = '';
+    }
+  },
+
+  async handleSendAIChat(messageText) {
+    const body = document.getElementById('ai-chat-body');
+    const sendBtn = document.getElementById('ai-submit-btn');
+    if (!body) return;
+
+    // Append user message
+    const userMsgEl = document.createElement('div');
+    userMsgEl.className = 'ai-message user';
+    userMsgEl.innerHTML = `
+      <div class="ai-msg-avatar user-avatar">${this.currentUser ? (this.currentUser.username || 'U')[0].toUpperCase() : 'U'}</div>
+      <div class="ai-msg-bubble">${this.escapeHtml(messageText)}</div>
+    `;
+    body.appendChild(userMsgEl);
+
+    // Append thinking indicator
+    const thinkingEl = document.createElement('div');
+    thinkingEl.className = 'ai-message bot';
+    thinkingEl.id = 'ai-thinking-msg';
+    thinkingEl.innerHTML = `
+      <div class="ai-msg-avatar bot-avatar">${Icons.bot}</div>
+      <div class="ai-msg-bubble" style="display: flex; align-items: center; gap: 8px; color: var(--text-muted);">
+        <span class="badge-dot" style="display: inline-block; background: var(--primary); animation: pulse 1s infinite;"></span>
+        <span>${I18N.currentLang === 'ar' ? 'جاري تحليل القراءات وإعداد التوجيه الزراعي من Gemini...' : 'Gemini 3.8-Flash is analyzing live telemetry and consulting knowledge base...'}</span>
+      </div>
+    `;
+    body.appendChild(thinkingEl);
+    body.scrollTop = body.scrollHeight;
+
+    if (sendBtn) sendBtn.disabled = true;
+
+    // Call API
+    const res = await API.ai.chat(messageText);
+
+    if (sendBtn) sendBtn.disabled = false;
+    thinkingEl.remove();
+
+    const botMsgEl = document.createElement('div');
+    botMsgEl.className = 'ai-message bot';
+    const replyText = res.success ? res.reply : (res.error || 'AI consultation currently unavailable. Please try again.');
+    
+    // Format response (support markdown bold and bullet points)
+    const formattedReply = this.formatAIMarkdown(replyText);
+
+    botMsgEl.innerHTML = `
+      <div class="ai-msg-avatar bot-avatar">${Icons.bot}</div>
+      <div class="ai-msg-bubble">${formattedReply}</div>
+    `;
+    body.appendChild(botMsgEl);
+    body.scrollTop = body.scrollHeight;
+  },
+
+  formatAIMarkdown(text) {
+    if (!text) return '';
+    let escaped = this.escapeHtml(text);
+    // Replace **bold** with <strong>
+    escaped = escaped.replace(/\\*\\*(.*?)\\*\\*/g, '<strong>$1</strong>');
+    // Replace bullet points starting with * or -
+    escaped = escaped.replace(/(?:^|\n)[*-] (.*?)(?=\n|$)/g, '<div style="margin: 4px 0 4px 16px;">• $1</div>');
+    // Replace newlines with <br>
+    escaped = escaped.replace(/\\n\\n/g, '<div style="height: 8px;"></div>').replace(/\\n/g, '<br>');
+    return escaped;
+  },
+
+  escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  },
+
+  // -------------------------------------------------------------
+  // AI SOIL PRESCRIPTION MODAL
+  // -------------------------------------------------------------
+  async openSoilPrescriptionModal() {
+    const modalBox = document.getElementById('generic-modal-box');
+    const modal = document.getElementById('generic-modal');
+    if (!modalBox || !modal) return;
+
+    modalBox.innerHTML = `
+      <div class="modal-header">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <div style="color: var(--primary);">${Icons.sparkles}</div>
+          <h3 class="modal-title" data-i18n="ai_soil_prescription">${I18N.t('ai_soil_prescription')}</h3>
+        </div>
+        <button class="modal-close-btn" onclick="document.getElementById('generic-modal').classList.remove('active')">&times;</button>
+      </div>
+
+      <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 6px;" data-i18n="ai_prescription_sub">
+        ${I18N.t('ai_prescription_sub')}
+      </p>
+
+      <div style="display: flex; gap: 12px; align-items: center; margin: 18px 0 12px 0;">
+        <label class="form-label" style="margin: 0; white-space: nowrap;" data-i18n="ai_crop_label">${I18N.t('ai_crop_label')}:</label>
+        <select class="form-select" id="prescription-crop-select" style="flex: 1;">
+          <option value="Tomato">Tomato (طماطم)</option>
+          <option value="Bell Pepper">Bell Pepper (فلفل حلو)</option>
+          <option value="Cucumber">Cucumber (خيار)</option>
+          <option value="Dates / Palm">Date Palm (نخيل التمر)</option>
+          <option value="Wheat">Wheat (قمح)</option>
+          <option value="Corn / Maize">Maize (ذرة)</option>
+        </select>
+        <button class="btn btn-primary" id="btn-run-prescription" onclick="App.runSoilPrescription()" style="display: flex; align-items: center; gap: 6px;">
+          ${Icons.sparkles} <span data-i18n="ai_generate_prescription">${I18N.t('ai_generate_prescription')}</span>
+        </button>
+      </div>
+
+      <div id="prescription-result-area" style="min-height: 120px;">
+        <div style="text-align: center; color: var(--text-dim); padding: 30px 10px; font-size: 0.9rem;">
+          Select your target crop and click Generate to receive Gemini AI's precision agronomic prescription based on current soil parameters.
+        </div>
+      </div>
+    `;
+
+    modal.classList.add('active');
+  },
+
+  async runSoilPrescription() {
+    const cropSelect = document.getElementById('prescription-crop-select');
+    const resultArea = document.getElementById('prescription-result-area');
+    const btn = document.getElementById('btn-run-prescription');
+    if (!cropSelect || !resultArea) return;
+
+    const cropName = cropSelect.value;
+    btn.disabled = true;
+    btn.textContent = I18N.t('loading');
+
+    resultArea.innerHTML = `
+      <div style="text-align: center; padding: 40px 10px; color: var(--text-muted);">
+        <div style="color: var(--primary); margin-bottom: 12px;">${Icons.sparkles}</div>
+        <p>${I18N.currentLang === 'ar' ? 'جاري تحليل قراءات NPK، الحموضة والرطوبة عبر نموذج Gemini 3.8-Flash...' : 'Gemini 3.8-Flash is analyzing live NPK nutrients, moisture, and pH...'}</p>
+      </div>
+    `;
+
+    const res = await API.ai.prescribe(cropName);
+    btn.disabled = false;
+    btn.innerHTML = `${Icons.sparkles} ${I18N.t('ai_generate_prescription')}`;
+
+    if (res.success && res.prescription) {
+      const p = res.prescription;
+      resultArea.innerHTML = `
+        <div class="prescription-container">
+          <div class="prescription-grid">
+            <div class="prescription-card">
+              <div class="prescription-card-title">Irrigation Action (الري)</div>
+              <div class="prescription-card-value" style="color: #3B82F6;">${p.irrigation_action || 'Maintain Standard Cycle'}</div>
+              <div class="prescription-card-notes">${p.irrigation_schedule || 'Monitor soil moisture before next irrigation.'}</div>
+            </div>
+
+            <div class="prescription-card" style="border-top-color: #10B981;">
+              <div class="prescription-card-title">Nitrogen (N) - النيتروجين</div>
+              <div class="prescription-card-value">${p.nitrogen_action || 'Balanced'}</div>
+              <div class="prescription-card-notes">${p.nitrogen_dosage || 'Optimal vegetative status.'}</div>
+            </div>
+
+            <div class="prescription-card" style="border-top-color: #F59E0B;">
+              <div class="prescription-card-title">Phosphorus (P) - الفوسفور</div>
+              <div class="prescription-card-value">${p.phosphorus_action || 'Balanced'}</div>
+              <div class="prescription-card-notes">${p.phosphorus_dosage || 'Good root development support.'}</div>
+            </div>
+
+            <div class="prescription-card" style="border-top-color: #8B5CF6;">
+              <div class="prescription-card-title">Potassium (K) - البوتاسيوم</div>
+              <div class="prescription-card-value">${p.potassium_action || 'Balanced'}</div>
+              <div class="prescription-card-notes">${p.potassium_dosage || 'Supports crop immunity.'}</div>
+            </div>
+          </div>
+
+          <div style="background: var(--bg-surface-elevated); padding: 16px; border-radius: var(--radius-md); border: 1px solid var(--border-color); font-size: 0.9rem; line-height: 1.6;">
+            <strong style="color: var(--primary); display: block; margin-bottom: 6px;">Agronomic Recommendation (توصية الخبير):</strong>
+            ${p.summary_recommendation || 'All primary soil indices are within acceptable agronomic limits.'}
+          </div>
+        </div>
+      `;
+    } else {
+      resultArea.innerHTML = `
+        <div style="padding: 20px; color: var(--status-critical); text-align: center;">
+          ${res.error || 'Failed to generate AI prescription.'}
+        </div>
+      `;
+    }
   },
 
   // -------------------------------------------------------------
@@ -1098,13 +1639,16 @@ const App = {
           <h2 style="font-size: 1.75rem; font-weight: 800;" data-i18n="soil_title">${I18N.t('soil_title')}</h2>
           <p style="color: var(--text-muted); font-size: 0.9rem;" data-i18n="soil_sub">${I18N.t('soil_sub')}</p>
         </div>
-        <div style="display: flex; gap: 10px;">
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
           <select class="form-select" style="width: 140px;" onchange="App.filterSoilZone(this.value)">
             <option value="all">${I18N.t('all_zones')}</option>
             <option value="1">Zone A</option>
             <option value="3">Zone B</option>
             <option value="4">Zone C</option>
           </select>
+          <button class="btn btn-primary" onclick="App.openSoilPrescriptionModal()" style="display: flex; align-items: center; gap: 6px;">
+            ${Icons.sparkles} <span data-i18n="ai_generate_prescription">${I18N.t('ai_generate_prescription')}</span>
+          </button>
           <button class="btn btn-secondary" onclick="App.renderScreen('soil')" data-i18n="refresh">
             ${Icons.refresh} ${I18N.t('refresh')}
           </button>

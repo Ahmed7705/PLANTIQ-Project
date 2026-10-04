@@ -60,14 +60,27 @@ def analyze_plant_health():
 
     # If diseased, generate an alert
     if res['health_status'] == 'DISEASED':
+        alert_title = f"{res['disease_name']} Detected"
+        alert_desc = f"AI identified {res['disease_name']} ({res['confidence']}%) in Zone B. {res['recommendation'][:100]}..."
         execute_db("""
             INSERT INTO alerts (device_id, image_id, alert_type, severity, title, description, status)
             VALUES (%s, %s, 'DISEASE_DETECTED', 'WARNING', %s, %s, 'ACTIVE')
         """, (
-            device_id, img_id,
-            f"{res['disease_name']} Detected",
-            f"AI identified {res['disease_name']} ({res['confidence']}%) in Zone B. {res['recommendation'][:100]}..."
+            device_id, img_id, alert_title, alert_desc
         ))
+        try:
+            from backend.services.email_service import EmailService
+            admin_user = query_db("SELECT email FROM users WHERE role = 'ADMIN' ORDER BY created_at ASC LIMIT 1", one=True)
+            target_email = admin_user['email'] if admin_user and admin_user.get('email') else 'admin@plantiq.io'
+            EmailService.send_critical_alert_email(
+                to_email=target_email,
+                alert_title=alert_title,
+                alert_desc=f"Crop: {res['plant_type']} | Disease: {res['disease_name']} ({res['scientific_name']}) | Confidence: {res['confidence']}%\nRecommendation: {res['recommendation']}",
+                severity="WARNING",
+                location="Zone B - East Canopy"
+            )
+        except Exception as e:
+            print(f"[AlertEmail] Failed to send disease alert: {e}")
 
     return jsonify({
         'success': True,

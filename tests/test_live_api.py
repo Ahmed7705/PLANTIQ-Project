@@ -105,9 +105,32 @@ def run_tests():
     assert not any(s["sensor_id"] == s_id for s in sensors_after), "Sensor still in database after delete"
     print(f"✓ Live Sensor CRUD API: SUCCESS (Sensor #{s_id} Created -> Verified in MySQL -> Deleted)")
 
+    # 12. Email OTP Flow (Forgot Password Code Generation & Resend Dispatch)
+    forgot_res = post_json("http://localhost:5000/api/auth/forgot-password", {"email": "farmer@cancv.com"})
+    assert forgot_res.get("success") == True, "Forgot password endpoint failed"
+    print(f"✓ Resend Email Service: SUCCESS ({forgot_res.get('message')})")
+
+    # 13. Gemini 3.8-Flash AI Agronomist Consultation (Context-Grounded)
+    ai_chat_res = post_json("http://localhost:5000/api/ai/chat", {
+        "message": "Hello PlantIQ Agronomist. What are the best watering practices for tomatoes?"
+    }, user_token)
+    assert ai_chat_res.get("success") == True, "AI Chat endpoint failed"
+    assert len(ai_chat_res.get("reply", "")) > 10, "AI Chat returned empty reply"
+    print(f"✓ Gemini 3.8-Flash Virtual Agronomist: SUCCESS (Telemetry Grounded: {ai_chat_res.get('sensor_context_applied')})")
+
+    # 14. Gemini 3.8-Flash Soil & Nutrient Precision Prescription
+    ai_prescribe_res = post_json("http://localhost:5000/api/ai/prescribe", {
+        "crop_name": "Tomato"
+    }, user_token)
+    assert ai_prescribe_res.get("success") == True, "AI Prescribe endpoint failed"
+    p = ai_prescribe_res.get("prescription", {})
+    assert "irrigation_action" in p or "summary_recommendation" in p, "Prescription format invalid"
+    print(f"✓ Gemini 3.8-Flash Soil Prescription: SUCCESS (Irrigation Action: {p.get('irrigation_action', 'Optimized')})")
+
     print("==================================================")
-    print("ALL 11 INTEGRATION TESTS PASSED (100% SUCCESS)")
+    print("ALL 14 INTEGRATION TESTS PASSED (100% SUCCESS)")
     print("==================================================")
 
 if __name__ == "__main__":
     run_tests()
+

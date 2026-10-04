@@ -76,6 +76,17 @@ class HardwareBridge:
                     f'Low Soil Moisture at {device_id}',
                     f'Soil moisture measured at {moisture:.1f}% which is below the 30% safe agronomic threshold. Immediate irrigation recommended.'
                 ))
+                try:
+                    from backend.services.email_service import EmailService
+                    EmailService.send_critical_alert_email(
+                        to_email='admin@plantiq.com',
+                        alert_title=f'Low Soil Moisture ({moisture:.1f}%)',
+                        alert_desc=f'Node {device_id} reported soil moisture at {moisture:.1f}% which is below the 30% safe agronomic threshold. Immediate irrigation recommended.',
+                        severity='WARNING',
+                        location=f'Sensor Node {device_id}'
+                    )
+                except Exception as mail_err:
+                    print(f"[Alert Mailer] Error: {mail_err}")
 
         return {
             'success': True,

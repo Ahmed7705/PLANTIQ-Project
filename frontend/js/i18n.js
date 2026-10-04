@@ -60,6 +60,36 @@ const I18N = {
       nav_reports: 'Reports',
       nav_settings: 'Settings',
       nav_profile: 'User Profile',
+      nav_ai_chat: 'AI Agronomist',
+
+      // Email Verification & Password Reset
+      verify_email_title: 'Verify Your Email Address',
+      verify_email_sub: 'We sent a 6-digit confirmation code to your email. Enter it below to activate your account.',
+      otp_label: '6-Digit Verification Code',
+      verify_btn: 'Verify & Activate',
+      resend_otp_btn: 'Resend Verification Code',
+      forgot_password_title: 'Forgot Password',
+      forgot_password_sub: 'Enter your registered email address and we will send you a 6-digit reset code.',
+      send_code_btn: 'Send Reset Code',
+      reset_password_title: 'Reset Account Password',
+      reset_password_sub: 'Enter the 6-digit code received via email and choose your new password.',
+      new_password_label: 'New Password',
+      confirm_new_password_label: 'Confirm New Password',
+      update_password_btn: 'Reset Password',
+      back_to_login: 'Back to Sign In',
+
+      // AI Agronomist & Prescriptions
+      ai_agronomist_title: 'PlantIQ AI Agronomist',
+      ai_agronomist_badge: 'GEMINI 3.8-FLASH',
+      ai_agronomist_sub: 'Autonomous agricultural intelligence grounded in live soil & environmental telemetry.',
+      ai_chat_placeholder: 'Ask anything about crop health, irrigation schedules, pest deterrence, or NPK balance...',
+      ai_send_btn: 'Send Query',
+      ai_quick_prompt_1: 'How do I optimize irrigation based on current soil moisture?',
+      ai_quick_prompt_2: 'What fertilizer ratio should I use for tomatoes right now?',
+      ai_quick_prompt_3: 'How do I detect early blight before leaves turn brown?',
+      ai_soil_prescription: 'AI Precision Soil Prescription',
+      ai_generate_prescription: 'Generate AI Prescription',
+      ai_prescription_sub: 'Get customized nutrient dosage and irrigation recommendations from Gemini AI.',
       
       // Admin Navigation
       nav_admin_dashboard: 'Admin Overview',
@@ -363,6 +393,36 @@ const I18N = {
       nav_reports: 'التقارير',
       nav_settings: 'الإعدادات',
       nav_profile: 'الملف الشخصي',
+      nav_ai_chat: 'المستشار الزراعي الذكي',
+
+      // Email Verification & Password Reset
+      verify_email_title: 'تأكيد البريد الإلكتروني',
+      verify_email_sub: 'تم إرسال رمز تحقق مكوّن من 6 أرقام إلى بريدك الإلكتروني. أدخله أدناه لتفعيل حسابك.',
+      otp_label: 'رمز التحقق (6 أرقام)',
+      verify_btn: 'تأكيد وتفعيل الحساب',
+      resend_otp_btn: 'إعادة إرسال رمز التحقق',
+      forgot_password_title: 'استعادة كلمة المرور',
+      forgot_password_sub: 'أدخل بريدك الإلكتروني المسجل وسنرسل لك رمز تحقق من 6 أرقام لإعادة تعيين كلمة المرور.',
+      send_code_btn: 'إرسال رمز الاستعادة',
+      reset_password_title: 'تعيين كلمة المرور الجديدة',
+      reset_password_sub: 'أدخل الرمز المكوّن من 6 أرقام المرسل إلى بريدك ثم أدخل كلمة المرور الجديدة.',
+      new_password_label: 'كلمة المرور الجديدة',
+      confirm_new_password_label: 'تأكيد كلمة المرور الجديدة',
+      update_password_btn: 'حفظ وتحديث كلمة المرور',
+      back_to_login: 'العودة لتسجيل الدخول',
+
+      // AI Agronomist & Prescriptions
+      ai_agronomist_title: 'المستشار الزراعي الذكي (PlantIQ AI)',
+      ai_agronomist_badge: 'GEMINI 3.8-FLASH',
+      ai_agronomist_sub: 'ذكاء اصطناعي زراعي فوري مدعوم بقراءات الحساسات الحية ومؤشرات التربة المباشرة.',
+      ai_chat_placeholder: 'اسأل عن صحة المحاصيل، برامج الري، مكافحة الآفات، أو موازنة عناصر NPK...',
+      ai_send_btn: 'إرسال الاستفسار',
+      ai_quick_prompt_1: 'كيف أحسن جدول الري بناءً على رطوبة التربة الحالية؟',
+      ai_quick_prompt_2: 'ما هي نسبة التسميد المثالية للطماطم في هذه المرحلة؟',
+      ai_quick_prompt_3: 'كيف أكشف عن اللفحة المبكرة قبل اصفرار الأوراق بالكامل؟',
+      ai_soil_prescription: 'روشتة التسميد والري بالذكاء الاصطناعي',
+      ai_generate_prescription: 'توليد روشتة ذكية',
+      ai_prescription_sub: 'احصل على خطة تسميد وجدول ري مخصص لمحصولك استناداً لتحليلات Gemini الذكية.',
       
       // Admin Navigation
       nav_admin_dashboard: 'نظرة عامة للمشرف',

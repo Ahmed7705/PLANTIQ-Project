@@ -103,6 +103,19 @@ def trigger_detection():
         f"{result['action_desc']} Threat Level: {result['threat_level']}. Confidence: {result['confidence']}%."
     ))
 
+    # Send instant email alert
+    try:
+        from backend.services.email_service import EmailService
+        EmailService.send_critical_alert_email(
+            to_email='admin@plantiq.com',
+            alert_title=f"{result['pest_type']} Intrusion Detected",
+            alert_desc=f"Autonomous camera {cam_id} detected a {result['pest_type']} (Threat Level: {result['threat_level']}, Confidence: {result['confidence']}%). Acoustic deterrent {result.get('recommended_deterrent', 'Pattern B')} auto-triggered.",
+            severity='CRITICAL',
+            location=cam_id
+        )
+    except Exception as mail_err:
+        print(f"[Pest Alert Mailer] Error: {mail_err}")
+
     return jsonify({
         'success': True,
         'detection_id': det_id,

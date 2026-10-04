@@ -111,6 +111,39 @@ const API = {
       return res;
     },
 
+    async verifyEmail(email, code) {
+      const res = await API.request('/auth/verify-email', {
+        method: 'POST',
+        body: JSON.stringify({ email, code })
+      });
+      if (res.success && res.token) {
+        API.setToken(res.token);
+        API.setCurrentUser(res.user);
+      }
+      return res;
+    },
+
+    async resendVerification(email) {
+      return await API.request('/auth/resend-verification', {
+        method: 'POST',
+        body: JSON.stringify({ email })
+      });
+    },
+
+    async forgotPassword(email) {
+      return await API.request('/auth/forgot-password', {
+        method: 'POST',
+        body: JSON.stringify({ email })
+      });
+    },
+
+    async resetPassword(email, code, new_password) {
+      return await API.request('/auth/reset-password', {
+        method: 'POST',
+        body: JSON.stringify({ email, code, new_password })
+      });
+    },
+
     async logout() {
       await API.request('/auth/logout', { method: 'POST' });
       API.setToken(null);
@@ -133,6 +166,22 @@ const API = {
       return await API.request('/auth/password', {
         method: 'PUT',
         body: JSON.stringify({ current_password: currentPassword, new_password: newPassword })
+      });
+    }
+  },
+
+  // --- AI Intelligence Endpoints (Gemini 3.8-Flash) ---
+  ai: {
+    async chat(message) {
+      return await API.request('/ai/chat', {
+        method: 'POST',
+        body: JSON.stringify({ message })
+      });
+    },
+    async prescribe(cropName = 'Tomato') {
+      return await API.request('/ai/prescribe', {
+        method: 'POST',
+        body: JSON.stringify({ crop_name: cropName })
       });
     }
   },

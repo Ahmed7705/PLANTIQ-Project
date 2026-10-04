@@ -31,6 +31,7 @@ def create_app():
     from backend.routes.reports_routes import reports_bp
     from backend.routes.notifications_routes import notifications_bp
     from backend.routes.admin_routes import admin_bp
+    from backend.routes.ai_routes import ai_bp
 
     app.register_blueprint(auth_bp, url_prefix='/api/auth')
     app.register_blueprint(dashboard_bp, url_prefix='/api/dashboard')
@@ -42,6 +43,7 @@ def create_app():
     app.register_blueprint(reports_bp, url_prefix='/api/reports')
     app.register_blueprint(notifications_bp, url_prefix='/api/notifications')
     app.register_blueprint(admin_bp, url_prefix='/api/admin')
+    app.register_blueprint(ai_bp, url_prefix='/api/ai')
 
     # History route alias
     @app.route('/api/history', methods=['GET'])
@@ -102,4 +104,5 @@ if __name__ == '__main__':
     app = create_app()
     os.makedirs(Config.UPLOAD_FOLDER, exist_ok=True)
     print("Starting PLANTIQ Smart Agriculture Backend on http://0.0.0.0:5000 ...")
-    app.run(host='0.0.0.0', port=5000, debug=True)
+    app.run(host='0.0.0.0', port=5000, debug=False)
+

@@ -1,7 +1,10 @@
+import random
+from datetime import datetime, timedelta
 from flask import Blueprint, request, jsonify, g, make_response
 from werkzeug.security import generate_password_hash, check_password_hash
 from backend.db import query_db, execute_db
 from backend.auth_utils import create_token, token_required, log_audit_event
+from backend.services.email_service import EmailService
 
 auth_bp = Blueprint('auth_bp', __name__)
 
@@ -15,7 +18,7 @@ def login():
         return jsonify({'success': False, 'error': 'Username/Email and password are required.'}), 400
 
     user = query_db("""
-        SELECT user_id, username, name, email, password_hash, role, status, preferred_language, preferred_theme, avatar_url
+        SELECT user_id, username, name, email, password_hash, role, status, preferred_language, preferred_theme, avatar_url, is_verified
         FROM users 
         WHERE username = %s OR email = %s
     """, (identifier, identifier), one=True)
@@ -28,6 +31,15 @@ def login():
 
     if not check_password_hash(user['password_hash'], password):
         return jsonify({'success': False, 'error': 'Invalid credentials. Incorrect password.'}), 401
+
+    # Check email verification
+    if user.get('is_verified') == 0:
+        return jsonify({
+            'success': False,
+            'requires_verification': True,
+            'email': user['email'],
+            'error': 'Please verify your email address before logging in.'
+        }), 403
 
     # Update last login
     execute_db("UPDATE users SET last_login_at = NOW() WHERE user_id = %s", (user['user_id'],))
@@ -75,31 +87,166 @@ def register():
     if existing:
         return jsonify({'success': False, 'error': 'Username or Email is already registered.'}), 409
 
+    # Generate 6-digit OTP verification code
+    otp_code = f"{random.randint(100000, 999999)}"
     pwd_hash = generate_password_hash(password)
-    last_id, _ = execute_db("""
-        INSERT INTO users (username, name, email, password_hash, role, status, preferred_language, preferred_theme)
-        VALUES (%s, %s, %s, %s, %s, 'ACTIVE', 'en', 'dark')
-    """, (username, name, email, pwd_hash, role))
 
-    token = create_token(last_id, role, username)
-    safe_user = {
-        'user_id': last_id,
-        'username': username,
-        'name': name,
+    last_id, _ = execute_db("""
+        INSERT INTO users (username, name, email, password_hash, role, status, preferred_language, preferred_theme, is_verified, verification_code, verification_expires_at)
+        VALUES (%s, %s, %s, %s, %s, 'ACTIVE', 'en', 'dark', 0, %s, NOW() + INTERVAL 15 MINUTE)
+    """, (username, name, email, pwd_hash, role, otp_code))
+
+    # Send verification email via Resend
+    email_res = EmailService.send_verification_email(email, username, otp_code)
+    log_audit_event('USER_REGISTERED', 'USER', last_id, {'email': email, 'email_sent': email_res.get('success', False)})
+
+    return jsonify({
+        'success': True,
+        'requires_verification': True,
         'email': email,
-        'role': role,
-        'preferred_language': 'en',
-        'preferred_theme': 'dark'
+        'message': 'Account created successfully! A 6-digit verification code has been sent to your email.'
+    }), 201
+
+@auth_bp.route('/verify-email', methods=['POST'])
+def verify_email():
+    """Verifies user's 6-digit email OTP and activates their account."""
+    data = request.get_json() or {}
+    email = data.get('email', '').strip()
+    code = data.get('code', '').strip()
+
+    if not email or not code:
+        return jsonify({'success': False, 'error': 'Email and verification code are required.'}), 400
+
+    user = query_db("""
+        SELECT user_id, username, name, email, role, preferred_language, preferred_theme, avatar_url, verification_code, verification_expires_at
+        FROM users
+        WHERE email = %s
+    """, (email,), one=True)
+
+    if not user:
+        return jsonify({'success': False, 'error': 'Account not found.'}), 404
+
+    if user.get('verification_code') != code:
+        return jsonify({'success': False, 'error': 'Invalid verification code.'}), 400
+
+    if user.get('verification_expires_at') and user['verification_expires_at'] < datetime.now():
+        return jsonify({'success': False, 'error': 'Verification code has expired. Please request a new one.'}), 400
+
+    # Mark user as verified
+    execute_db("""
+        UPDATE users 
+        SET is_verified = 1, verification_code = NULL, verification_expires_at = NULL, last_login_at = NOW()
+        WHERE user_id = %s
+    """, (user['user_id'],))
+
+    log_audit_event('EMAIL_VERIFIED', 'USER', user['user_id'], {'email': email})
+
+    token = create_token(user['user_id'], user['role'], user['username'])
+    safe_user = {
+        'user_id': user['user_id'],
+        'username': user['username'],
+        'name': user['name'],
+        'email': user['email'],
+        'role': user['role'],
+        'preferred_language': user['preferred_language'],
+        'preferred_theme': user['preferred_theme'],
+        'avatar_url': user['avatar_url']
     }
 
     resp = make_response(jsonify({
         'success': True,
-        'message': 'Account created successfully.',
+        'message': 'Email verified successfully! Welcome to PlantIQ.',
         'token': token,
         'user': safe_user
-    }), 201)
+    }))
     resp.set_cookie('plantiq_token', token, max_age=86400, httponly=False, samesite='Lax')
     return resp
+
+@auth_bp.route('/resend-verification', methods=['POST'])
+def resend_verification():
+    """Generates a fresh 6-digit verification code and emails it."""
+    data = request.get_json() or {}
+    email = data.get('email', '').strip()
+    if not email:
+        return jsonify({'success': False, 'error': 'Email is required.'}), 400
+
+    user = query_db("SELECT user_id, username, is_verified FROM users WHERE email = %s", (email,), one=True)
+    if not user:
+        return jsonify({'success': False, 'error': 'User not found.'}), 404
+
+    if user.get('is_verified') == 1:
+        return jsonify({'success': False, 'error': 'Account is already verified. Please log in.'}), 400
+
+    otp_code = f"{random.randint(100000, 999999)}"
+    execute_db("""
+        UPDATE users 
+        SET verification_code = %s, verification_expires_at = NOW() + INTERVAL 15 MINUTE
+        WHERE user_id = %s
+    """, (otp_code, user['user_id']))
+
+    EmailService.send_verification_email(email, user['username'], otp_code)
+    return jsonify({'success': True, 'message': 'New verification code sent to your email.'})
+
+@auth_bp.route('/forgot-password', methods=['POST'])
+def forgot_password():
+    """Generates password reset OTP code and sends it via email."""
+    data = request.get_json() or {}
+    email = data.get('email', '').strip()
+    if not email:
+        return jsonify({'success': False, 'error': 'Email is required.'}), 400
+
+    user = query_db("SELECT user_id, username FROM users WHERE email = %s", (email,), one=True)
+    if not user:
+        # Security best practice: don't reveal email non-existence, but confirm request
+        return jsonify({'success': True, 'message': 'If this email is registered, a password reset code has been sent.'})
+
+    reset_code = f"{random.randint(100000, 999999)}"
+    execute_db("""
+        UPDATE users 
+        SET reset_code = %s, reset_expires_at = NOW() + INTERVAL 15 MINUTE
+        WHERE user_id = %s
+    """, (reset_code, user['user_id']))
+
+    EmailService.send_password_reset_email(email, user['username'], reset_code)
+    log_audit_event('PASSWORD_RESET_REQUESTED', 'USER', user['user_id'], {'email': email})
+
+    return jsonify({'success': True, 'message': 'Password reset code has been sent to your email.'})
+
+@auth_bp.route('/reset-password', methods=['POST'])
+def reset_password():
+    """Verifies reset OTP code and updates user password."""
+    data = request.get_json() or {}
+    email = data.get('email', '').strip()
+    code = data.get('code', '').strip()
+    new_password = data.get('new_password', '')
+
+    if not email or not code or not new_password:
+        return jsonify({'success': False, 'error': 'Email, code, and new password are required.'}), 400
+
+    if len(new_password) < 6:
+        return jsonify({'success': False, 'error': 'Password must be at least 6 characters long.'}), 400
+
+    user = query_db("""
+        SELECT user_id, reset_code, reset_expires_at 
+        FROM users 
+        WHERE email = %s
+    """, (email,), one=True)
+
+    if not user or user.get('reset_code') != code:
+        return jsonify({'success': False, 'error': 'Invalid reset code or email.'}), 400
+
+    if user.get('reset_expires_at') and user['reset_expires_at'] < datetime.now():
+        return jsonify({'success': False, 'error': 'Reset code has expired. Please request a new one.'}), 400
+
+    new_hash = generate_password_hash(new_password)
+    execute_db("""
+        UPDATE users 
+        SET password_hash = %s, reset_code = NULL, reset_expires_at = NULL
+        WHERE user_id = %s
+    """, (new_hash, user['user_id']))
+
+    log_audit_event('PASSWORD_RESET_COMPLETED', 'USER', user['user_id'])
+    return jsonify({'success': True, 'message': 'Password has been reset successfully. You can now log in.'})
 
 @auth_bp.route('/logout', methods=['POST'])
 def logout():
