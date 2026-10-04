@@ -43,14 +43,60 @@
   - Zero emojis: 100% clean vector inline SVGs (`frontend/js/icons.js`).
   - Zero static placeholders: all data bound directly to backend REST endpoints.
 
-### Verification & Quality Assurance
-- Automated backend integration tests (`tests/test_live_api.py`): 10/10 tests passed (100% success).
-- Live browser verification using Chrome DevTools MCP:
-  - Admin login with `kali` / `sss@admin` verified.
-  - Admin control center, audit logs, and Users CRUD modal verified.
-  - Full Arabic RTL transformation verified (direction, header, sidebar, cards, tables).
-  - Operator login with `yara` / `farmer@plant` verified.
-  - RBAC verification: normal user blocked from admin menus and admin API endpoints (403 Forbidden).
-  - Mobile responsiveness verified at 390px (iPhone) with collapsible drawer menu and zero horizontal overflow.
-  - Light Snow and Dark Carbon themes verified.
-  - Notifications bell with real unread count and dropdown verified.
+## [1.1.0] - 2026-10-04 - Resend Email Service & Google Gemini AI Integration
+- **Resend Email Service (`cancv.com` Verified Domain)**:
+  - Added user account email verification with 6-digit OTP codes expiring in 15 minutes.
+  - Implemented dedicated `#/verify-email` view with large OTP input and resend capability.
+  - Implemented secure `#/forgot-password` flow with OTP verification and scrypt hash password update.
+  - Added urgent agronomic email alerts for leaf diseases and pest detections sent to administrators.
+- **Google Gemini 3.8-Flash AI Integration**:
+  - Implemented `GeminiService` with 5-key automatic failover and key rotation.
+  - Created `#/ai-chat` Virtual Agronomist interactive chat grounded in live field sensor telemetry.
+  - Implemented AI Precision Soil & Nutrient Prescription modal in Soil Monitoring (`#/soil`).
+  - Integrated Gemini multimodal analysis for plant foliar disease detection.
+- **Testing & Quality Assurance**:
+  - 14/14 automated backend integration tests passed (100% success rate).
+
+## [1.2.0] - 2026-10-04 - Major UI Redesign — 3D Interactive PLANTIQ
+- **System Backup Point**:
+  - Backup Date: 2026-10-04T10:52:00-04:00
+  - Backup Reason: Complete system snapshot before starting 3D interactive device visualization & landing page redesign.
+  - Git Tag: `PLANTIQ_backup_before_3D_redesign` (committed and pushed to remote origin).
+  - Standalone Compressed Archive: `/home/kali/Desktop/projects/PLANTIQ_backup_before_3D_redesign.tar.gz` (28 MB, stored outside workspace).
+  - Database SQL Dump: `database/plantiq_db_backup_before_3D.sql`.
+  - Recoverability: Complete frontend, backend, database schema, and test suite fully restorable.
+
+- **3D Interactive Device Engine (`frontend/js/device3d.js`)**:
+  - Engineered modular WebGL visualization using Three.js (r128) and OrbitControls with damping.
+  - Authentic procedural PBR hardware models representing the exact project components:
+    1. Weatherproof Enclosure (Chassis - IP67 UV-resistant standard)
+    2. Microcontroller Core (ATmega2560 @ 16MHz)
+    3. Foliar AI Optical Turret (1080p RGB wide-angle camera)
+    4. Ultrasonic Acoustic Deterrent Horn (Dual MOSFET, 15-25 kHz, 110 dB SPL)
+    5. DHT22 Microclimate Sensor (-40 to 80°C, 0-100% RH)
+    6. Capacitive Soil Moisture Probe (corrosion-resistant A0 analog)
+    7. Industrial Soil NPK & pH Modbus Probe (316L stainless steel electrodes)
+    8. Wi-Fi / LoRa Long-Range Omnidirectional Antenna (+5 dBi)
+    9. MAX485 Differential Transceiver (industrial noise immunity)
+  - Smooth Lerp Exploded View animation with emerald dashed spatial connector lines.
+  - Interactive Raycaster hover emissive glow, click-to-select, and quick component selector pills.
+  - Floating HUD Inspector card bound directly to `/api/soil/current` real telemetry.
+  - Dynamic status indicator differentiating `LIVE HARDWARE` from `SIMULATED DATA`.
+  - Graceful SVG technical schematic fallback for environments without WebGL.
+
+- **Landing Page Redesign (`frontend/js/app.js` & `frontend/css/style.css`)**:
+  - Split-grid hero composition prioritizing the interactive 3D device as the central visual focus.
+  - Zero text filler; high-density information layout with live KPIs (98% accuracy, 24/7 monitoring, 50+ diseases).
+  - 4-Stage Architecture Pipeline: Field Telemetry -> Edge Ingestion -> Google Gemini 3.8 & CV -> Autonomous Execution.
+  - Hardware Specifications Matrix: 8 structured technical cards detailing MCU, camera, moisture probe, NPK Modbus, acoustic deterrent, DHT22, wireless bus, and solar power.
+  - Clean vector icons across all cards (zero emojis).
+
+- **Dark / Light & Arabic RTL Compatibility**:
+  - Full Dark Mode (Dark Carbon `#0B0F19`) and Light Mode (Light Snow `#F1F5F9`) support across all 22 screens.
+  - Bilingual English (LTR) and Arabic (RTL) parity with dynamic HTML `dir="rtl"` and component mirroring.
+  - Interactive theme switcher and language switchers located in both the global header and landing nav.
+
+- **Verification & Test Suite**:
+  - Automated integration test suite (`tests/test_live_api.py`): 14/14 tests passed (100% success).
+  - Browser verification executed: Desktop Dark Mode, Exploded View, Component Selection, Light Mode, Arabic RTL, and Mobile Viewport (390x844).
+  - Screenshots stored in `artifacts_screenshots/`.

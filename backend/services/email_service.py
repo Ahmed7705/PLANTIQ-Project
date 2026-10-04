@@ -11,9 +11,9 @@ class EmailService:
     """
 
     @classmethod
-    def send_email(cls, to_email, subject, html_content, text_content=None):
+    def send_email(cls, to_email, subject, html_content, text_content=None, attachments=None):
         """
-        Sends email via Resend REST API. Falls back to SMTP SSL if HTTP fails.
+        Sends email via Resend REST API with optional base64 attachments. Falls back to SMTP SSL if HTTP fails.
         Returns {'success': True, 'id': message_id} or {'success': False, 'error': ...}
         """
         if not to_email:
@@ -33,7 +33,10 @@ class EmailService:
                 'html': html_content,
                 'text': text_content or 'Please view this message in an HTML-capable email client.'
             }
-            res = requests.post(url, json=payload, headers=headers, timeout=10)
+            if attachments:
+                payload['attachments'] = attachments
+
+            res = requests.post(url, json=payload, headers=headers, timeout=20)
             if res.status_code in (200, 201):
                 data = res.json()
                 return {'success': True, 'id': data.get('id'), 'provider': 'resend_rest'}
@@ -44,16 +47,30 @@ class EmailService:
 
         # 2. Fallback: Resend SMTP SSL (Port 465)
         try:
-            msg = MIMEMultipart('alternative')
+            import base64
+            from email.mime.base import MIMEBase
+            from email import encoders
+
+            msg = MIMEMultipart('mixed')
             msg['Subject'] = subject
             msg['From'] = Config.SMTP_FROM
             msg['To'] = to_email if isinstance(to_email, str) else ', '.join(to_email)
 
+            alt_part = MIMEMultipart('alternative')
             if text_content:
-                msg.attach(MIMEText(text_content, 'plain', 'utf-8'))
-            msg.attach(MIMEText(html_content, 'html', 'utf-8'))
+                alt_part.attach(MIMEText(text_content, 'plain', 'utf-8'))
+            alt_part.attach(MIMEText(html_content, 'html', 'utf-8'))
+            msg.attach(alt_part)
 
-            with smtplib.SMTP_SSL(Config.SMTP_HOST, Config.SMTP_PORT, timeout=10) as server:
+            if attachments:
+                for att in attachments:
+                    part = MIMEBase('application', 'octet-stream')
+                    part.set_payload(base64.b64decode(att['content']))
+                    encoders.encode_base64(part)
+                    part.add_header('Content-Disposition', f'attachment; filename="{att["filename"]}"')
+                    msg.attach(part)
+
+            with smtplib.SMTP_SSL(Config.SMTP_HOST, Config.SMTP_PORT, timeout=20) as server:
                 server.login(Config.SMTP_USER, Config.SMTP_PASS)
                 server.sendmail(Config.SMTP_FROM, [to_email] if isinstance(to_email, str) else to_email, msg.as_string())
 
