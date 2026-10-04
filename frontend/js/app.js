@@ -286,10 +286,16 @@ const App = {
     const cm = document.getElementById('confirm-modal');
     if (cm) cm.classList.remove('active');
 
+    // Manage hero carousel timer
+    if (name !== 'landing') {
+      this.stopHeroCarousel();
+    }
+
     switch (name) {
       case 'landing':
         pageTitle.textContent = I18N.t('brand');
         this.renderLanding(viewport);
+        this.initHeroCarousel();
         break;
       case 'login':
         pageTitle.textContent = I18N.t('sign_in');
@@ -473,57 +479,164 @@ const App = {
   },
 
   // -------------------------------------------------------------
-  // SCREEN 1: LANDING PAGE (Report Figure 6-8)
+  // SCREEN 1: LANDING PAGE (Report Figure 6-8 - Enhanced Dynamic Hero)
   // -------------------------------------------------------------
+  heroSlideTimer: null,
+  currentHeroSlide: 0,
+
+  initHeroCarousel() {
+    if (this.heroSlideTimer) {
+      clearInterval(this.heroSlideTimer);
+      this.heroSlideTimer = null;
+    }
+
+    const slides = document.querySelectorAll('.hero-bg-slide');
+    const dots = document.querySelectorAll('.hero-dot-btn');
+    if (!slides.length) return;
+
+    this.currentHeroSlide = 0;
+
+    const setSlide = (idx) => {
+      this.currentHeroSlide = idx;
+      slides.forEach((s, i) => {
+        if (i === idx) s.classList.add('active');
+        else s.classList.remove('active');
+      });
+      dots.forEach((d, i) => {
+        if (i === idx) d.classList.add('active');
+        else d.classList.remove('active');
+      });
+    };
+
+    dots.forEach((dot) => {
+      dot.addEventListener('click', (e) => {
+        const idx = parseInt(e.target.dataset.idx, 10);
+        setSlide(idx);
+        clearInterval(this.heroSlideTimer);
+        this.heroSlideTimer = setInterval(() => {
+          const next = (this.currentHeroSlide + 1) % slides.length;
+          setSlide(next);
+        }, 5500);
+      });
+    });
+
+    this.heroSlideTimer = setInterval(() => {
+      const next = (this.currentHeroSlide + 1) % slides.length;
+      setSlide(next);
+    }, 5500);
+  },
+
+  stopHeroCarousel() {
+    if (this.heroSlideTimer) {
+      clearInterval(this.heroSlideTimer);
+      this.heroSlideTimer = null;
+    }
+  },
+
   renderLanding(container) {
     container.innerHTML = `
       <div style="min-height: 100vh; background-color: var(--bg-app);">
         <!-- Top Nav -->
-        <header style="height: 70px; display: flex; align-items: center; justify-content: space-between; padding-inline: 48px; border-bottom: 1px solid var(--border-color); background-color: var(--bg-surface);">
+        <header style="height: 72px; display: flex; align-items: center; justify-content: space-between; padding-inline: 48px; border-bottom: 1px solid var(--border-color); background-color: rgba(11, 15, 25, 0.85); backdrop-filter: blur(12px); position: sticky; top: 0; z-index: 100;">
           <div style="display: flex; align-items: center; gap: 10px;">
             <div class="brand-icon-wrapper">${Icons.leaf}</div>
-            <strong style="font-size: 1.3rem;">Plant<span style="color: var(--primary);">IQ</span></strong>
+            <strong style="font-size: 1.35rem; letter-spacing: -0.02em;">Plant<span style="color: var(--primary);">IQ</span></strong>
           </div>
-          <div style="display: flex; align-items: center; gap: 16px;">
+          <div style="display: flex; align-items: center; gap: 14px;">
             <button class="btn btn-secondary" onclick="App.navigate('login')" data-i18n="sign_in">${I18N.t('sign_in')}</button>
             <button class="btn btn-primary" onclick="App.navigate('register')" data-i18n="get_started">${I18N.t('get_started')}</button>
           </div>
         </header>
 
-        <!-- Hero Section -->
-        <section class="landing-hero">
-          <div style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: var(--radius-full); background: var(--primary-light); color: var(--primary); font-size: 0.85rem; font-weight: 700; margin-bottom: 24px;" data-i18n="landing_badge">
-            ${Icons.leaf} ${I18N.t('landing_badge')}
-          </div>
-          <h1 style="font-size: 3.2rem; font-weight: 800; line-height: 1.15; letter-spacing: -0.03em; margin-bottom: 20px;">
-            <span data-i18n="landing_title">${I18N.t('landing_title')}</span> <span style="color: var(--primary);">PlantIQ</span>
-          </h1>
-          <p style="font-size: 1.15rem; color: var(--text-muted); max-width: 720px; margin-inline: auto; margin-bottom: 36px; line-height: 1.6;" data-i18n="landing_desc">
-            ${I18N.t('landing_desc')}
-          </p>
-          <div style="display: flex; justify-content: center; gap: 16px;">
-            <button class="btn btn-primary" style="padding: 12px 28px; font-size: 1rem;" onclick="App.navigate('dashboard')" data-i18n="landing_cta_dash">
-              ${Icons.dashboard} ${I18N.t('landing_cta_dash')}
-            </button>
-            <button class="btn btn-secondary" style="padding: 12px 28px; font-size: 1rem;" onclick="document.getElementById('features-section').scrollIntoView()" data-i18n="landing_cta_learn">
-              ${I18N.t('landing_cta_learn')}
-            </button>
+        <!-- Dynamic Animated Hero Section with Background Crossfade -->
+        <section class="landing-hero-section">
+          <!-- Animated Background Slides -->
+          <div class="hero-bg-carousel">
+            <div class="hero-bg-slide active" data-slide="0">
+              <img src="/assets/scenery/slide_drone.jpg" alt="Autonomous Drone Field Scan">
+            </div>
+            <div class="hero-bg-slide" data-slide="1">
+              <img src="/assets/scenery/slide_greenhouse.jpg" alt="Smart Automated Greenhouse">
+            </div>
+            <div class="hero-bg-slide" data-slide="2">
+              <img src="/assets/scenery/slide_soil.jpg" alt="IoT Soil Telemetry Probe">
+            </div>
           </div>
 
-          <!-- Stats Grid -->
-          <div class="landing-stats-grid">
-            <div>
-              <div style="font-size: 2.5rem; font-weight: 800; color: var(--primary);">98%</div>
-              <div style="color: var(--text-muted); font-size: 0.9rem;" data-i18n="stat_accuracy">${I18N.t('stat_accuracy')}</div>
+          <!-- Deep Scrim & Radial Glow Overlays -->
+          <div class="hero-scrim-overlay"></div>
+
+          <!-- Glassmorphism Hero Content Container -->
+          <div class="hero-glass-container">
+            <!-- Floating HUD Telemetry Chips -->
+            <div style="display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin-bottom: 20px;">
+              <div class="hero-hud-chip">
+                <span class="hud-pulse-dot"></span>
+                <span>LiDAR Drone Field Scan: Active</span>
+              </div>
+              <div class="hero-hud-chip">
+                <span class="hud-pulse-dot" style="background:#38BDF8;box-shadow:0 0 10px #38BDF8;"></span>
+                <span>Soil Telemetry: 100% Calibrated</span>
+              </div>
+              <div class="hero-hud-chip">
+                <span class="hud-pulse-dot" style="background:#F59E0B;box-shadow:0 0 10px #F59E0B;"></span>
+                <span>Acoustic Sentinel: Armed</span>
+              </div>
             </div>
+
+            <!-- Glowing Badge -->
             <div>
-              <div style="font-size: 2.5rem; font-weight: 800; color: var(--primary);">24/7</div>
-              <div style="color: var(--text-muted); font-size: 0.9rem;" data-i18n="stat_monitoring">${I18N.t('stat_monitoring')}</div>
+              <div class="hero-badge-pill" data-i18n="landing_badge">
+                ${Icons.leaf} ${I18N.t('landing_badge')}
+              </div>
             </div>
-            <div>
-              <div style="font-size: 2.5rem; font-weight: 800; color: var(--primary);">50+</div>
-              <div style="color: var(--text-muted); font-size: 0.9rem;" data-i18n="stat_diseases">${I18N.t('stat_diseases')}</div>
+
+            <!-- Main Headline -->
+            <h1 class="hero-title">
+              <span data-i18n="landing_title">${I18N.t('landing_title')}</span>
+              <span class="hero-title-accent">PlantIQ</span>
+            </h1>
+
+            <!-- Description -->
+            <p class="hero-desc" data-i18n="landing_desc">
+              ${I18N.t('landing_desc')}
+            </p>
+
+            <!-- Action Buttons -->
+            <div class="hero-actions">
+              <button class="btn-hero-primary" onclick="App.navigate('dashboard')" data-i18n="landing_cta_dash">
+                ${Icons.dashboard} ${I18N.t('landing_cta_dash')}
+              </button>
+              <button class="btn-hero-secondary" onclick="App.navigate('login')" data-i18n="sign_in">
+                ${Icons.shield} ${I18N.t('sign_in')}
+              </button>
+              <button class="btn-hero-secondary" onclick="document.getElementById('features-section').scrollIntoView({behavior: 'smooth'})" data-i18n="landing_cta_learn">
+                ${I18N.t('landing_cta_learn')}
+              </button>
             </div>
+
+            <!-- Glass Statistics Grid -->
+            <div class="hero-stats-glass-grid">
+              <div class="hero-stat-card">
+                <div class="hero-stat-num">98%</div>
+                <div class="hero-stat-label" data-i18n="stat_accuracy">${I18N.t('stat_accuracy')}</div>
+              </div>
+              <div class="hero-stat-card">
+                <div class="hero-stat-num">24/7</div>
+                <div class="hero-stat-label" data-i18n="stat_monitoring">${I18N.t('stat_monitoring')}</div>
+              </div>
+              <div class="hero-stat-card">
+                <div class="hero-stat-num">50+</div>
+                <div class="hero-stat-label" data-i18n="stat_diseases">${I18N.t('stat_diseases')}</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Carousel Dots Navigation -->
+          <div class="hero-carousel-nav" id="hero-carousel-nav">
+            <button class="hero-dot-btn active" data-idx="0" title="Drone Field Scanning" aria-label="Slide 1"></button>
+            <button class="hero-dot-btn" data-idx="1" title="Automated Greenhouse" aria-label="Slide 2"></button>
+            <button class="hero-dot-btn" data-idx="2" title="IoT Soil Telemetry" aria-label="Slide 3"></button>
           </div>
         </section>
 
