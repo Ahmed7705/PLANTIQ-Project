@@ -150,19 +150,22 @@ const App = {
     // Close mobile drawer if open
     document.getElementById('app-sidebar').classList.remove('open');
 
-    // Check if auth pages
+    // Check if auth pages or fullwidth landing
     const isAuthPage = screenName === 'login' || screenName === 'register' || screenName === 'landing';
     const sidebar = document.getElementById('app-sidebar');
     const header = document.getElementById('app-header');
+    const viewport = document.getElementById('app-viewport');
 
     if (isAuthPage) {
       sidebar.style.display = 'none';
       header.style.display = 'none';
       document.querySelector('.app-main').style.marginInlineStart = '0';
+      if (viewport) viewport.classList.add('viewport-fullwidth');
     } else {
       sidebar.style.display = 'flex';
       header.style.display = 'flex';
       document.querySelector('.app-main').style.marginInlineStart = '';
+      if (viewport) viewport.classList.remove('viewport-fullwidth');
       this.renderSidebar();
       this.updateHeaderUser();
     }
@@ -568,8 +571,8 @@ const App = {
 
           <!-- Glassmorphism Hero Content Container -->
           <div class="hero-glass-container">
-            <!-- Floating HUD Telemetry Chips -->
-            <div style="display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin-bottom: 20px;">
+            <!-- Floating HUD Telemetry Chips (Desktop only to prevent mobile clutter) -->
+            <div class="hero-hud-chips-row" style="display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin-bottom: 20px;">
               <div class="hero-hud-chip">
                 <span class="hud-pulse-dot"></span>
                 <span>LiDAR Drone Field Scan: Active</span>
@@ -610,7 +613,7 @@ const App = {
               <button class="btn-hero-secondary" onclick="App.navigate('login')" data-i18n="sign_in">
                 ${Icons.shield} ${I18N.t('sign_in')}
               </button>
-              <button class="btn-hero-secondary" onclick="document.getElementById('features-section').scrollIntoView({behavior: 'smooth'})" data-i18n="landing_cta_learn">
+              <button class="btn-hero-secondary btn-hero-learn" onclick="document.getElementById('features-section').scrollIntoView({behavior: 'smooth'})" data-i18n="landing_cta_learn">
                 ${I18N.t('landing_cta_learn')}
               </button>
             </div>
