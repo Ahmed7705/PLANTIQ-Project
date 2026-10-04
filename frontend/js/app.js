@@ -2445,9 +2445,14 @@ const App = {
     const sensors = res.sensors || [];
 
     container.innerHTML = `
-      <div style="margin-bottom: 24px;">
-        <h2 style="font-size: 1.75rem; font-weight: 800;" data-i18n="sensor_calibration">${I18N.t('sensor_calibration')}</h2>
-        <p style="color: var(--text-muted); font-size: 0.9rem;">Calibrate zero-offsets and configure alert trigger thresholds.</p>
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+        <div>
+          <h2 style="font-size: 1.75rem; font-weight: 800;" data-i18n="sensor_calibration">${I18N.t('sensor_calibration')}</h2>
+          <p style="color: var(--text-muted); font-size: 0.9rem;">Calibrate zero-offsets, manage nodes, and configure alert thresholds.</p>
+        </div>
+        <button class="btn btn-primary" onclick="App.openAddSensorModal()">
+          ${Icons.plus} Add Sensor
+        </button>
       </div>
 
       <div class="card">
@@ -2462,7 +2467,7 @@ const App = {
                 <th>Min Thresh</th>
                 <th>Max Thresh</th>
                 <th>Status</th>
-                <th>Action</th>
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -2476,9 +2481,14 @@ const App = {
                   <td>${s.warning_threshold_max}</td>
                   <td><span class="badge badge-optimal">${s.status}</span></td>
                   <td>
-                    <button class="btn btn-sm btn-secondary" onclick="App.calibrateSensorPrompt(${s.sensor_id}, '${s.sensor_name}', ${s.calibration_offset})">
-                      Calibrate
-                    </button>
+                    <div style="display: flex; gap: 6px;">
+                      <button class="btn btn-sm btn-secondary" onclick="App.calibrateSensorPrompt(${s.sensor_id}, '${s.sensor_name}', ${s.calibration_offset})">
+                        Calibrate
+                      </button>
+                      <button class="btn btn-sm btn-danger" onclick="App.deleteSensorConfirm(${s.sensor_id}, '${s.sensor_name}')">
+                        Delete
+                      </button>
+                    </div>
                   </td>
                 </tr>
               `).join('')}
@@ -2489,12 +2499,96 @@ const App = {
     `;
   },
 
+  openAddSensorModal() {
+    this.openGenericModal(`
+      <div class="modal-header">
+        <h3 class="modal-title">Register New Sensor</h3>
+        <button class="modal-close-btn" onclick="App.closeGenericModal()">&times;</button>
+      </div>
+      <form id="add-sensor-form" onsubmit="App.submitAddSensor(event)">
+        <div style="display: flex; flex-direction: column; gap: 14px; margin-block: 16px;">
+          <div>
+            <label class="form-label">Attached Device ID</label>
+            <input type="text" id="ns-device-id" class="form-control" placeholder="e.g. SN-101" required value="SN-101">
+          </div>
+          <div>
+            <label class="form-label">Sensor Type</label>
+            <select id="ns-type" class="form-select">
+              <option value="SOIL_MOISTURE">Soil Moisture (FDR / Capacitive)</option>
+              <option value="SOIL_NPK">Soil NPK Sensor (RS485 Modbus)</option>
+              <option value="SOIL_PH">Soil pH Electrode</option>
+              <option value="TEMPERATURE_DHT22">DHT22 Temp & Humidity</option>
+              <option value="PIR_MOTION">PIR Motion Detector</option>
+              <option value="CAMERA_HD">HD Agricultural Camera</option>
+            </select>
+          </div>
+          <div>
+            <label class="form-label">Sensor Name</label>
+            <input type="text" id="ns-name" class="form-control" placeholder="e.g. Soil Moisture Probe Zone A" required>
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+            <div>
+              <label class="form-label">Pin / Bus</label>
+              <input type="text" id="ns-pin" class="form-control" placeholder="e.g. A0 or RS485" value="A0">
+            </div>
+            <div>
+              <label class="form-label">Calibration Offset</label>
+              <input type="number" step="0.1" id="ns-offset" class="form-control" value="0.0">
+            </div>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" onclick="App.closeGenericModal()">${I18N.t('cancel')}</button>
+          <button type="submit" class="btn btn-primary">${I18N.t('save')}</button>
+        </div>
+      </form>
+    `);
+  },
+
+  async submitAddSensor(e) {
+    e.preventDefault();
+    const payload = {
+      device_id: document.getElementById('ns-device-id').value.trim(),
+      sensor_type: document.getElementById('ns-type').value,
+      sensor_name: document.getElementById('ns-name').value.trim(),
+      pin_assignment: document.getElementById('ns-pin').value.trim(),
+      calibration_offset: parseFloat(document.getElementById('ns-offset').value) || 0.0,
+      warning_threshold_min: 20.0,
+      warning_threshold_max: 80.0
+    };
+
+    const res = await API.admin.createSensor(payload);
+    if (res.success) {
+      this.closeGenericModal();
+      this.showToast('Sensor registered in database.', 'optimal');
+      this.renderScreen('admin-sensors');
+    } else {
+      alert(res.error || 'Failed to add sensor.');
+    }
+  },
+
+  deleteSensorConfirm(id, name) {
+    this.confirmAction(
+      'Delete Sensor',
+      `Are you sure you want to permanently delete sensor "${name}"? This removes all historic calibrations from the database.`,
+      async () => {
+        const res = await API.admin.deleteSensor(id);
+        if (res.success) {
+          this.showToast('Sensor deleted from database.', 'optimal');
+          this.renderScreen('admin-sensors');
+        } else {
+          alert(res.error || 'Failed to delete sensor.');
+        }
+      }
+    );
+  },
+
   calibrateSensorPrompt(id, name, currOffset) {
     const val = prompt(`Enter calibration zero-offset for ${name}:`, currOffset);
     if (val !== null) {
       API.admin.updateSensor(id, { calibration_offset: parseFloat(val) }).then(res => {
         if (res.success) {
-          this.showToast('Sensor calibrated.', 'optimal');
+          this.showToast('Sensor calibrated in database.', 'optimal');
           this.renderScreen('admin-sensors');
         }
       });

@@ -321,6 +321,15 @@ const API = {
         body: JSON.stringify(payload)
       });
     },
+    async createSensor(payload) {
+      return await API.request('/admin/sensors', {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      });
+    },
+    async deleteSensor(id) {
+      return await API.request(`/admin/sensors/${id}`, { method: 'DELETE' });
+    },
     async listPlants() {
       return await API.request('/admin/plants');
     },

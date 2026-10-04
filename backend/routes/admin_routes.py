@@ -281,6 +281,38 @@ def admin_update_sensor(sensor_id):
     log_audit_event('SENSOR_CALIBRATED', 'SENSOR', sensor_id, {'offset': offset})
     return jsonify({'success': True, 'message': 'Sensor calibration updated.'})
 
+@admin_bp.route('/sensors', methods=['POST'])
+@admin_required
+def admin_create_sensor():
+    """Adds a new sensor attached to a device node."""
+    data = request.get_json() or {}
+    device_id = data.get('device_id', '').strip()
+    sensor_type = data.get('sensor_type', 'SOIL_MOISTURE')
+    sensor_name = data.get('sensor_name', '').strip()
+    pin = data.get('pin_assignment', 'A0')
+    offset = float(data.get('calibration_offset', 0.0))
+    min_thresh = float(data.get('warning_threshold_min', 0.0))
+    max_thresh = float(data.get('warning_threshold_max', 100.0))
+
+    if not device_id or not sensor_name:
+        return jsonify({'success': False, 'error': 'Device ID and Sensor Name are required.'}), 400
+
+    last_id, _ = execute_db("""
+        INSERT INTO sensors (device_id, sensor_type, sensor_name, pin_assignment, calibration_offset, warning_threshold_min, warning_threshold_max, status)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, 'OPERATIONAL')
+    """, (device_id, sensor_type, sensor_name, pin, offset, min_thresh, max_thresh))
+
+    log_audit_event('SENSOR_CREATED', 'SENSOR', last_id, {'device_id': device_id, 'name': sensor_name})
+    return jsonify({'success': True, 'message': 'Sensor registered successfully.', 'sensor_id': last_id}), 201
+
+@admin_bp.route('/sensors/<int:sensor_id>', methods=['DELETE'])
+@admin_required
+def admin_delete_sensor(sensor_id):
+    """Deletes a sensor record from MySQL with audit logging."""
+    execute_db("DELETE FROM sensors WHERE sensor_id = %s", (sensor_id,))
+    log_audit_event('SENSOR_DELETED', 'SENSOR', sensor_id)
+    return jsonify({'success': True, 'message': 'Sensor deleted successfully.'})
+
 # ----------------- PLANTS & CROPS CRUD -----------------
 
 @admin_bp.route('/plants', methods=['GET'])

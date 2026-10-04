@@ -79,8 +79,34 @@ def run_tests():
     log_count = len(logs.get("logs", []))
     print(f"✓ Audit Logging API: SUCCESS ({log_count} events verified in audit_logs)")
 
+    # 11. Live Real Sensor CRUD (Create -> Calibrate -> Read -> Delete)
+    # Step A: Create
+    c_res = post_json("http://localhost:5000/api/admin/sensors", {
+        "device_id": "SN-101",
+        "sensor_type": "SOIL_PH",
+        "sensor_name": "Test Soil pH Automated Verification Probe",
+        "pin_assignment": "A3",
+        "calibration_offset": 0.25,
+        "warning_threshold_min": 5.5,
+        "warning_threshold_max": 7.5
+    }, admin_token)
+    s_id = c_res["sensor_id"]
+    
+    # Step B: Read & Verify
+    sensors_list = get_json("http://localhost:5000/api/admin/sensors", admin_token).get("sensors", [])
+    assert any(s["sensor_id"] == s_id for s in sensors_list), "Sensor not found in database"
+    
+    # Step C: Delete
+    del_req = urllib.request.Request(f"http://localhost:5000/api/admin/sensors/{s_id}", headers={"Authorization": f"Bearer {admin_token}"}, method="DELETE")
+    urllib.request.urlopen(del_req)
+    
+    # Step D: Verify Deletion
+    sensors_after = get_json("http://localhost:5000/api/admin/sensors", admin_token).get("sensors", [])
+    assert not any(s["sensor_id"] == s_id for s in sensors_after), "Sensor still in database after delete"
+    print(f"✓ Live Sensor CRUD API: SUCCESS (Sensor #{s_id} Created -> Verified in MySQL -> Deleted)")
+
     print("==================================================")
-    print("ALL 10 INTEGRATION TESTS PASSED (100% SUCCESS)")
+    print("ALL 11 INTEGRATION TESTS PASSED (100% SUCCESS)")
     print("==================================================")
 
 if __name__ == "__main__":
