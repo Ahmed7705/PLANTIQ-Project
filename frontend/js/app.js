@@ -1,0 +1,2583 @@
+/**
+ * PLANTIQ Main Frontend Application Orchestrator
+ * Implements SPA routing, 22 full screens, real-time data fetching, and bilingual RTL/LTR state.
+ */
+
+const App = {
+  currentScreen: 'dashboard',
+  currentUser: null,
+  pollTimer: null,
+  isDemoMode: false,
+
+  init() {
+    this.currentUser = API.getCurrentUser();
+    this.setupTheme();
+    this.setupHeaderIcons();
+    this.setupEventListeners();
+    
+    // Check initial route or auth state
+    const hash = window.location.hash.replace('#/', '');
+    if (!this.currentUser && hash !== 'register' && hash !== 'landing') {
+      this.navigate('landing');
+    } else if (hash) {
+      this.navigate(hash);
+    } else {
+      this.navigate(this.currentUser ? 'dashboard' : 'landing');
+    }
+
+    // Initialize notification polling if logged in
+    if (this.currentUser) {
+      this.fetchNotifications();
+      this.pollTimer = setInterval(() => this.fetchNotifications(), 20000);
+    }
+
+    // Apply language on startup
+    I18N.setLanguage(I18N.currentLang);
+  },
+
+  setupTheme() {
+    const savedTheme = localStorage.getItem('plantiq_theme') || 'dark';
+    this.setTheme(savedTheme);
+  },
+
+  setTheme(theme) {
+    if (theme === 'light') {
+      document.body.classList.remove('dark-mode');
+      document.body.classList.add('light-mode');
+      document.getElementById('theme-icon-slot').innerHTML = Icons.moon;
+    } else {
+      document.body.classList.remove('light-mode');
+      document.body.classList.add('dark-mode');
+      document.getElementById('theme-icon-slot').innerHTML = Icons.sun;
+    }
+    localStorage.setItem('plantiq_theme', theme);
+  },
+
+  toggleTheme() {
+    const isDark = document.body.classList.contains('dark-mode');
+    this.setTheme(isDark ? 'light' : 'dark');
+  },
+
+  setupHeaderIcons() {
+    document.getElementById('brand-icon-slot').innerHTML = Icons.leaf;
+    document.getElementById('menu-icon-slot').innerHTML = Icons.menu;
+    document.getElementById('search-icon-slot').innerHTML = Icons.search;
+    document.getElementById('bell-icon-slot').innerHTML = Icons.alerts;
+    document.getElementById('shield-icon-slot').innerHTML = Icons.shield;
+    document.getElementById('chevron-icon-slot').innerHTML = Icons.chevronDown;
+  },
+
+  setupEventListeners() {
+    // Theme toggle
+    document.getElementById('theme-toggle-btn').addEventListener('click', () => this.toggleTheme());
+
+    // Language toggle
+    const langBtn = document.getElementById('lang-switch-btn');
+    langBtn.addEventListener('click', () => {
+      const nextLang = I18N.currentLang === 'en' ? 'ar' : 'en';
+      langBtn.textContent = nextLang === 'en' ? 'AR' : 'EN';
+      I18N.setLanguage(nextLang);
+    });
+    langBtn.textContent = I18N.currentLang === 'en' ? 'AR' : 'EN';
+
+    // Mobile menu toggle
+    document.getElementById('mobile-menu-toggle').addEventListener('click', () => {
+      document.getElementById('app-sidebar').classList.toggle('open');
+    });
+
+    // User profile dropdown
+    const profileTrigger = document.getElementById('user-profile-trigger');
+    const userDropdown = document.getElementById('user-dropdown-menu');
+    profileTrigger.addEventListener('click', (e) => {
+      e.stopPropagation();
+      userDropdown.classList.toggle('show');
+      document.getElementById('notifications-dropdown').classList.remove('show');
+    });
+
+    // Notifications dropdown
+    const notifBtn = document.getElementById('notifications-btn');
+    const notifDropdown = document.getElementById('notifications-dropdown');
+    notifBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      notifDropdown.classList.toggle('show');
+      userDropdown.classList.remove('show');
+      this.fetchNotifications();
+    });
+
+    // Close dropdowns on outside click
+    document.addEventListener('click', () => {
+      userDropdown.classList.remove('show');
+      notifDropdown.classList.remove('show');
+    });
+
+    // Dropdown items
+    document.getElementById('dropdown-profile-btn').addEventListener('click', () => this.navigate('profile'));
+    document.getElementById('dropdown-settings-btn').addEventListener('click', () => this.navigate('settings'));
+    document.getElementById('dropdown-logout-btn').addEventListener('click', () => this.handleLogout());
+    document.getElementById('btn-mark-all-read').addEventListener('click', () => this.markAllNotificationsRead());
+
+    // Confirmation modal close & cancel
+    document.getElementById('confirm-modal-close').addEventListener('click', () => this.closeConfirmModal());
+    document.getElementById('confirm-modal-cancel').addEventListener('click', () => this.closeConfirmModal());
+
+    // Hash change routing
+    window.addEventListener('hashchange', () => {
+      const screen = window.location.hash.replace('#/', '');
+      if (screen) this.navigate(screen, false);
+    });
+  },
+
+  navigate(screenName, updateHash = true) {
+    this.currentScreen = screenName;
+    if (updateHash) {
+      window.location.hash = `/${screenName}`;
+    }
+
+    // Close mobile drawer if open
+    document.getElementById('app-sidebar').classList.remove('open');
+
+    // Check if auth pages
+    const isAuthPage = screenName === 'login' || screenName === 'register' || screenName === 'landing';
+    const sidebar = document.getElementById('app-sidebar');
+    const header = document.getElementById('app-header');
+
+    if (isAuthPage) {
+      sidebar.style.display = 'none';
+      header.style.display = 'none';
+      document.querySelector('.app-main').style.marginInlineStart = '0';
+    } else {
+      sidebar.style.display = 'flex';
+      header.style.display = 'flex';
+      document.querySelector('.app-main').style.marginInlineStart = '';
+      this.renderSidebar();
+      this.updateHeaderUser();
+    }
+
+    // Render screen
+    this.renderScreen(screenName);
+  },
+
+  updateHeaderUser() {
+    if (!this.currentUser) return;
+    const initials = (this.currentUser.name || this.currentUser.username || 'U')
+      .split(' ')
+      .map(n => n[0])
+      .join('')
+      .toUpperCase()
+      .substring(0, 2);
+    
+    document.getElementById('header-avatar-initials').textContent = initials;
+    document.getElementById('compact-avatar-initials').textContent = initials;
+    document.getElementById('compact-user-name').textContent = this.currentUser.name || this.currentUser.username;
+    document.getElementById('compact-user-role').textContent = this.currentUser.role === 'ADMIN' ? 'Administrator' : 'Farm Manager';
+  },
+
+  renderSidebar() {
+    const menuContainer = document.getElementById('sidebar-nav-menu');
+    const role = this.currentUser ? this.currentUser.role : 'USER';
+    
+    let html = `
+      <div class="nav-section-title" data-i18n="nav_main">${I18N.t('nav_main')}</div>
+      <button class="nav-item ${this.currentScreen === 'dashboard' ? 'active' : ''}" onclick="App.navigate('dashboard')">
+        ${Icons.dashboard}
+        <span data-i18n="nav_dashboard">${I18N.t('nav_dashboard')}</span>
+      </button>
+      <button class="nav-item ${this.currentScreen === 'soil' ? 'active' : ''}" onclick="App.navigate('soil')">
+        ${Icons.soil}
+        <span data-i18n="nav_soil">${I18N.t('nav_soil')}</span>
+      </button>
+      <button class="nav-item ${this.currentScreen === 'plant-health' ? 'active' : ''}" onclick="App.navigate('plant-health')">
+        ${Icons.plantHealth}
+        <span data-i18n="nav_plant_health">${I18N.t('nav_plant_health')}</span>
+      </button>
+      <button class="nav-item ${this.currentScreen === 'pest' ? 'active' : ''}" onclick="App.navigate('pest')">
+        ${Icons.pest}
+        <span data-i18n="nav_pest">${I18N.t('nav_pest')}</span>
+      </button>
+
+      <div class="nav-section-title" data-i18n="nav_system">${I18N.t('nav_system')}</div>
+      <button class="nav-item ${this.currentScreen === 'devices' ? 'active' : ''}" onclick="App.navigate('devices')">
+        ${Icons.devices}
+        <span data-i18n="nav_devices">${I18N.t('nav_devices')}</span>
+      </button>
+      <button class="nav-item ${this.currentScreen === 'alerts' ? 'active' : ''}" onclick="App.navigate('alerts')">
+        ${Icons.alerts}
+        <span data-i18n="nav_alerts">${I18N.t('nav_alerts')}</span>
+        <span class="nav-badge" id="sidebar-alert-badge" style="display: none;">3</span>
+      </button>
+      <button class="nav-item ${this.currentScreen === 'history' ? 'active' : ''}" onclick="App.navigate('history')">
+        ${Icons.history}
+        <span data-i18n="nav_history">${I18N.t('nav_history')}</span>
+      </button>
+      <button class="nav-item ${this.currentScreen === 'reports' ? 'active' : ''}" onclick="App.navigate('reports')">
+        ${Icons.reports}
+        <span data-i18n="nav_reports">${I18N.t('nav_reports')}</span>
+      </button>
+      <button class="nav-item ${this.currentScreen === 'settings' ? 'active' : ''}" onclick="App.navigate('settings')">
+        ${Icons.settings}
+        <span data-i18n="nav_settings">${I18N.t('nav_settings')}</span>
+      </button>
+    `;
+
+    // Admin Group (strictly visible to ADMIN)
+    if (role === 'ADMIN') {
+      html += `
+        <div class="nav-section-title" style="color: var(--primary); margin-top: 18px;" data-i18n="nav_admin">${I18N.t('nav_admin')}</div>
+        <button class="nav-item ${this.currentScreen === 'admin-dashboard' ? 'active' : ''}" onclick="App.navigate('admin-dashboard')">
+          ${Icons.activity}
+          <span data-i18n="nav_admin_dashboard">${I18N.t('nav_admin_dashboard')}</span>
+        </button>
+        <button class="nav-item ${this.currentScreen === 'admin-users' ? 'active' : ''}" onclick="App.navigate('admin-users')">
+          ${Icons.users}
+          <span data-i18n="nav_admin_users">${I18N.t('nav_admin_users')}</span>
+        </button>
+        <button class="nav-item ${this.currentScreen === 'admin-devices' ? 'active' : ''}" onclick="App.navigate('admin-devices')">
+          ${Icons.devices}
+          <span data-i18n="nav_admin_devices">${I18N.t('nav_admin_devices')}</span>
+        </button>
+        <button class="nav-item ${this.currentScreen === 'admin-sensors' ? 'active' : ''}" onclick="App.navigate('admin-sensors')">
+          ${Icons.thermometer}
+          <span data-i18n="nav_admin_sensors">${I18N.t('nav_admin_sensors')}</span>
+        </button>
+        <button class="nav-item ${this.currentScreen === 'admin-plants' ? 'active' : ''}" onclick="App.navigate('admin-plants')">
+          ${Icons.leaf}
+          <span data-i18n="nav_admin_plants">${I18N.t('nav_admin_plants')}</span>
+        </button>
+        <button class="nav-item ${this.currentScreen === 'admin-logs' ? 'active' : ''}" onclick="App.navigate('admin-logs')">
+          ${Icons.fileText || Icons.reports}
+          <span data-i18n="nav_admin_logs">${I18N.t('nav_admin_logs')}</span>
+        </button>
+        <button class="nav-item ${this.currentScreen === 'admin-settings' ? 'active' : ''}" onclick="App.navigate('admin-settings')">
+          ${Icons.settings}
+          <span data-i18n="nav_admin_settings">${I18N.t('nav_admin_settings')}</span>
+        </button>
+      `;
+    }
+
+    menuContainer.innerHTML = html;
+  },
+
+  refreshCurrentScreen() {
+    this.renderSidebar();
+    this.renderScreen(this.currentScreen);
+  },
+
+  renderScreen(name) {
+    const viewport = document.getElementById('app-viewport');
+    const pageTitle = document.getElementById('page-title');
+
+    switch (name) {
+      case 'landing':
+        pageTitle.textContent = I18N.t('brand');
+        this.renderLanding(viewport);
+        break;
+      case 'login':
+        pageTitle.textContent = I18N.t('sign_in');
+        this.renderLogin(viewport);
+        break;
+      case 'register':
+        pageTitle.textContent = I18N.t('create_account');
+        this.renderRegister(viewport);
+        break;
+      case 'dashboard':
+        pageTitle.textContent = I18N.t('nav_dashboard');
+        this.renderDashboard(viewport);
+        break;
+      case 'soil':
+        pageTitle.textContent = I18N.t('nav_soil');
+        this.renderSoil(viewport);
+        break;
+      case 'plant-health':
+        pageTitle.textContent = I18N.t('nav_plant_health');
+        this.renderPlantHealth(viewport);
+        break;
+      case 'pest':
+        pageTitle.textContent = I18N.t('nav_pest');
+        this.renderPest(viewport);
+        break;
+      case 'devices':
+        pageTitle.textContent = I18N.t('nav_devices');
+        this.renderDevices(viewport);
+        break;
+      case 'alerts':
+        pageTitle.textContent = I18N.t('nav_alerts');
+        this.renderAlerts(viewport);
+        break;
+      case 'history':
+        pageTitle.textContent = I18N.t('nav_history');
+        this.renderHistory(viewport);
+        break;
+      case 'reports':
+        pageTitle.textContent = I18N.t('nav_reports');
+        this.renderReports(viewport);
+        break;
+      case 'profile':
+      case 'settings':
+        pageTitle.textContent = I18N.t('profile_title');
+        this.renderProfile(viewport);
+        break;
+      
+      // Admin Screens
+      case 'admin-dashboard':
+        if (!this.checkAdmin()) return;
+        pageTitle.textContent = I18N.t('admin_dash_title');
+        this.renderAdminDashboard(viewport);
+        break;
+      case 'admin-users':
+        if (!this.checkAdmin()) return;
+        pageTitle.textContent = I18N.t('user_management');
+        this.renderAdminUsers(viewport);
+        break;
+      case 'admin-devices':
+        if (!this.checkAdmin()) return;
+        pageTitle.textContent = I18N.t('device_registry');
+        this.renderAdminDevices(viewport);
+        break;
+      case 'admin-sensors':
+        if (!this.checkAdmin()) return;
+        pageTitle.textContent = I18N.t('sensor_calibration');
+        this.renderAdminSensors(viewport);
+        break;
+      case 'admin-plants':
+        if (!this.checkAdmin()) return;
+        pageTitle.textContent = I18N.t('crops_management');
+        this.renderAdminPlants(viewport);
+        break;
+      case 'admin-logs':
+        if (!this.checkAdmin()) return;
+        pageTitle.textContent = I18N.t('audit_logs_title');
+        this.renderAdminLogs(viewport);
+        break;
+      case 'admin-settings':
+        if (!this.checkAdmin()) return;
+        pageTitle.textContent = I18N.t('system_settings_title');
+        this.renderAdminSettings(viewport);
+        break;
+
+      default:
+        this.navigate('dashboard');
+        break;
+    }
+  },
+
+  checkAdmin() {
+    if (!this.currentUser || this.currentUser.role !== 'ADMIN') {
+      this.showToast('Access Denied: 403 Forbidden. Administrator only.', 'critical');
+      this.navigate('dashboard');
+      return false;
+    }
+    return true;
+  },
+
+  showToast(msg, type = 'info') {
+    const c = document.getElementById('toast-container');
+    const toast = document.createElement('div');
+    toast.className = 'toast';
+    const icon = type === 'critical' ? Icons.alertTriangle : (type === 'warning' ? Icons.alertTriangle : Icons.check);
+    toast.innerHTML = `<span style="color: var(--status-${type === 'critical' ? 'critical' : (type === 'warning' ? 'warning' : 'optimal')})">${icon}</span><span>${msg}</span>`;
+    c.appendChild(toast);
+    setTimeout(() => toast.remove(), 4000);
+  },
+
+  async handleLogout() {
+    await API.auth.logout();
+    this.currentUser = null;
+    this.showToast('Logged out successfully.', 'info');
+    this.navigate('landing');
+  },
+
+  async fetchNotifications() {
+    if (!this.currentUser) return;
+    const res = await API.notifications.list();
+    if (res.success) {
+      const unreadCount = res.unread_count || 0;
+      const dot = document.getElementById('unread-dot');
+      const badge = document.getElementById('sidebar-alert-badge');
+      if (unreadCount > 0) {
+        dot.style.display = 'block';
+        if (badge) {
+          badge.style.display = 'inline-block';
+          badge.textContent = unreadCount;
+        }
+      } else {
+        dot.style.display = 'none';
+        if (badge) badge.style.display = 'none';
+      }
+
+      const listContainer = document.getElementById('notifications-list-container');
+      if (res.notifications && res.notifications.length > 0) {
+        listContainer.innerHTML = res.notifications.map(n => `
+          <div style="padding: 10px 12px; border-bottom: 1px solid var(--border-color); font-size: 0.85rem; ${n.is_read ? 'opacity: 0.6;' : 'font-weight: 600;'}" onclick="App.markNotificationRead(${n.notification_id})">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2px;">
+              <span class="badge badge-${n.severity.toLowerCase()}">${n.severity}</span>
+              <span style="font-size: 0.72rem; color: var(--text-dim);">${n.created_at.substring(11, 16)}</span>
+            </div>
+            <div>${n.title}</div>
+            <div style="font-size: 0.78rem; color: var(--text-muted); font-weight: normal; margin-top: 2px;">${n.message}</div>
+          </div>
+        `).join('');
+      } else {
+        listContainer.innerHTML = `<div style="padding: 16px; text-align: center; color: var(--text-dim); font-size: 0.85rem;">${I18N.t('no_notifications')}</div>`;
+      }
+    }
+  },
+
+  async markNotificationRead(id) {
+    await API.notifications.markRead(id);
+    this.fetchNotifications();
+  },
+
+  async markAllNotificationsRead() {
+    await API.notifications.markAllRead();
+    this.fetchNotifications();
+  },
+
+  confirmAction(title, message, onProceed) {
+    document.getElementById('confirm-modal-title').textContent = title;
+    document.getElementById('confirm-modal-message').textContent = message;
+    const modal = document.getElementById('confirm-modal');
+    modal.classList.add('active');
+
+    const proceedBtn = document.getElementById('confirm-modal-proceed');
+    const newProceed = proceedBtn.cloneNode(true);
+    proceedBtn.parentNode.replaceChild(newProceed, proceedBtn);
+
+    newProceed.addEventListener('click', () => {
+      modal.classList.remove('active');
+      if (typeof onProceed === 'function') onProceed();
+    });
+  },
+
+  closeConfirmModal() {
+    document.getElementById('confirm-modal').classList.remove('active');
+  },
+
+  // -------------------------------------------------------------
+  // SCREEN 1: LANDING PAGE (Report Figure 6-8)
+  // -------------------------------------------------------------
+  renderLanding(container) {
+    container.innerHTML = `
+      <div style="min-height: 100vh; background-color: var(--bg-app);">
+        <!-- Top Nav -->
+        <header style="height: 70px; display: flex; align-items: center; justify-content: space-between; padding-inline: 48px; border-bottom: 1px solid var(--border-color); background-color: var(--bg-surface);">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <div class="brand-icon-wrapper">${Icons.leaf}</div>
+            <strong style="font-size: 1.3rem;">Plant<span style="color: var(--primary);">IQ</span></strong>
+          </div>
+          <div style="display: flex; align-items: center; gap: 16px;">
+            <button class="btn btn-secondary" onclick="App.navigate('login')" data-i18n="sign_in">${I18N.t('sign_in')}</button>
+            <button class="btn btn-primary" onclick="App.navigate('register')" data-i18n="get_started">${I18N.t('get_started')}</button>
+          </div>
+        </header>
+
+        <!-- Hero Section -->
+        <section class="landing-hero">
+          <div style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: var(--radius-full); background: var(--primary-light); color: var(--primary); font-size: 0.85rem; font-weight: 700; margin-bottom: 24px;" data-i18n="landing_badge">
+            ${Icons.leaf} ${I18N.t('landing_badge')}
+          </div>
+          <h1 style="font-size: 3.2rem; font-weight: 800; line-height: 1.15; letter-spacing: -0.03em; margin-bottom: 20px;">
+            <span data-i18n="landing_title">${I18N.t('landing_title')}</span> <span style="color: var(--primary);">PlantIQ</span>
+          </h1>
+          <p style="font-size: 1.15rem; color: var(--text-muted); max-width: 720px; margin-inline: auto; margin-bottom: 36px; line-height: 1.6;" data-i18n="landing_desc">
+            ${I18N.t('landing_desc')}
+          </p>
+          <div style="display: flex; justify-content: center; gap: 16px;">
+            <button class="btn btn-primary" style="padding: 12px 28px; font-size: 1rem;" onclick="App.navigate('dashboard')" data-i18n="landing_cta_dash">
+              ${Icons.dashboard} ${I18N.t('landing_cta_dash')}
+            </button>
+            <button class="btn btn-secondary" style="padding: 12px 28px; font-size: 1rem;" onclick="document.getElementById('features-section').scrollIntoView()" data-i18n="landing_cta_learn">
+              ${I18N.t('landing_cta_learn')}
+            </button>
+          </div>
+
+          <!-- Stats Grid -->
+          <div class="landing-stats-grid">
+            <div>
+              <div style="font-size: 2.5rem; font-weight: 800; color: var(--primary);">98%</div>
+              <div style="color: var(--text-muted); font-size: 0.9rem;" data-i18n="stat_accuracy">${I18N.t('stat_accuracy')}</div>
+            </div>
+            <div>
+              <div style="font-size: 2.5rem; font-weight: 800; color: var(--primary);">24/7</div>
+              <div style="color: var(--text-muted); font-size: 0.9rem;" data-i18n="stat_monitoring">${I18N.t('stat_monitoring')}</div>
+            </div>
+            <div>
+              <div style="font-size: 2.5rem; font-weight: 800; color: var(--primary);">50+</div>
+              <div style="color: var(--text-muted); font-size: 0.9rem;" data-i18n="stat_diseases">${I18N.t('stat_diseases')}</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Features Section -->
+        <section id="features-section" style="padding: 60px 48px; max-width: 1200px; margin-inline: auto;">
+          <div style="text-align: center; margin-bottom: 48px;">
+            <h2 style="font-size: 2.2rem; font-weight: 800;" data-i18n="features_heading">${I18N.t('features_heading')}</h2>
+            <p style="color: var(--text-muted); font-size: 1rem; margin-top: 8px;" data-i18n="features_sub">${I18N.t('features_sub')}</p>
+          </div>
+
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px;">
+            <div class="card" style="padding: 28px;">
+              <div class="kpi-icon-pill green" style="width: 48px; height: 48px; margin-bottom: 20px;">${Icons.soil}</div>
+              <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 10px;" data-i18n="feat_soil_title">${I18N.t('feat_soil_title')}</h3>
+              <p style="color: var(--text-muted); font-size: 0.9rem; line-height: 1.6;" data-i18n="feat_soil_desc">${I18N.t('feat_soil_desc')}</p>
+            </div>
+            <div class="card" style="padding: 28px;">
+              <div class="kpi-icon-pill amber" style="width: 48px; height: 48px; margin-bottom: 20px;">${Icons.plantHealth}</div>
+              <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 10px;" data-i18n="feat_disease_title">${I18N.t('feat_disease_title')}</h3>
+              <p style="color: var(--text-muted); font-size: 0.9rem; line-height: 1.6;" data-i18n="feat_disease_desc">${I18N.t('feat_disease_desc')}</p>
+            </div>
+            <div class="card" style="padding: 28px;">
+              <div class="kpi-icon-pill red" style="width: 48px; height: 48px; margin-bottom: 20px;">${Icons.pest}</div>
+              <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 10px;" data-i18n="feat_pest_title">${I18N.t('feat_pest_title')}</h3>
+              <p style="color: var(--text-muted); font-size: 0.9rem; line-height: 1.6;" data-i18n="feat_pest_desc">${I18N.t('feat_pest_desc')}</p>
+            </div>
+            <div class="card" style="padding: 28px;">
+              <div class="kpi-icon-pill blue" style="width: 48px; height: 48px; margin-bottom: 20px;">${Icons.dashboard}</div>
+              <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 10px;" data-i18n="feat_dash_title">${I18N.t('feat_dash_title')}</h3>
+              <p style="color: var(--text-muted); font-size: 0.9rem; line-height: 1.6;" data-i18n="feat_dash_desc">${I18N.t('feat_dash_desc')}</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Architecture 3-Layer Workflow -->
+        <section style="padding: 60px 48px; background-color: var(--bg-surface); border-block: 1px solid var(--border-color);">
+          <div style="max-width: 1100px; margin-inline: auto; text-align: center;">
+            <h2 style="font-size: 2.2rem; font-weight: 800; margin-bottom: 12px;" data-i18n="how_heading">${I18N.t('how_heading')}</h2>
+            <p style="color: var(--text-muted); font-size: 1rem; margin-bottom: 48px;" data-i18n="how_sub">${I18N.t('how_sub')}</p>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; text-align: start;">
+              <div class="card">
+                <div class="kpi-icon-pill green" style="margin-bottom: 14px;">${Icons.devices}</div>
+                <h4 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 8px;" data-i18n="step1_title">${I18N.t('step1_title')}</h4>
+                <p style="color: var(--text-muted); font-size: 0.88rem; line-height: 1.5;" data-i18n="step1_desc">${I18N.t('step1_desc')}</p>
+              </div>
+              <div class="card">
+                <div class="kpi-icon-pill amber" style="margin-bottom: 14px;">${Icons.activity}</div>
+                <h4 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 8px;" data-i18n="step2_title">${I18N.t('step2_title')}</h4>
+                <p style="color: var(--text-muted); font-size: 0.88rem; line-height: 1.5;" data-i18n="step2_desc">${I18N.t('step2_desc')}</p>
+              </div>
+              <div class="card">
+                <div class="kpi-icon-pill blue" style="margin-bottom: 14px;">${Icons.alerts}</div>
+                <h4 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 8px;" data-i18n="step3_title">${I18N.t('step3_title')}</h4>
+                <p style="color: var(--text-muted); font-size: 0.88rem; line-height: 1.5;" data-i18n="step3_desc">${I18N.t('step3_desc')}</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Academic Footer -->
+        <footer style="padding: 40px 48px; text-align: center; color: var(--text-dim); font-size: 0.85rem; border-top: 1px solid var(--border-color);">
+          <div>© 2025–2026 PlantIQ – Jazan University • College of Engineering & Computer Sciences • Dept of Information Technology</div>
+          <div style="margin-top: 6px;">Supervised by Dr. Ala Ibrahim Alsuri • Graduation Project Team 2486</div>
+        </footer>
+      </div>
+    `;
+  },
+
+  // -------------------------------------------------------------
+  // SCREEN 2: LOGIN PAGE (Report Figure 6-9)
+  // -------------------------------------------------------------
+  renderLogin(container) {
+    container.innerHTML = `
+      <div class="auth-page-container">
+        <!-- Form Side -->
+        <div class="auth-form-side">
+          <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 32px;">
+            <div class="brand-icon-wrapper">${Icons.leaf}</div>
+            <strong style="font-size: 1.4rem;">Plant<span style="color: var(--primary);">IQ</span></strong>
+          </div>
+
+          <h2 style="font-size: 2rem; font-weight: 800; margin-bottom: 8px;" data-i18n="welcome_back">${I18N.t('welcome_back')}</h2>
+          <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 28px;" data-i18n="login_sub">${I18N.t('login_sub')}</p>
+
+          <!-- Quick Test Credentials Box -->
+          <div style="background-color: var(--bg-surface-elevated); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 12px; margin-bottom: 20px; font-size: 0.82rem;">
+            <div style="color: var(--primary); font-weight: 700; margin-bottom: 4px;">Quick Credentials:</div>
+            <div style="display: flex; gap: 8px; margin-top: 6px;">
+              <button class="btn btn-sm btn-secondary" onclick="App.fillLogin('kali', 'sss@admin')">Admin: kali</button>
+              <button class="btn btn-sm btn-secondary" onclick="App.fillLogin('yara', 'farmer@plant')">Manager: yara</button>
+            </div>
+          </div>
+
+          <form id="login-form">
+            <div class="form-group">
+              <label class="form-label" data-i18n="email_or_user">${I18N.t('email_or_user')}</label>
+              <input type="text" id="login-identifier" class="form-input" placeholder="e.g. kali or admin@plantiq.com" required value="kali">
+            </div>
+
+            <div class="form-group">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                <label class="form-label" style="margin-bottom: 0;" data-i18n="password">${I18N.t('password')}</label>
+                <a href="#/login" style="color: var(--primary); font-size: 0.8rem; text-decoration: none;" data-i18n="forgot_password">${I18N.t('forgot_password')}</a>
+              </div>
+              <input type="password" id="login-password" class="form-input" placeholder="••••••••" required value="sss@admin">
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%; padding: 12px; font-size: 1rem; margin-top: 10px;" id="login-submit-btn" data-i18n="sign_in">
+              ${I18N.t('sign_in')}
+            </button>
+          </form>
+
+          <div style="margin-top: 24px; text-align: center; font-size: 0.9rem; color: var(--text-muted);">
+            <span data-i18n="no_account">${I18N.t('no_account')}</span>
+            <a href="#/register" style="color: var(--primary); font-weight: 600; text-decoration: none; margin-inline-start: 4px;" data-i18n="sign_up">${I18N.t('sign_up')}</a>
+          </div>
+        </div>
+
+        <!-- Scenery Image Side -->
+        <div class="auth-image-side">
+          <img src="/assets/scenery/farm_login.jpg" alt="Agricultural Field">
+          <div class="auth-overlay-text">
+            <div style="display: flex; align-items: center; gap: 8px; color: var(--primary); font-weight: 700; margin-bottom: 12px;">
+              ${Icons.leaf} PlantIQ Smart System
+            </div>
+            <h3 style="font-size: 2.2rem; font-weight: 800; line-height: 1.2; margin-bottom: 12px;" data-i18n="smart_agri_starts">${I18N.t('smart_agri_starts')}</h3>
+            <p style="color: #E2E8F0; font-size: 1rem; max-width: 480px;" data-i18n="smart_agri_sub">${I18N.t('smart_agri_sub')}</p>
+          </div>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const identifier = document.getElementById('login-identifier').value.trim();
+      const password = document.getElementById('login-password').value;
+      const btn = document.getElementById('login-submit-btn');
+
+      btn.disabled = true;
+      btn.textContent = I18N.t('loading');
+
+      const res = await API.auth.login(identifier, password);
+      btn.disabled = false;
+      btn.textContent = I18N.t('sign_in');
+
+      if (res.success) {
+        this.currentUser = res.user;
+        this.showToast(`Welcome back, ${res.user.name || res.user.username}!`, 'optimal');
+        // Route according to role
+        if (res.user.role === 'ADMIN') {
+          this.navigate('admin-dashboard');
+        } else {
+          this.navigate('dashboard');
+        }
+      } else {
+        this.showToast(res.error || 'Login failed', 'critical');
+      }
+    });
+  },
+
+  fillLogin(user, pwd) {
+    document.getElementById('login-identifier').value = user;
+    document.getElementById('login-password').value = pwd;
+  },
+
+  // -------------------------------------------------------------
+  // SCREEN 3: REGISTER PAGE (Report Figure 6-10)
+  // -------------------------------------------------------------
+  renderRegister(container) {
+    container.innerHTML = `
+      <div class="auth-page-container">
+        <div class="auth-form-side">
+          <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 24px;">
+            <div class="brand-icon-wrapper">${Icons.leaf}</div>
+            <strong style="font-size: 1.4rem;">Plant<span style="color: var(--primary);">IQ</span></strong>
+          </div>
+
+          <h2 style="font-size: 2rem; font-weight: 800; margin-bottom: 6px;" data-i18n="create_account">${I18N.t('create_account')}</h2>
+          <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 24px;" data-i18n="register_sub">${I18N.t('register_sub')}</p>
+
+          <form id="register-form">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+              <div class="form-group">
+                <label class="form-label" data-i18n="first_name">${I18N.t('first_name')}</label>
+                <input type="text" id="reg-firstname" class="form-input" required placeholder="Yara">
+              </div>
+              <div class="form-group">
+                <label class="form-label" data-i18n="last_name">${I18N.t('last_name')}</label>
+                <input type="text" id="reg-lastname" class="form-input" required placeholder="Ghazi">
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" data-i18n="username">${I18N.t('username')}</label>
+              <input type="text" id="reg-username" class="form-input" required placeholder="yara_farmer">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" data-i18n="email_address">${I18N.t('email_address')}</label>
+              <input type="email" id="reg-email" class="form-input" required placeholder="farmer@plantiq.com">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" data-i18n="select_role">${I18N.t('select_role')}</label>
+              <select id="reg-role" class="form-select">
+                <option value="USER">${I18N.t('role_farmer')}</option>
+                <option value="USER">${I18N.t('role_manager')}</option>
+                <option value="USER">${I18N.t('role_agronomist')}</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" data-i18n="password">${I18N.t('password')}</label>
+              <input type="password" id="reg-password" class="form-input" required placeholder="••••••••">
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%; padding: 12px; font-size: 1rem; margin-top: 10px;" id="reg-submit-btn" data-i18n="create_account">
+              ${I18N.t('create_account')}
+            </button>
+          </form>
+
+          <div style="margin-top: 20px; text-align: center; font-size: 0.9rem; color: var(--text-muted);">
+            <span data-i18n="have_account">${I18N.t('have_account')}</span>
+            <a href="#/login" style="color: var(--primary); font-weight: 600; text-decoration: none; margin-inline-start: 4px;" data-i18n="sign_in">${I18N.t('sign_in')}</a>
+          </div>
+        </div>
+
+        <div class="auth-image-side">
+          <img src="/assets/scenery/farm_register.jpg" alt="Crops">
+          <div class="auth-overlay-text">
+            <h3 style="font-size: 2.2rem; font-weight: 800; line-height: 1.2; margin-bottom: 12px;">Protect Your Crops With Intelligence</h3>
+            <p style="color: #E2E8F0; font-size: 1rem; max-width: 480px;">Real-time monitoring and AI-powered disease detection at your fingertips.</p>
+          </div>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('register-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const first = document.getElementById('reg-firstname').value.trim();
+      const last = document.getElementById('reg-lastname').value.trim();
+      const username = document.getElementById('reg-username').value.trim();
+      const email = document.getElementById('reg-email').value.trim();
+      const role = document.getElementById('reg-role').value;
+      const password = document.getElementById('reg-password').value;
+
+      const res = await API.auth.register({
+        name: `${first} ${last}`.trim(),
+        username,
+        email,
+        password,
+        role
+      });
+
+      if (res.success) {
+        this.currentUser = res.user;
+        this.showToast('Account created successfully!', 'optimal');
+        this.navigate('dashboard');
+      } else {
+        this.showToast(res.error || 'Registration failed', 'critical');
+      }
+    });
+  },
+
+  // -------------------------------------------------------------
+  // SCREEN 4: USER DASHBOARD (Report Figure 6-11)
+  // -------------------------------------------------------------
+  async renderDashboard(container) {
+    container.innerHTML = `<div style="padding: 40px; text-align: center; color: var(--text-muted);">${I18N.t('loading')}</div>`;
+
+    const [summaryRes, trendsRes, healthRes, alertsRes] = await Promise.all([
+      API.dashboard.getSummary(),
+      API.dashboard.getMoistureTrends(),
+      API.dashboard.getCropHealth(),
+      API.dashboard.getRecentAlerts()
+    ]);
+
+    const s = summaryRes.summary || {
+      avg_soil_moisture: 45.0,
+      current_temperature: 28.0,
+      crop_health_index: 92,
+      active_alerts: 3
+    };
+
+    const dist = healthRes.distribution || { healthy: 65, at_risk: 20, diseased: 15 };
+    const alerts = alertsRes.alerts || [];
+
+    // Build SVG path for moisture trends
+    const points = (trendsRes.points && trendsRes.points.length > 0) ? trendsRes.points : [
+      { moisture_value: 40 }, { moisture_value: 43 }, { moisture_value: 41 },
+      { moisture_value: 45 }, { moisture_value: 48 }, { moisture_value: 46 },
+      { moisture_value: 45 }
+    ];
+
+    const chartW = 500;
+    const chartH = 140;
+    const maxVal = 60;
+    const minVal = 25;
+    const coords = points.map((p, idx) => {
+      const x = (idx / (points.length - 1)) * chartW;
+      const y = chartH - ((p.moisture_value - minVal) / (maxVal - minVal)) * chartH;
+      return `${x},${y}`;
+    }).join(' ');
+
+    container.innerHTML = `
+      <!-- Subheader with Export Button -->
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+        <div>
+          <h2 style="font-size: 1.75rem; font-weight: 800;">${I18N.t('welcome_user')}, ${this.currentUser ? this.currentUser.name : 'Yara'}</h2>
+          <p style="color: var(--text-muted); font-size: 0.9rem;" data-i18n="dash_sub">${I18N.t('dash_sub')}</p>
+        </div>
+        <button class="btn btn-primary" onclick="App.navigate('reports')" data-i18n="export_report">
+          ${Icons.download} ${I18N.t('export_report')}
+        </button>
+      </div>
+
+      <!-- KPI Grid (4 Cards Matching Figure 6-11) -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-card-top">
+            <div class="kpi-icon-pill green">${Icons.droplet}</div>
+            <div class="kpi-trend up">↑ 2.4%</div>
+          </div>
+          <div>
+            <div class="kpi-value">${s.avg_soil_moisture}%</div>
+            <div class="kpi-label" data-i18n="avg_soil_moisture">${I18N.t('avg_soil_moisture')}</div>
+          </div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-card-top">
+            <div class="kpi-icon-pill amber">${Icons.thermometer}</div>
+            <div class="kpi-trend down">↓ 1.2°C</div>
+          </div>
+          <div>
+            <div class="kpi-value">${s.current_temperature}°C</div>
+            <div class="kpi-label" data-i18n="curr_temp">${I18N.t('curr_temp')}</div>
+          </div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-card-top">
+            <div class="kpi-icon-pill green">${Icons.plantHealth}</div>
+            <div class="kpi-trend up">↑ 5%</div>
+          </div>
+          <div>
+            <div class="kpi-value">${s.crop_health_index}%</div>
+            <div class="kpi-label" data-i18n="crop_health_index">${I18N.t('crop_health_index')}</div>
+          </div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-card-top">
+            <div class="kpi-icon-pill red">${Icons.pest}</div>
+            <div class="kpi-trend down">↓ 2</div>
+          </div>
+          <div>
+            <div class="kpi-value">${s.active_alerts}</div>
+            <div class="kpi-label" data-i18n="active_alerts">${I18N.t('active_alerts')}</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Center Charts Row (Moisture History + Crop Health Donut) -->
+      <div class="grid-2-col">
+        <!-- 24h Moisture Line Chart Card -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title" data-i18n="soil_moisture_history">${I18N.t('soil_moisture_history')}</div>
+            </div>
+            <span class="badge badge-optimal" data-i18n="optimal">${I18N.t('optimal')}</span>
+          </div>
+
+          <div style="width: 100%; height: 180px; position: relative;">
+            <svg viewBox="0 0 ${chartW} ${chartH}" style="width: 100%; height: 100%; overflow: visible;">
+              <polyline fill="none" stroke="#10B981" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="${coords}" />
+              <!-- Points -->
+              ${points.map((p, idx) => {
+                const x = (idx / (points.length - 1)) * chartW;
+                const y = chartH - ((p.moisture_value - minVal) / (maxVal - minVal)) * chartH;
+                return `<circle cx="${x}" cy="${y}" r="4" fill="#10B981" />`;
+              }).join('')}
+            </svg>
+          </div>
+        </div>
+
+        <!-- Crop Health Distribution Donut Card -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title" data-i18n="crop_health_distribution">${I18N.t('crop_health_distribution')}</div>
+          </div>
+
+          <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 180px;">
+            <div style="position: relative; width: 120px; height: 120px;">
+              <svg viewBox="0 0 36 36" style="width: 100%; height: 100%; transform: rotate(-90deg);">
+                <circle cx="18" cy="18" r="15.915" fill="none" stroke="var(--bg-surface-elevated)" stroke-width="3.5" />
+                <circle cx="18" cy="18" r="15.915" fill="none" stroke="#10B981" stroke-width="3.8" stroke-dasharray="${dist.healthy} ${100 - dist.healthy}" stroke-dashoffset="0" />
+                <circle cx="18" cy="18" r="15.915" fill="none" stroke="#F59E0B" stroke-width="3.8" stroke-dasharray="${dist.at_risk} ${100 - dist.at_risk}" stroke-dashoffset="-${dist.healthy}" />
+                <circle cx="18" cy="18" r="15.915" fill="none" stroke="#EF4444" stroke-width="3.8" stroke-dasharray="${dist.diseased} ${100 - dist.diseased}" stroke-dashoffset="-${dist.healthy + dist.at_risk}" />
+              </svg>
+              <div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 800; font-size: 1.4rem;">
+                ${dist.healthy}%
+              </div>
+            </div>
+
+            <div style="display: flex; gap: 14px; font-size: 0.8rem; margin-top: 14px;">
+              <span style="color: #10B981;">● ${I18N.t('healthy')} ${dist.healthy}%</span>
+              <span style="color: #F59E0B;">● ${I18N.t('at_risk')} ${dist.at_risk}%</span>
+              <span style="color: #EF4444;">● ${I18N.t('diseased')} ${dist.diseased}%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent System Alerts Feed -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title" data-i18n="recent_alerts">${I18N.t('recent_alerts')}</div>
+          <button class="btn btn-sm btn-secondary" onclick="App.navigate('alerts')" data-i18n="view_all">${I18N.t('view_all')}</button>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+          ${alerts.slice(0, 3).map(a => `
+            <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background-color: var(--bg-surface-elevated); border-radius: var(--radius-md);">
+              <div style="display: flex; align-items: center; gap: 14px;">
+                <div class="kpi-icon-pill ${a.severity === 'CRITICAL' ? 'red' : (a.severity === 'WARNING' ? 'amber' : 'blue')}" style="width: 36px; height: 36px;">
+                  ${a.alert_type === 'PEST_DETECTED' ? Icons.pest : (a.alert_type === 'LOW_MOISTURE' ? Icons.droplet : Icons.plantHealth)}
+                </div>
+                <div>
+                  <div style="font-weight: 700; font-size: 0.95rem;">${a.title}</div>
+                  <div style="font-size: 0.82rem; color: var(--text-muted);">${a.description}</div>
+                </div>
+              </div>
+              <div style="font-size: 0.8rem; color: var(--text-dim); white-space: nowrap;">${a.timestamp.substring(11, 16)}</div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  },
+
+  // -------------------------------------------------------------
+  // SCREEN 5: SOIL MONITORING (Report Figure 6-12)
+  // -------------------------------------------------------------
+  async renderSoil(container) {
+    container.innerHTML = `<div style="padding: 40px; text-align: center; color: var(--text-muted);">${I18N.t('loading')}</div>`;
+
+    const [currentRes, nodesRes, trendsRes] = await Promise.all([
+      API.soil.getCurrent('all'),
+      API.soil.getNodes(),
+      API.soil.getTrends()
+    ]);
+
+    const m = currentRes.metrics || {
+      moisture: 45,
+      temperature: 28,
+      ph: 6.5,
+      nitrogen: 72,
+      phosphorus: 58,
+      potassium: 85
+    };
+
+    const nodes = nodesRes.nodes || [];
+
+    container.innerHTML = `
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+        <div>
+          <h2 style="font-size: 1.75rem; font-weight: 800;" data-i18n="soil_title">${I18N.t('soil_title')}</h2>
+          <p style="color: var(--text-muted); font-size: 0.9rem;" data-i18n="soil_sub">${I18N.t('soil_sub')}</p>
+        </div>
+        <div style="display: flex; gap: 10px;">
+          <select class="form-select" style="width: 140px;" onchange="App.filterSoilZone(this.value)">
+            <option value="all">${I18N.t('all_zones')}</option>
+            <option value="1">Zone A</option>
+            <option value="3">Zone B</option>
+            <option value="4">Zone C</option>
+          </select>
+          <button class="btn btn-secondary" onclick="App.renderScreen('soil')" data-i18n="refresh">
+            ${Icons.refresh} ${I18N.t('refresh')}
+          </button>
+        </div>
+      </div>
+
+      <!-- Gauges Row: Moisture, Temperature, pH (Figure 6-12) -->
+      <div class="grid-3-col">
+        <!-- Moisture Circular Gauge -->
+        <div class="card gauge-card">
+          <div class="card-title" data-i18n="moisture_level">${I18N.t('moisture_level')}</div>
+          <div class="gauge-circle">
+            <svg viewBox="0 0 100 100">
+              <circle class="gauge-track" cx="50" cy="50" r="40" />
+              <circle class="gauge-fill" cx="50" cy="50" r="40" stroke="#10B981" stroke-dasharray="251.2" stroke-dashoffset="${251.2 - (251.2 * m.moisture) / 100}" />
+            </svg>
+            <div class="gauge-value-text" style="color: #10B981;">${m.moisture}%</div>
+          </div>
+          <span class="badge badge-optimal" data-i18n="optimal">${m.moisture_status || I18N.t('optimal')}</span>
+        </div>
+
+        <!-- Temperature Arc Gauge -->
+        <div class="card gauge-card">
+          <div class="card-title" data-i18n="temperature">${I18N.t('temperature')}</div>
+          <div class="gauge-circle">
+            <svg viewBox="0 0 100 100">
+              <circle class="gauge-track" cx="50" cy="50" r="40" />
+              <circle class="gauge-fill" cx="50" cy="50" r="40" stroke="#F59E0B" stroke-dasharray="251.2" stroke-dashoffset="${251.2 - (251.2 * (m.temperature / 45)) * 100}" />
+            </svg>
+            <div class="gauge-value-text" style="color: #F59E0B;">${m.temperature}°C</div>
+          </div>
+          <span class="badge badge-warning" data-i18n="slightly_high">${m.temp_status || I18N.t('slightly_high')}</span>
+        </div>
+
+        <!-- pH Level Circular Gauge -->
+        <div class="card gauge-card">
+          <div class="card-title" data-i18n="ph_level">${I18N.t('ph_level')}</div>
+          <div class="gauge-circle">
+            <svg viewBox="0 0 100 100">
+              <circle class="gauge-track" cx="50" cy="50" r="40" />
+              <circle class="gauge-fill" cx="50" cy="50" r="40" stroke="#3B82F6" stroke-dasharray="251.2" stroke-dashoffset="${251.2 - (251.2 * (m.ph / 14)) * 100}" />
+            </svg>
+            <div class="gauge-value-text" style="color: #3B82F6;">${m.ph}</div>
+          </div>
+          <span class="badge badge-info" data-i18n="optimal">${m.ph_status || I18N.t('optimal')}</span>
+        </div>
+      </div>
+
+      <!-- Nutrients NPK + Trends Row -->
+      <div class="grid-half">
+        <!-- NPK Nutrient Progress Bars Card -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title" data-i18n="npk_levels">${I18N.t('npk_levels')}</div>
+              <div class="card-sub"><span data-i18n="latest_scan">${I18N.t('latest_scan')}</span>: 10m ago</div>
+            </div>
+          </div>
+
+          <div style="margin-top: 10px;">
+            <div class="npk-item">
+              <div class="npk-item-header">
+                <span data-i18n="nitrogen">${I18N.t('nitrogen')}</span>
+                <strong>${m.nitrogen} mg/kg</strong>
+              </div>
+              <div class="progress-track">
+                <div class="progress-bar" style="width: ${(m.nitrogen / 120) * 100}%; background-color: #10B981;"></div>
+              </div>
+            </div>
+
+            <div class="npk-item">
+              <div class="npk-item-header">
+                <span data-i18n="phosphorus">${I18N.t('phosphorus')}</span>
+                <strong>${m.phosphorus} mg/kg</strong>
+              </div>
+              <div class="progress-track">
+                <div class="progress-bar" style="width: ${(m.phosphorus / 100) * 100}%; background-color: #F59E0B;"></div>
+              </div>
+            </div>
+
+            <div class="npk-item">
+              <div class="npk-item-header">
+                <span data-i18n="potassium">${I18N.t('potassium')}</span>
+                <strong>${m.potassium} mg/kg</strong>
+              </div>
+              <div class="progress-track">
+                <div class="progress-bar" style="width: ${(m.potassium / 120) * 100}%; background-color: #10B981;"></div>
+              </div>
+            </div>
+
+            <button class="btn btn-secondary" style="width: 100%; margin-top: 18px;" onclick="App.triggerDeepSoilAnalysis()" id="btn-deep-analysis" data-i18n="run_deep_analysis">
+              ${Icons.leaf} ${I18N.t('run_deep_analysis')}
+            </button>
+          </div>
+        </div>
+
+        <!-- Temperature Trends Chart -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title" data-i18n="temp_trends">${I18N.t('temp_trends')}</div>
+          </div>
+          <div style="height: 180px; display: flex; align-items: flex-end; padding-block: 10px;">
+            <svg viewBox="0 0 400 120" style="width: 100%; height: 100%;">
+              <polyline fill="none" stroke="#F59E0B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"
+                points="0,80 50,60 100,50 150,65 200,85 250,95 300,75 350,40 400,60" />
+              <circle cx="50" cy="60" r="4" fill="#F59E0B" />
+              <circle cx="150" cy="65" r="4" fill="#F59E0B" />
+              <circle cx="250" cy="95" r="4" fill="#F59E0B" />
+              <circle cx="350" cy="40" r="4" fill="#F59E0B" />
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Active Sensor Nodes Table (Matching Figure 6-12) -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title" data-i18n="active_sensor_nodes">${I18N.t('active_sensor_nodes')}</div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th data-i18n="node_id">${I18N.t('node_id')}</th>
+                <th data-i18n="location">${I18N.t('location')}</th>
+                <th data-i18n="moisture">${I18N.t('moisture')}</th>
+                <th data-i18n="temp">${I18N.t('temp')}</th>
+                <th data-i18n="status">${I18N.t('status')}</th>
+                <th data-i18n="last_update">${I18N.t('last_update')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${nodes.map(n => `
+                <tr>
+                  <td><strong>${n.device_id}</strong></td>
+                  <td>${n.zone_name || 'Zone A'}</td>
+                  <td>${n.moisture_value ? `${n.moisture_value}%` : '--'}</td>
+                  <td>${n.temperature ? `${n.temperature}°C` : '--'}</td>
+                  <td>
+                    <span class="badge ${n.status === 'ONLINE' ? 'badge-optimal' : (n.status === 'WARNING' ? 'badge-warning' : 'badge-critical')}">
+                      ${n.status}
+                    </span>
+                  </td>
+                  <td style="color: var(--text-dim);">${n.last_heartbeat_at ? n.last_heartbeat_at.substring(11, 16) : 'N/A'}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  },
+
+  async triggerDeepSoilAnalysis() {
+    const btn = document.getElementById('btn-deep-analysis');
+    btn.disabled = true;
+    btn.textContent = I18N.t('loading');
+
+    const res = await API.soil.runDeepAnalysis();
+    btn.disabled = false;
+    btn.textContent = I18N.t('run_deep_analysis');
+
+    if (res.success) {
+      alert(`PLANTIQ Agronomic Evaluation:\n\nScore: ${res.npk_balance_score}/100 (${res.health_verdict})\n\nRecommendations:\n• ${res.action_plan.join('\n• ')}`);
+    }
+  },
+
+  // -------------------------------------------------------------
+  // SCREEN 6: PLANT HEALTH / DISEASE DETECTION (Figure 6-13)
+  // -------------------------------------------------------------
+  async renderPlantHealth(container) {
+    container.innerHTML = `<div style="padding: 40px; text-align: center; color: var(--text-muted);">${I18N.t('loading')}</div>`;
+
+    const histRes = await API.plantHealth.getHistory();
+    const history = histRes.history || [];
+
+    container.innerHTML = `
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+        <div>
+          <h2 style="font-size: 1.75rem; font-weight: 800;" data-i18n="disease_title">${I18N.t('disease_title')}</h2>
+          <p style="color: var(--text-muted); font-size: 0.9rem;" data-i18n="disease_sub">${I18N.t('disease_sub')}</p>
+        </div>
+        <button class="btn btn-primary" onclick="App.triggerFieldScan()" id="btn-field-scan" data-i18n="trigger_field_scan">
+          ${Icons.camera} ${I18N.t('trigger_field_scan')}
+        </button>
+      </div>
+
+      <!-- Upload Analysis & Result Card Row -->
+      <div class="grid-half">
+        <!-- Manual Image Upload Box -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title" data-i18n="manual_analysis">${I18N.t('manual_analysis')}</div>
+              <div class="card-sub" data-i18n="manual_sub">${I18N.t('manual_sub')}</div>
+            </div>
+          </div>
+
+          <div style="border: 2px dashed var(--border-color); border-radius: var(--radius-lg); padding: 36px 20px; text-align: center; cursor: pointer; transition: border-color var(--transition-fast);" id="drop-zone" onclick="document.getElementById('leaf-file-input').click()">
+            <div class="brand-icon-wrapper" style="width: 50px; height: 50px; margin-inline: auto; margin-bottom: 14px;">${Icons.plantHealth}</div>
+            <strong style="display: block; font-size: 1.05rem;" data-i18n="drag_drop">${I18N.t('drag_drop')}</strong>
+            <p style="color: var(--text-dim); font-size: 0.85rem; margin-top: 4px;" data-i18n="click_browse">${I18N.t('click_browse')}</p>
+            <div style="margin-top: 14px; font-size: 0.75rem; color: var(--text-dim);" data-i18n="supports_formats">${I18N.t('supports_formats')}</div>
+            <input type="file" id="leaf-file-input" style="display: none;" accept="image/*" onchange="App.handleLeafUpload(this)">
+          </div>
+
+          <button class="btn btn-primary" style="width: 100%; margin-top: 16px;" onclick="App.runDefaultLeafAnalysis()" id="btn-analyze-leaf" data-i18n="analyze_image">
+            ${Icons.leaf} ${I18N.t('analyze_image')} →
+          </button>
+        </div>
+
+        <!-- AI Diagnostic Result Card (Figure 6-13) -->
+        <div class="card" id="ai-result-card" style="padding: 0; overflow: hidden;">
+          <div style="position: relative; height: 160px; background-color: #000;">
+            <img src="/assets/leaves/early_blight_sample.jpg" alt="Leaf Sample" style="width: 100%; height: 100%; object-fit: cover;" id="res-leaf-img">
+            <span class="badge badge-critical" style="position: absolute; bottom: 12px; inset-inline-start: 12px;" data-i18n="disease_detected">${I18N.t('disease_detected')}</span>
+          </div>
+
+          <div style="padding: 20px;">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px;">
+              <div>
+                <h3 style="font-size: 1.4rem; font-weight: 800;" id="res-disease-name">Early Blight</h3>
+                <div style="color: var(--text-muted); font-size: 0.88rem; font-style: italic;" id="res-scientific-name">Alternaria solani</div>
+              </div>
+              <div style="text-align: end;">
+                <div style="font-size: 0.75rem; color: var(--text-dim); text-transform: uppercase;" data-i18n="confidence">${I18N.t('confidence')}</div>
+                <div style="font-size: 1.8rem; font-weight: 800; color: #EF4444;" id="res-confidence">94%</div>
+              </div>
+            </div>
+
+            <div style="background-color: var(--bg-surface-elevated); border-inline-start: 4px solid var(--primary); padding: 12px; border-radius: var(--radius-sm); margin-bottom: 16px;">
+              <strong style="color: var(--primary); font-size: 0.85rem;" data-i18n="recommended_action">${I18N.t('recommended_action')}</strong>
+              <p style="font-size: 0.85rem; color: var(--text-main); margin-top: 4px; line-height: 1.5;" id="res-recommendation">
+                Apply copper-based fungicide immediately. Remove and destroy affected leaves. Avoid overhead watering to reduce foliage moisture.
+              </p>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <div style="font-size: 0.8rem; color: var(--text-dim);">Detected in Zone B - 2 hours ago</div>
+              <button class="btn btn-sm btn-secondary" onclick="alert('Viewing detailed high-resolution spectral leaf scan.')" data-i18n="view_details">${I18N.t('view_details')}</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Detections History Table -->
+      <div class="card" style="margin-top: 24px;">
+        <div class="card-header">
+          <div class="card-title" data-i18n="recent_detections_history">${I18N.t('recent_detections_history')}</div>
+          <input type="text" class="form-input" style="width: 220px; font-size: 0.82rem;" placeholder="${I18N.t('search_diseases')}" oninput="App.searchDiseaseHistory(this.value)">
+        </div>
+
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th data-i18n="image">${I18N.t('image')}</th>
+                <th data-i18n="disease_status">${I18N.t('disease_status')}</th>
+                <th data-i18n="location">${I18N.t('location')}</th>
+                <th data-i18n="confidence">${I18N.t('confidence')}</th>
+                <th data-i18n="date_time">${I18N.t('date_time')}</th>
+                <th data-i18n="actions">${I18N.t('actions')}</th>
+              </tr>
+            </thead>
+            <tbody id="disease-history-tbody">
+              ${history.map(h => `
+                <tr>
+                  <td>
+                    <img src="${h.image_url}" alt="Leaf" style="width: 40px; height: 40px; border-radius: var(--radius-sm); object-fit: cover;">
+                  </td>
+                  <td>
+                    <strong>${h.disease_name}</strong>
+                    <div style="font-size: 0.75rem; color: ${h.health_status === 'HEALTHY' ? '#10B981' : (h.health_status === 'AT_RISK' ? '#F59E0B' : '#EF4444')};">
+                      ${h.health_status === 'HEALTHY' ? 'No issues' : (h.health_status === 'AT_RISK' ? 'Monitoring' : 'Requires Action')}
+                    </div>
+                  </td>
+                  <td>${h.location || 'Zone B, Row 4'}</td>
+                  <td><span class="badge ${h.confidence >= 90 ? 'badge-optimal' : 'badge-warning'}">${h.confidence}%</span></td>
+                  <td style="color: var(--text-dim);">${h.timestamp ? h.timestamp.substring(0, 16) : 'Today'}</td>
+                  <td>
+                    <button class="btn btn-sm btn-secondary" onclick="alert('${h.recommendation || 'Foliage normal'}')" data-i18n="review">
+                      ${I18N.t('review')}
+                    </button>
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  },
+
+  async handleLeafUpload(input) {
+    if (!input.files || !input.files[0]) return;
+    const file = input.files[0];
+    const formData = new FormData();
+    formData.append('image', file);
+
+    const btn = document.getElementById('btn-analyze-leaf');
+    btn.disabled = true;
+    btn.textContent = I18N.t('loading');
+
+    const res = await API.plantHealth.analyze(formData);
+    btn.disabled = false;
+    btn.textContent = I18N.t('analyze_image');
+
+    if (res.success) {
+      document.getElementById('res-leaf-img').src = res.image_url;
+      document.getElementById('res-disease-name').textContent = res.analysis.disease_name;
+      document.getElementById('res-scientific-name').textContent = res.analysis.scientific_name;
+      document.getElementById('res-confidence').textContent = `${res.analysis.confidence}%`;
+      document.getElementById('res-recommendation').textContent = res.analysis.recommendation;
+      this.showToast(`Analysis complete: ${res.analysis.disease_name} diagnosed.`, 'optimal');
+    }
+  },
+
+  async runDefaultLeafAnalysis() {
+    const formData = new FormData();
+    const btn = document.getElementById('btn-analyze-leaf');
+    btn.disabled = true;
+    btn.textContent = I18N.t('loading');
+
+    const res = await API.plantHealth.analyze(formData);
+    btn.disabled = false;
+    btn.textContent = I18N.t('analyze_image');
+
+    if (res.success) {
+      document.getElementById('res-leaf-img').src = res.image_url;
+      document.getElementById('res-disease-name').textContent = res.analysis.disease_name;
+      document.getElementById('res-scientific-name').textContent = res.analysis.scientific_name;
+      document.getElementById('res-confidence').textContent = `${res.analysis.confidence}%`;
+      document.getElementById('res-recommendation').textContent = res.analysis.recommendation;
+      this.showToast(`Analysis complete: ${res.analysis.disease_name} (${res.analysis.confidence}%)`, 'optimal');
+    }
+  },
+
+  async triggerFieldScan() {
+    const btn = document.getElementById('btn-field-scan');
+    btn.disabled = true;
+    btn.textContent = I18N.t('loading');
+    const res = await API.plantHealth.triggerFieldScan();
+    btn.disabled = false;
+    btn.textContent = I18N.t('trigger_field_scan');
+    if (res.success) {
+      this.showToast(res.message, 'optimal');
+    }
+  },
+
+  // -------------------------------------------------------------
+  // SCREEN 7: PEST DETECTION & ACOUSTIC DETERRENT (Figure 6-14)
+  // -------------------------------------------------------------
+  async renderPest(container) {
+    container.innerHTML = `<div style="padding: 40px; text-align: center; color: var(--text-muted);">${I18N.t('loading')}</div>`;
+
+    const res = await API.pest.getStatus();
+    const st = res.cameras || [];
+    const settings = res.settings || { auto_trigger: true, smart_pattern: true, sensitivity: 'MEDIUM' };
+
+    container.innerHTML = `
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+        <div>
+          <h2 style="font-size: 1.75rem; font-weight: 800;" data-i18n="pest_title">${I18N.t('pest_title')}</h2>
+          <p style="color: var(--text-muted); font-size: 0.9rem;" data-i18n="pest_sub">${I18N.t('pest_sub')}</p>
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <span style="font-size: 0.85rem; color: var(--text-dim);" data-i18n="system_status">${I18N.t('system_status')}:</span>
+          <span class="badge badge-optimal" data-i18n="active_monitoring">● ${I18N.t('active_monitoring')}</span>
+        </div>
+      </div>
+
+      <!-- Dual Camera Surveillance Grid (Figure 6-14) -->
+      <div class="grid-half">
+        <!-- Camera 01 (Zone C with Bird Detection Bounding Box) -->
+        <div class="card" style="padding: 14px;">
+          <div class="camera-card">
+            <img src="/assets/pests/bird_camera_feed.jpg" alt="Cam 01 Feed" class="camera-feed-img">
+            <div class="camera-overlay-header">
+              <span class="live-pill">LIVE</span>
+              <span style="background: rgba(0,0,0,0.6); color: #FFF; font-size: 0.75rem; padding: 2px 8px; border-radius: var(--radius-sm); font-weight: 600;">Cam 01 - Zone C</span>
+            </div>
+            <!-- AI Bounding Box Overlay -->
+            <div class="bounding-box-ai" style="top: 30%; left: 45%; width: 28%; height: 45%;">
+              <span class="bounding-box-label">Bird (89%)</span>
+            </div>
+          </div>
+
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 14px; padding-inline: 6px;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <div class="kpi-icon-pill red" style="width: 36px; height: 36px;">${Icons.speaker}</div>
+              <div>
+                <div style="font-weight: 700; font-size: 0.9rem;" data-i18n="acoustic_deterrent">${I18N.t('acoustic_deterrent')}</div>
+                <div style="font-size: 0.78rem; color: var(--status-critical);" data-i18n="currently_active">Currently Active (Pattern B)</div>
+              </div>
+            </div>
+            <button class="btn btn-sm btn-danger" onclick="App.stopAcousticDeterrent('SN-305')" id="btn-stop-sound" data-i18n="stop_sound">
+              ${Icons.speakerMute} ${I18N.t('stop_sound')}
+            </button>
+          </div>
+        </div>
+
+        <!-- Camera 02 (Zone A Normal Surveillance) -->
+        <div class="card" style="padding: 14px;">
+          <div class="camera-card">
+            <img src="/assets/pests/tomato_camera_feed.jpg" alt="Cam 02 Feed" class="camera-feed-img">
+            <div class="camera-overlay-header">
+              <span class="live-pill">LIVE</span>
+              <span style="background: rgba(0,0,0,0.6); color: #FFF; font-size: 0.75rem; padding: 2px 8px; border-radius: var(--radius-sm); font-weight: 600;">Cam 02 - Zone A</span>
+            </div>
+          </div>
+
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 14px; padding-inline: 6px;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <div class="kpi-icon-pill blue" style="width: 36px; height: 36px;">${Icons.speaker}</div>
+              <div>
+                <div style="font-weight: 700; font-size: 0.9rem;" data-i18n="acoustic_deterrent">${I18N.t('acoustic_deterrent')}</div>
+                <div style="font-size: 0.78rem; color: var(--text-dim);" data-i18n="standby">${I18N.t('standby')}</div>
+              </div>
+            </div>
+            <button class="btn btn-sm btn-secondary" onclick="App.testAcousticDeterrent('SN-101')" data-i18n="test_sound">
+              ${Icons.speaker} ${I18N.t('test_sound')}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Deterrent Settings & Weekly Activity Heatmap Row -->
+      <div class="grid-half">
+        <!-- Deterrent Settings Card -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title" data-i18n="deterrent_settings">${I18N.t('deterrent_settings')}</div>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 16px;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <div>
+                <strong style="font-size: 0.92rem;" data-i18n="auto_trigger">${I18N.t('auto_trigger')}</strong>
+                <div style="font-size: 0.8rem; color: var(--text-dim);" data-i18n="auto_trigger_sub">${I18N.t('auto_trigger_sub')}</div>
+              </div>
+              <input type="checkbox" id="setting-auto-trigger" ${settings.auto_trigger ? 'checked' : ''} onchange="App.savePestSettings()" style="width: 20px; height: 20px; accent-color: var(--primary);">
+            </div>
+
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <div>
+                <strong style="font-size: 0.92rem;" data-i18n="smart_pattern">${I18N.t('smart_pattern')}</strong>
+                <div style="font-size: 0.8rem; color: var(--text-dim);" data-i18n="smart_pattern_sub">${I18N.t('smart_pattern_sub')}</div>
+              </div>
+              <input type="checkbox" id="setting-smart-pattern" ${settings.smart_pattern ? 'checked' : ''} onchange="App.savePestSettings()" style="width: 20px; height: 20px; accent-color: var(--primary);">
+            </div>
+
+            <div>
+              <div style="display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 6px;">
+                <span data-i18n="sensitivity_level">${I18N.t('sensitivity_level')}</span>
+                <strong style="color: var(--primary);" id="sens-label">${settings.sensitivity}</strong>
+              </div>
+              <input type="range" min="1" max="3" value="${settings.sensitivity === 'LOW' ? 1 : (settings.sensitivity === 'HIGH' ? 3 : 2)}" class="form-input" style="padding: 0;" onchange="App.handleSensitivityChange(this.value)">
+              <div style="display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--text-dim); margin-top: 4px;">
+                <span data-i18n="low">${I18N.t('low')}</span>
+                <span data-i18n="medium">${I18N.t('medium')}</span>
+                <span data-i18n="high">${I18N.t('high')}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Weekly Activity Heatmap Bar Chart -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title" data-i18n="activity_heatmap">${I18N.t('activity_heatmap')}</div>
+              <div class="card-sub" style="color: #F59E0B;">High Activity: 06:00 - 08:00 AM</div>
+            </div>
+          </div>
+
+          <div style="display: flex; align-items: flex-end; justify-content: space-between; height: 160px; padding-inline: 12px; padding-top: 10px;">
+            ${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day, i) => {
+              const heights = [35, 60, 25, 75, 70, 95, 45];
+              return `
+                <div style="display: flex; flex-direction: column; align-items: center; gap: 8px; flex: 1;">
+                  <div style="width: 24px; height: ${heights[i]}px; background-color: var(--primary); border-radius: var(--radius-sm); transition: height 0.5s ease;"></div>
+                  <span style="font-size: 0.75rem; color: var(--text-dim);">${day}</span>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      </div>
+    `;
+  },
+
+  async testAcousticDeterrent(deviceId) {
+    this.showToast(`Sound test dispatched to node ${deviceId}. (Pattern B audible for 5 seconds)`, 'warning');
+    await API.pest.triggerDeterrent(deviceId, 'Pattern B', 5);
+  },
+
+  async stopAcousticDeterrent(deviceId) {
+    await API.pest.stopDeterrent(deviceId);
+    this.showToast('Acoustic alarm silenced.', 'optimal');
+    this.renderScreen('pest');
+  },
+
+  async handleSensitivityChange(val) {
+    const sens = val == 1 ? 'LOW' : (val == 3 ? 'HIGH' : 'MEDIUM');
+    document.getElementById('sens-label').textContent = sens;
+    await this.savePestSettings();
+  },
+
+  async savePestSettings() {
+    const auto = document.getElementById('setting-auto-trigger').checked;
+    const smart = document.getElementById('setting-smart-pattern').checked;
+    const sens = document.getElementById('sens-label').textContent;
+
+    await API.pest.updateSettings({
+      auto_trigger: auto,
+      smart_pattern: smart,
+      sensitivity: sens
+    });
+    this.showToast('Settings saved.', 'optimal');
+  },
+
+  // -------------------------------------------------------------
+  // SCREEN 8: DEVICES
+  // -------------------------------------------------------------
+  async renderDevices(container) {
+    container.innerHTML = `<div style="padding: 40px; text-align: center; color: var(--text-muted);">${I18N.t('loading')}</div>`;
+
+    const res = await API.devices.list();
+    const devices = res.devices || [];
+
+    container.innerHTML = `
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+        <div>
+          <h2 style="font-size: 1.75rem; font-weight: 800;" data-i18n="device_title">${I18N.t('device_title')}</h2>
+          <p style="color: var(--text-muted); font-size: 0.9rem;" data-i18n="device_sub">${I18N.t('device_sub')}</p>
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px;">
+        ${devices.map(d => `
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <strong style="font-size: 1.1rem;">${d.device_id}</strong>
+                <div style="font-size: 0.82rem; color: var(--text-muted);">${d.device_name}</div>
+              </div>
+              <span class="badge ${d.status === 'ONLINE' ? 'badge-optimal' : (d.status === 'WARNING' ? 'badge-warning' : 'badge-critical')}">
+                ${d.status}
+              </span>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-block: 14px; font-size: 0.85rem;">
+              <div>
+                <span style="color: var(--text-dim);" data-i18n="location">${I18N.t('location')}:</span>
+                <div>${d.zone_name || 'Main Sector'}</div>
+              </div>
+              <div>
+                <span style="color: var(--text-dim);" data-i18n="battery">${I18N.t('battery')}:</span>
+                <div style="color: ${d.battery_level < 20 ? '#EF4444' : '#10B981'}; font-weight: 700;">${d.battery_level}%</div>
+              </div>
+              <div>
+                <span style="color: var(--text-dim);" data-i18n="firmware">${I18N.t('firmware')}:</span>
+                <div>${d.firmware_version}</div>
+              </div>
+              <div>
+                <span style="color: var(--text-dim);" data-i18n="sensors_count">${I18N.t('sensors_count')}:</span>
+                <div>${d.sensors_count || 3} Sensors</div>
+              </div>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border-color); padding-top: 14px; margin-top: 8px;">
+              <span class="mode-badge ${d.is_simulated ? 'demo' : 'live'}" style="font-size: 0.7rem;">
+                ${d.is_simulated ? I18N.t('simulated_data') : I18N.t('live_hardware')}
+              </span>
+              <button class="btn btn-sm btn-secondary" onclick="App.pingDevice('${d.device_id}')" data-i18n="ping_test">
+                ${Icons.activity} ${I18N.t('ping_test')}
+              </button>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  },
+
+  async pingDevice(id) {
+    this.showToast(`Pinging node ${id}...`, 'info');
+    const res = await API.devices.ping(id);
+    if (res.success) {
+      this.showToast(`Node ${id} Online: ${res.latency_ms}ms round-trip latency.`, 'optimal');
+    } else {
+      this.showToast(`Node ${id} Unreachable: ${res.message}`, 'critical');
+    }
+  },
+
+  // -------------------------------------------------------------
+  // SCREEN 9: ALERTS
+  // -------------------------------------------------------------
+  async renderAlerts(container) {
+    container.innerHTML = `<div style="padding: 40px; text-align: center; color: var(--text-muted);">${I18N.t('loading')}</div>`;
+
+    const res = await API.alerts.list('ALL', 'ALL');
+    const alerts = res.alerts || [];
+
+    container.innerHTML = `
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+        <div>
+          <h2 style="font-size: 1.75rem; font-weight: 800;" data-i18n="alerts_title">${I18N.t('alerts_title')}</h2>
+          <p style="color: var(--text-muted); font-size: 0.9rem;" data-i18n="alerts_sub">${I18N.t('alerts_sub')}</p>
+        </div>
+        <button class="btn btn-secondary" onclick="App.resolveAllAlerts()">
+          ${Icons.check} Mark All Resolved
+        </button>
+      </div>
+
+      <div class="card">
+        <div style="display: flex; flex-direction: column; gap: 12px;">
+          ${alerts.map(a => `
+            <div style="display: flex; align-items: center; justify-content: space-between; padding: 16px; background-color: var(--bg-surface-elevated); border-radius: var(--radius-md); border-inline-start: 4px solid ${a.severity === 'CRITICAL' ? '#EF4444' : (a.severity === 'WARNING' ? '#F59E0B' : '#3B82F6')};">
+              <div style="display: flex; align-items: center; gap: 16px;">
+                <div class="kpi-icon-pill ${a.severity === 'CRITICAL' ? 'red' : (a.severity === 'WARNING' ? 'amber' : 'blue')}">
+                  ${a.alert_type === 'PEST_DETECTED' ? Icons.pest : (a.alert_type === 'LOW_MOISTURE' ? Icons.droplet : Icons.plantHealth)}
+                </div>
+                <div>
+                  <div style="display: flex; align-items: center; gap: 8px;">
+                    <strong>${a.title}</strong>
+                    <span class="badge ${a.severity === 'CRITICAL' ? 'badge-critical' : (a.severity === 'WARNING' ? 'badge-warning' : 'badge-info')}">${a.severity}</span>
+                    <span class="badge ${a.status === 'ACTIVE' ? 'badge-critical' : 'badge-optimal'}">${a.status}</span>
+                  </div>
+                  <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 4px;">${a.description}</p>
+                  <div style="font-size: 0.75rem; color: var(--text-dim); margin-top: 4px;">${a.timestamp} • Source: ${a.device_id || 'System'}</div>
+                </div>
+              </div>
+
+              ${a.status === 'ACTIVE' ? `
+                <button class="btn btn-sm btn-primary" onclick="App.resolveAlert(${a.alert_id})" data-i18n="mark_resolved">
+                  ${Icons.check} ${I18N.t('mark_resolved')}
+                </button>
+              ` : `<span style="font-size: 0.8rem; color: var(--primary);">✓ Resolved</span>`}
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  },
+
+  async resolveAlert(id) {
+    await API.alerts.resolve(id);
+    this.showToast('Alert resolved.', 'optimal');
+    this.renderScreen('alerts');
+  },
+
+  async resolveAllAlerts() {
+    await API.alerts.resolveAll();
+    this.showToast('All alerts resolved.', 'optimal');
+    this.renderScreen('alerts');
+  },
+
+  // -------------------------------------------------------------
+  // SCREEN 10: HISTORY & RETROSPECTIVE
+  // -------------------------------------------------------------
+  async renderHistory(container) {
+    container.innerHTML = `<div style="padding: 40px; text-align: center; color: var(--text-muted);">${I18N.t('loading')}</div>`;
+
+    const res = await API.reports.getHistory('all');
+    const records = res.records || [];
+
+    container.innerHTML = `
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+        <div>
+          <h2 style="font-size: 1.75rem; font-weight: 800;" data-i18n="history_title">${I18N.t('history_title')}</h2>
+          <p style="color: var(--text-muted); font-size: 0.9rem;" data-i18n="history_sub">${I18N.t('history_sub')}</p>
+        </div>
+        <select class="form-select" style="width: 180px;" onchange="App.filterHistoryCategory(this.value)">
+          <option value="all">${I18N.t('cat_all')}</option>
+          <option value="sensors">${I18N.t('cat_sensors')}</option>
+          <option value="detections">${I18N.t('cat_detections')}</option>
+          <option value="diseases">${I18N.t('cat_diseases')}</option>
+        </select>
+      </div>
+
+      <div class="card">
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Type</th>
+                <th>Source</th>
+                <th>Summary Event</th>
+                <th>Status</th>
+                <th>Timestamp</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${records.map(r => `
+                <tr>
+                  <td><strong>${r.record_type}</strong></td>
+                  <td>${r.source}</td>
+                  <td>${r.summary}</td>
+                  <td><span class="badge ${r.badge_level === 'CRITICAL' ? 'badge-critical' : (r.badge_level === 'WARNING' ? 'badge-warning' : 'badge-optimal')}">${r.badge_level}</span></td>
+                  <td style="color: var(--text-dim);">${r.timestamp ? r.timestamp.substring(0, 19) : ''}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  },
+
+  async filterHistoryCategory(cat) {
+    const res = await API.reports.getHistory(cat);
+    const tbody = document.querySelector('.data-table tbody');
+    if (tbody) {
+      tbody.innerHTML = (res.records || []).map(r => `
+        <tr>
+          <td><strong>${r.record_type}</strong></td>
+          <td>${r.source}</td>
+          <td>${r.summary}</td>
+          <td><span class="badge badge-info">${r.badge_level}</span></td>
+          <td style="color: var(--text-dim);">${r.timestamp ? r.timestamp.substring(0, 19) : ''}</td>
+        </tr>
+      `).join('');
+    }
+  },
+
+  // -------------------------------------------------------------
+  // SCREEN 11: REPORTS & PDF GENERATOR
+  // -------------------------------------------------------------
+  async renderReports(container) {
+    container.innerHTML = `<div style="padding: 40px; text-align: center; color: var(--text-muted);">${I18N.t('loading')}</div>`;
+
+    const res = await API.reports.generate('week', 'all');
+    const r = res.report || {};
+    const s = r.soil_summary || {};
+
+    container.innerHTML = `
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+        <div>
+          <h2 style="font-size: 1.75rem; font-weight: 800;" data-i18n="reports_title">${I18N.t('reports_title')}</h2>
+          <p style="color: var(--text-muted); font-size: 0.9rem;" data-i18n="reports_sub">${I18N.t('reports_sub')}</p>
+        </div>
+        <button class="btn btn-primary" onclick="window.print()" data-i18n="print_pdf">
+          ${Icons.download} ${I18N.t('print_pdf')}
+        </button>
+      </div>
+
+      <div class="card" style="margin-bottom: 24px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 16px; margin-bottom: 20px;">
+          <div>
+            <h3 style="font-size: 1.4rem; font-weight: 800;">PLANTIQ Agronomic Intelligence Report</h3>
+            <div style="color: var(--text-dim); font-size: 0.85rem;">Period: ${r.date_range || 'Past 7 Days'} • Generated: ${r.generated_at}</div>
+          </div>
+          <div style="text-align: end;">
+            <div class="brand-name">Plant<span>IQ</span></div>
+            <div style="font-size: 0.75rem; color: var(--text-dim);">Jazan University</div>
+          </div>
+        </div>
+
+        <h4 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 14px;" data-i18n="summary_soil">${I18N.t('summary_soil')}</h4>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 14px; margin-bottom: 24px;">
+          <div class="card" style="background: var(--bg-surface-elevated); padding: 14px;">
+            <span style="font-size: 0.78rem; color: var(--text-dim);">Avg Moisture</span>
+            <div style="font-size: 1.4rem; font-weight: 800; color: #10B981;">${s.avg_moisture}%</div>
+          </div>
+          <div class="card" style="background: var(--bg-surface-elevated); padding: 14px;">
+            <span style="font-size: 0.78rem; color: var(--text-dim);">Avg Temp</span>
+            <div style="font-size: 1.4rem; font-weight: 800; color: #F59E0B;">${s.avg_temperature}°C</div>
+          </div>
+          <div class="card" style="background: var(--bg-surface-elevated); padding: 14px;">
+            <span style="font-size: 0.78rem; color: var(--text-dim);">Soil pH</span>
+            <div style="font-size: 1.4rem; font-weight: 800; color: #3B82F6;">${s.avg_ph}</div>
+          </div>
+          <div class="card" style="background: var(--bg-surface-elevated); padding: 14px;">
+            <span style="font-size: 0.78rem; color: var(--text-dim);">Nitrogen (N)</span>
+            <div style="font-size: 1.4rem; font-weight: 800;">${s.avg_nitrogen} mg/kg</div>
+          </div>
+          <div class="card" style="background: var(--bg-surface-elevated); padding: 14px;">
+            <span style="font-size: 0.78rem; color: var(--text-dim);">Phosphorus (P)</span>
+            <div style="font-size: 1.4rem; font-weight: 800;">${s.avg_phosphorus} mg/kg</div>
+          </div>
+          <div class="card" style="background: var(--bg-surface-elevated); padding: 14px;">
+            <span style="font-size: 0.78rem; color: var(--text-dim);">Potassium (K)</span>
+            <div style="font-size: 1.4rem; font-weight: 800;">${s.avg_potassium} mg/kg</div>
+          </div>
+        </div>
+
+        <h4 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 12px;" data-i18n="recommendations_heading">${I18N.t('recommendations_heading')}</h4>
+        <div style="background-color: var(--bg-surface-elevated); border-inline-start: 4px solid var(--primary); padding: 16px; border-radius: var(--radius-sm); margin-bottom: 16px;">
+          <ul style="padding-inline-start: 20px; font-size: 0.9rem; line-height: 1.6;">
+            ${(r.recommendations || ['Maintain regular moisture checks']).map(rec => `<li>${rec}</li>`).join('')}
+          </ul>
+        </div>
+      </div>
+    `;
+  },
+
+  // -------------------------------------------------------------
+  // SCREEN 12: USER PROFILE & SETTINGS
+  // -------------------------------------------------------------
+  async renderProfile(container) {
+    const u = this.currentUser || { name: 'Yara Ghazi', email: 'farmer@plantiq.com', role: 'USER' };
+
+    container.innerHTML = `
+      <div style="margin-bottom: 24px;">
+        <h2 style="font-size: 1.75rem; font-weight: 800;" data-i18n="profile_title">${I18N.t('profile_title')}</h2>
+        <p style="color: var(--text-muted); font-size: 0.9rem;" data-i18n="profile_sub">${I18N.t('profile_sub')}</p>
+      </div>
+
+      <div class="grid-half">
+        <!-- Account Info -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">${Icons.user} Account Details</div>
+          </div>
+
+          <form id="profile-edit-form">
+            <div class="form-group">
+              <label class="form-label" data-i18n="full_name">${I18N.t('full_name')}</label>
+              <input type="text" id="prof-name" class="form-input" value="${u.name || ''}" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label" data-i18n="email_address">${I18N.t('email_address')}</label>
+              <input type="email" id="prof-email" class="form-input" value="${u.email || ''}" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Phone</label>
+              <input type="text" id="prof-phone" class="form-input" value="${u.phone || '+966 50 123 4567'}">
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+              <div class="form-group">
+                <label class="form-label" data-i18n="language_pref">${I18N.t('language_pref')}</label>
+                <select id="prof-lang" class="form-select" onchange="I18N.setLanguage(this.value)">
+                  <option value="en" ${I18N.currentLang === 'en' ? 'selected' : ''}>English (LTR)</option>
+                  <option value="ar" ${I18N.currentLang === 'ar' ? 'selected' : ''}>العربية (RTL)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label" data-i18n="theme_pref">${I18N.t('theme_pref')}</label>
+                <select id="prof-theme" class="form-select" onchange="App.setTheme(this.value)">
+                  <option value="dark" ${document.body.classList.contains('dark-mode') ? 'selected' : ''}>${I18N.t('dark_theme')}</option>
+                  <option value="light" ${document.body.classList.contains('light-mode') ? 'selected' : ''}>${I18N.t('light_theme')}</option>
+                </select>
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 10px;" data-i18n="save">${I18N.t('save')}</button>
+          </form>
+        </div>
+
+        <!-- Security & Password -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">${Icons.shield} ${I18N.t('security')}</div>
+          </div>
+
+          <form id="password-form">
+            <div class="form-group">
+              <label class="form-label" data-i18n="current_password">${I18N.t('current_password')}</label>
+              <input type="password" id="pwd-curr" class="form-input" required placeholder="••••••••">
+            </div>
+            <div class="form-group">
+              <label class="form-label" data-i18n="new_password">${I18N.t('new_password')}</label>
+              <input type="password" id="pwd-new" class="form-input" required placeholder="••••••••">
+            </div>
+
+            <button type="submit" class="btn btn-secondary" style="width: 100%; margin-top: 10px;" data-i18n="update_password">${I18N.t('update_password')}</button>
+          </form>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('profile-edit-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const res = await API.auth.updateProfile({
+        name: document.getElementById('prof-name').value,
+        email: document.getElementById('prof-email').value,
+        phone: document.getElementById('prof-phone').value,
+        preferred_language: I18N.currentLang,
+        preferred_theme: document.body.classList.contains('dark-mode') ? 'dark' : 'light'
+      });
+      if (res.success) {
+        this.showToast('Profile updated.', 'optimal');
+        this.currentUser.name = document.getElementById('prof-name').value;
+        this.updateHeaderUser();
+      }
+    });
+
+    document.getElementById('password-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const res = await API.auth.changePassword(
+        document.getElementById('pwd-curr').value,
+        document.getElementById('pwd-new').value
+      );
+      if (res.success) {
+        this.showToast('Password changed successfully.', 'optimal');
+        document.getElementById('pwd-curr').value = '';
+        document.getElementById('pwd-new').value = '';
+      } else {
+        this.showToast(res.error || 'Password update failed', 'critical');
+      }
+    });
+  },
+
+  // -------------------------------------------------------------
+  // SCREEN 13: ADMIN DASHBOARD
+  // -------------------------------------------------------------
+  async renderAdminDashboard(container) {
+    container.innerHTML = `<div style="padding: 40px; text-align: center; color: var(--text-muted);">${I18N.t('loading')}</div>`;
+
+    const res = await API.admin.getStats();
+    const st = res.stats || {};
+
+    container.innerHTML = `
+      <div style="margin-bottom: 24px;">
+        <h2 style="font-size: 1.75rem; font-weight: 800;" data-i18n="admin_dash_title">${I18N.t('admin_dash_title')}</h2>
+        <p style="color: var(--text-muted); font-size: 0.9rem;" data-i18n="admin_dash_sub">${I18N.t('admin_dash_sub')}</p>
+      </div>
+
+      <!-- Admin KPI Grid -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-card-top">
+            <div class="kpi-icon-pill green">${Icons.users}</div>
+            <div class="kpi-trend up">${st.active_users} Active</div>
+          </div>
+          <div>
+            <div class="kpi-value">${st.total_users || 2}</div>
+            <div class="kpi-label" data-i18n="stat_total_users">${I18N.t('stat_total_users')}</div>
+          </div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-card-top">
+            <div class="kpi-icon-pill blue">${Icons.devices}</div>
+            <div class="kpi-trend up">${st.online_devices} Online</div>
+          </div>
+          <div>
+            <div class="kpi-value">${st.total_devices || 5}</div>
+            <div class="kpi-label" data-i18n="stat_total_devices">${I18N.t('stat_total_devices')}</div>
+          </div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-card-top">
+            <div class="kpi-icon-pill amber">${Icons.thermometer}</div>
+            <div class="kpi-trend neutral">9 Calibrated</div>
+          </div>
+          <div>
+            <div class="kpi-value">${st.total_sensors || 9}</div>
+            <div class="kpi-label" data-i18n="stat_total_sensors">${I18N.t('stat_total_sensors')}</div>
+          </div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-card-top">
+            <div class="kpi-icon-pill red">${Icons.alerts}</div>
+            <div class="kpi-trend down">${st.critical_alerts} Critical</div>
+          </div>
+          <div>
+            <div class="kpi-value">${st.active_alerts || 0}</div>
+            <div class="kpi-label" data-i18n="stat_active_alerts">${I18N.t('stat_active_alerts')}</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Audit Trail Table -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title" data-i18n="recent_audit_trail">${I18N.t('recent_audit_trail')}</div>
+          <button class="btn btn-sm btn-secondary" onclick="App.navigate('admin-logs')">View Full Audit Log</button>
+        </div>
+
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Admin / Actor</th>
+                <th>Action</th>
+                <th>Entity</th>
+                <th>Target ID</th>
+                <th>Timestamp</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${(st.recent_activity || []).map(a => `
+                <tr>
+                  <td><strong>${a.username}</strong> (${a.role})</td>
+                  <td><span class="badge badge-info">${a.action}</span></td>
+                  <td>${a.entity_type}</td>
+                  <td>${a.entity_id || '--'}</td>
+                  <td style="color: var(--text-dim);">${a.created_at ? a.created_at.substring(0, 19) : ''}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  },
+
+  // -------------------------------------------------------------
+  // SCREEN 14: ADMIN USER MANAGEMENT (CRUD)
+  // -------------------------------------------------------------
+  async renderAdminUsers(container) {
+    container.innerHTML = `<div style="padding: 40px; text-align: center; color: var(--text-muted);">${I18N.t('loading')}</div>`;
+
+    const res = await API.admin.listUsers();
+    const users = res.users || [];
+
+    container.innerHTML = `
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+        <div>
+          <h2 style="font-size: 1.75rem; font-weight: 800;" data-i18n="user_management">${I18N.t('user_management')}</h2>
+          <p style="color: var(--text-muted); font-size: 0.9rem;">Configure user roles, account activations, and permissions.</p>
+        </div>
+        <button class="btn btn-primary" onclick="App.openAddUserModal()" data-i18n="add_user">
+          ${Icons.plus} ${I18N.t('add_user')}
+        </button>
+      </div>
+
+      <div class="card">
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>User / Name</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th>Status</th>
+                <th>Created</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${users.map(u => `
+                <tr>
+                  <td>
+                    <strong>${u.name}</strong>
+                    <div style="font-size: 0.75rem; color: var(--text-dim);">@${u.username}</div>
+                  </td>
+                  <td>${u.email}</td>
+                  <td><span class="badge ${u.role === 'ADMIN' ? 'badge-warning' : 'badge-info'}">${u.role}</span></td>
+                  <td><span class="badge ${u.status === 'ACTIVE' ? 'badge-optimal' : 'badge-critical'}">${u.status}</span></td>
+                  <td style="color: var(--text-dim);">${u.created_at ? u.created_at.substring(0, 10) : ''}</td>
+                  <td>
+                    <div style="display: flex; gap: 8px;">
+                      <button class="btn btn-sm btn-secondary" onclick="App.openEditUserModal(${u.user_id}, '${u.name}', '${u.email}', '${u.role}', '${u.status}')">
+                        ${Icons.edit}
+                      </button>
+                      <button class="btn btn-sm btn-danger" onclick="App.promptDeleteUser(${u.user_id}, '${u.name}')">
+                        ${Icons.trash}
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  },
+
+  openAddUserModal() {
+    const box = document.getElementById('generic-modal-box');
+    box.innerHTML = `
+      <div class="modal-header">
+        <h3 class="modal-title">Create New System User</h3>
+        <button class="modal-close-btn" onclick="document.getElementById('generic-modal').classList.remove('active')">&times;</button>
+      </div>
+      <form id="add-user-form" style="margin-top: 14px;">
+        <div class="form-group">
+          <label class="form-label">Full Name</label>
+          <input type="text" id="new-user-name" class="form-input" required placeholder="Huda Mohammed">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Username</label>
+          <input type="text" id="new-user-username" class="form-input" required placeholder="huda_m">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email</label>
+          <input type="email" id="new-user-email" class="form-input" required placeholder="huda@plantiq.com">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Role</label>
+          <select id="new-user-role" class="form-select">
+            <option value="USER">USER</option>
+            <option value="ADMIN">ADMIN</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <input type="password" id="new-user-pwd" class="form-input" required placeholder="••••••••">
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" onclick="document.getElementById('generic-modal').classList.remove('active')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Create User</button>
+        </div>
+      </form>
+    `;
+
+    document.getElementById('generic-modal').classList.add('active');
+
+    document.getElementById('add-user-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const res = await API.admin.createUser({
+        name: document.getElementById('new-user-name').value,
+        username: document.getElementById('new-user-username').value,
+        email: document.getElementById('new-user-email').value,
+        role: document.getElementById('new-user-role').value,
+        password: document.getElementById('new-user-pwd').value
+      });
+
+      if (res.success) {
+        document.getElementById('generic-modal').classList.remove('active');
+        this.showToast('User created successfully.', 'optimal');
+        this.renderScreen('admin-users');
+      } else {
+        alert(res.error || 'Failed to create user');
+      }
+    });
+  },
+
+  openEditUserModal(id, name, email, role, status) {
+    const box = document.getElementById('generic-modal-box');
+    box.innerHTML = `
+      <div class="modal-header">
+        <h3 class="modal-title">Edit User #${id}</h3>
+        <button class="modal-close-btn" onclick="document.getElementById('generic-modal').classList.remove('active')">&times;</button>
+      </div>
+      <form id="edit-user-form" style="margin-top: 14px;">
+        <div class="form-group">
+          <label class="form-label">Full Name</label>
+          <input type="text" id="edit-user-name" class="form-input" required value="${name}">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email</label>
+          <input type="email" id="edit-user-email" class="form-input" required value="${email}">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Role</label>
+          <select id="edit-user-role" class="form-select">
+            <option value="USER" ${role === 'USER' ? 'selected' : ''}>USER</option>
+            <option value="ADMIN" ${role === 'ADMIN' ? 'selected' : ''}>ADMIN</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Account Status</label>
+          <select id="edit-user-status" class="form-select">
+            <option value="ACTIVE" ${status === 'ACTIVE' ? 'selected' : ''}>ACTIVE</option>
+            <option value="SUSPENDED" ${status === 'SUSPENDED' ? 'selected' : ''}>SUSPENDED</option>
+          </select>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" onclick="document.getElementById('generic-modal').classList.remove('active')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Changes</button>
+        </div>
+      </form>
+    `;
+
+    document.getElementById('generic-modal').classList.add('active');
+
+    document.getElementById('edit-user-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const res = await API.admin.updateUser(id, {
+        name: document.getElementById('edit-user-name').value,
+        email: document.getElementById('edit-user-email').value,
+        role: document.getElementById('edit-user-role').value,
+        status: document.getElementById('edit-user-status').value
+      });
+
+      if (res.success) {
+        document.getElementById('generic-modal').classList.remove('active');
+        this.showToast('User updated.', 'optimal');
+        this.renderScreen('admin-users');
+      } else {
+        alert(res.error || 'Failed to update user');
+      }
+    });
+  },
+
+  promptDeleteUser(id, name) {
+    this.confirmAction(
+      `Delete User ${name}?`,
+      `This action cannot be undone. User #${id} will be permanently removed.`,
+      async () => {
+        const res = await API.admin.deleteUser(id);
+        if (res.success) {
+          this.showToast('User deleted.', 'optimal');
+          this.renderScreen('admin-users');
+        } else {
+          this.showToast(res.error || 'Delete failed', 'critical');
+        }
+      }
+    );
+  },
+
+  // -------------------------------------------------------------
+  // SCREEN 15: ADMIN DEVICES (CRUD)
+  // -------------------------------------------------------------
+  async renderAdminDevices(container) {
+    container.innerHTML = `<div style="padding: 40px; text-align: center; color: var(--text-muted);">${I18N.t('loading')}</div>`;
+
+    const res = await API.admin.listDevices();
+    const devices = res.devices || [];
+
+    container.innerHTML = `
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+        <div>
+          <h2 style="font-size: 1.75rem; font-weight: 800;" data-i18n="device_registry">${I18N.t('device_registry')}</h2>
+          <p style="color: var(--text-muted); font-size: 0.9rem;">Register, update firmware, and manage sensory edge hardware nodes.</p>
+        </div>
+        <button class="btn btn-primary" onclick="App.openAddDeviceModal()" data-i18n="add_device_btn">
+          ${Icons.plus} ${I18N.t('add_device_btn')}
+        </button>
+      </div>
+
+      <div class="card">
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Node ID</th>
+                <th>Name / MCU</th>
+                <th>Zone</th>
+                <th>Status</th>
+                <th>Battery</th>
+                <th>Data Mode</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${devices.map(d => `
+                <tr>
+                  <td><strong>${d.device_id}</strong></td>
+                  <td>
+                    <div>${d.device_name}</div>
+                    <div style="font-size: 0.75rem; color: var(--text-dim);">${d.microcontroller_type} (${d.firmware_version})</div>
+                  </td>
+                  <td>${d.zone_name || 'Unassigned'}</td>
+                  <td><span class="badge ${d.status === 'ONLINE' ? 'badge-optimal' : (d.status === 'WARNING' ? 'badge-warning' : 'badge-critical')}">${d.status}</span></td>
+                  <td>${d.battery_level}%</td>
+                  <td><span class="mode-badge ${d.is_simulated ? 'demo' : 'live'}">${d.is_simulated ? 'SIMULATED' : 'LIVE'}</span></td>
+                  <td>
+                    <button class="btn btn-sm btn-danger" onclick="App.promptDeleteDevice('${d.device_id}')">
+                      ${Icons.trash}
+                    </button>
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  },
+
+  openAddDeviceModal() {
+    const box = document.getElementById('generic-modal-box');
+    box.innerHTML = `
+      <div class="modal-header">
+        <h3 class="modal-title">Register New Hardware Node</h3>
+        <button class="modal-close-btn" onclick="document.getElementById('generic-modal').classList.remove('active')">&times;</button>
+      </div>
+      <form id="add-device-form" style="margin-top: 14px;">
+        <div class="form-group">
+          <label class="form-label">Device Node ID</label>
+          <input type="text" id="new-dev-id" class="form-input" required placeholder="SN-401">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Device Name</label>
+          <input type="text" id="new-dev-name" class="form-input" required placeholder="Zone D South Sensory Node">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Zone</label>
+          <select id="new-dev-zone" class="form-select">
+            <option value="1">Zone A - North</option>
+            <option value="2">Zone A - South</option>
+            <option value="3">Zone B - East</option>
+            <option value="4">Zone C - West</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Microcontroller / Architecture</label>
+          <input type="text" id="new-dev-mcu" class="form-input" value="Arduino Mega + MAX485">
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" onclick="document.getElementById('generic-modal').classList.remove('active')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Register Node</button>
+        </div>
+      </form>
+    `;
+
+    document.getElementById('generic-modal').classList.add('active');
+
+    document.getElementById('add-device-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const res = await API.admin.createDevice({
+        device_id: document.getElementById('new-dev-id').value.trim(),
+        device_name: document.getElementById('new-dev-name').value.trim(),
+        zone_id: document.getElementById('new-dev-zone').value,
+        microcontroller_type: document.getElementById('new-dev-mcu').value
+      });
+
+      if (res.success) {
+        document.getElementById('generic-modal').classList.remove('active');
+        this.showToast('Node registered.', 'optimal');
+        this.renderScreen('admin-devices');
+      } else {
+        alert(res.error || 'Failed to register node');
+      }
+    });
+  },
+
+  promptDeleteDevice(id) {
+    this.confirmAction(
+      `Delete Device ${id}?`,
+      `This action cannot be undone. Field node ${id} and all its telemetry will be removed.`,
+      async () => {
+        const res = await API.admin.deleteDevice(id);
+        if (res.success) {
+          this.showToast('Device removed.', 'optimal');
+          this.renderScreen('admin-devices');
+        }
+      }
+    );
+  },
+
+  // -------------------------------------------------------------
+  // SCREEN 16: ADMIN SENSORS
+  // -------------------------------------------------------------
+  async renderAdminSensors(container) {
+    container.innerHTML = `<div style="padding: 40px; text-align: center; color: var(--text-muted);">${I18N.t('loading')}</div>`;
+
+    const res = await API.admin.listSensors();
+    const sensors = res.sensors || [];
+
+    container.innerHTML = `
+      <div style="margin-bottom: 24px;">
+        <h2 style="font-size: 1.75rem; font-weight: 800;" data-i18n="sensor_calibration">${I18N.t('sensor_calibration')}</h2>
+        <p style="color: var(--text-muted); font-size: 0.9rem;">Calibrate zero-offsets and configure alert trigger thresholds.</p>
+      </div>
+
+      <div class="card">
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Sensor</th>
+                <th>Device</th>
+                <th>Pin</th>
+                <th>Offset</th>
+                <th>Min Thresh</th>
+                <th>Max Thresh</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${sensors.map(s => `
+                <tr>
+                  <td><strong>${s.sensor_name}</strong></td>
+                  <td>${s.device_id}</td>
+                  <td><code>${s.pin_assignment || 'A0'}</code></td>
+                  <td>${s.calibration_offset}</td>
+                  <td>${s.warning_threshold_min}</td>
+                  <td>${s.warning_threshold_max}</td>
+                  <td><span class="badge badge-optimal">${s.status}</span></td>
+                  <td>
+                    <button class="btn btn-sm btn-secondary" onclick="App.calibrateSensorPrompt(${s.sensor_id}, '${s.sensor_name}', ${s.calibration_offset})">
+                      Calibrate
+                    </button>
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  },
+
+  calibrateSensorPrompt(id, name, currOffset) {
+    const val = prompt(`Enter calibration zero-offset for ${name}:`, currOffset);
+    if (val !== null) {
+      API.admin.updateSensor(id, { calibration_offset: parseFloat(val) }).then(res => {
+        if (res.success) {
+          this.showToast('Sensor calibrated.', 'optimal');
+          this.renderScreen('admin-sensors');
+        }
+      });
+    }
+  },
+
+  // -------------------------------------------------------------
+  // SCREEN 17: ADMIN PLANTS & CROPS
+  // -------------------------------------------------------------
+  async renderAdminPlants(container) {
+    container.innerHTML = `<div style="padding: 40px; text-align: center; color: var(--text-muted);">${I18N.t('loading')}</div>`;
+
+    const res = await API.admin.listPlants();
+    const crops = res.crops || [];
+    const zones = res.zones || [];
+
+    container.innerHTML = `
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+        <div>
+          <h2 style="font-size: 1.75rem; font-weight: 800;" data-i18n="crops_management">${I18N.t('crops_management')}</h2>
+          <p style="color: var(--text-muted); font-size: 0.9rem;">Configure agronomic crop baselines and field zone boundaries.</p>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom: 24px;">
+        <div class="card-header">
+          <div class="card-title">Agronomic Crop Baselines</div>
+        </div>
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Crop</th>
+                <th>Scientific Name</th>
+                <th>Opt. Moisture</th>
+                <th>Opt. Temp</th>
+                <th>Target NPK</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${crops.map(c => `
+                <tr>
+                  <td><strong>${c.crop_name}</strong></td>
+                  <td style="font-style: italic;">${c.scientific_name}</td>
+                  <td>${c.optimal_moisture_min}% - ${c.optimal_moisture_max}%</td>
+                  <td>${c.optimal_temp_min}°C - ${c.optimal_temp_max}°C</td>
+                  <td>${c.target_nitrogen} / ${c.target_phosphorus} / ${c.target_potassium}</td>
+                  <td>
+                    <button class="btn btn-sm btn-danger" onclick="App.deleteCropPrompt(${c.crop_id}, '${c.crop_name}')">
+                      ${Icons.trash}
+                    </button>
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  },
+
+  deleteCropPrompt(id, name) {
+    this.confirmAction(
+      `Delete crop profile for ${name}?`,
+      `This action cannot be undone.`,
+      async () => {
+        await API.admin.deleteCrop(id);
+        this.showToast('Crop profile removed.', 'optimal');
+        this.renderScreen('admin-plants');
+      }
+    );
+  },
+
+  // -------------------------------------------------------------
+  // SCREEN 21: ADMIN AUDIT LOGS
+  // -------------------------------------------------------------
+  async renderAdminLogs(container) {
+    container.innerHTML = `<div style="padding: 40px; text-align: center; color: var(--text-muted);">${I18N.t('loading')}</div>`;
+
+    const res = await API.admin.getAuditLogs();
+    const logs = res.logs || [];
+
+    container.innerHTML = `
+      <div style="margin-bottom: 24px;">
+        <h2 style="font-size: 1.75rem; font-weight: 800;" data-i18n="audit_logs_title">${I18N.t('audit_logs_title')}</h2>
+        <p style="color: var(--text-muted); font-size: 0.9rem;">Traceable administrative operations and security event trail.</p>
+      </div>
+
+      <div class="card">
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Log ID</th>
+                <th>Actor</th>
+                <th>Action</th>
+                <th>Entity</th>
+                <th>Target ID</th>
+                <th>IP Address</th>
+                <th>Timestamp</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${logs.map(l => `
+                <tr>
+                  <td>#${l.log_id}</td>
+                  <td><strong>${l.username}</strong> (${l.role})</td>
+                  <td><span class="badge badge-info">${l.action}</span></td>
+                  <td>${l.entity_type}</td>
+                  <td>${l.entity_id || '--'}</td>
+                  <td><code>${l.ip_address || '127.0.0.1'}</code></td>
+                  <td style="color: var(--text-dim);">${l.created_at ? l.created_at.substring(0, 19) : ''}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  },
+
+  // -------------------------------------------------------------
+  // SCREEN 22: ADMIN SYSTEM SETTINGS
+  // -------------------------------------------------------------
+  async renderAdminSettings(container) {
+    container.innerHTML = `<div style="padding: 40px; text-align: center; color: var(--text-muted);">${I18N.t('loading')}</div>`;
+
+    const res = await API.admin.getSettings();
+    const settings = res.settings || [];
+    const sMap = {};
+    settings.forEach(s => { sMap[s.setting_key] = s.setting_value; });
+
+    container.innerHTML = `
+      <div style="margin-bottom: 24px;">
+        <h2 style="font-size: 1.75rem; font-weight: 800;" data-i18n="system_settings_title">${I18N.t('system_settings_title')}</h2>
+        <p style="color: var(--text-muted); font-size: 0.9rem;">Platform runtime parameters, master switches, and data ingestion modes.</p>
+      </div>
+
+      <div class="card" style="max-width: 680px;">
+        <form id="admin-settings-form">
+          <div style="display: flex; justify-content: space-between; align-items: center; padding-bottom: 16px; border-bottom: 1px solid var(--border-color); margin-bottom: 18px;">
+            <div>
+              <strong style="font-size: 1rem;" data-i18n="master_demo_mode">${I18N.t('master_demo_mode')}</strong>
+              <div style="font-size: 0.82rem; color: var(--text-dim);" data-i18n="demo_mode_desc">${I18N.t('demo_mode_desc')}</div>
+            </div>
+            <input type="checkbox" id="adm-demo-mode" ${sMap['demo_mode_enabled'] === '1' ? 'checked' : ''} style="width: 22px; height: 22px; accent-color: var(--primary);">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Sensor Polling Frequency (Seconds)</label>
+            <input type="number" id="adm-poll-interval" class="form-input" value="${sMap['sensor_poll_interval_seconds'] || 30}">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Drought Moisture Alert Threshold (%)</label>
+            <input type="number" step="0.1" id="adm-moisture-thresh" class="form-input" value="${sMap['moisture_alert_threshold'] || 30.0}">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">High Temperature Alert Threshold (°C)</label>
+            <input type="number" step="0.1" id="adm-temp-thresh" class="form-input" value="${sMap['temperature_alert_threshold'] || 32.0}">
+          </div>
+
+          <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 14px;" data-i18n="save_settings">
+            ${I18N.t('save_settings')}
+          </button>
+        </form>
+      </div>
+    `;
+
+    document.getElementById('admin-settings-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const demo = document.getElementById('adm-demo-mode').checked ? '1' : '0';
+      const poll = document.getElementById('adm-poll-interval').value;
+      const mThresh = document.getElementById('adm-moisture-thresh').value;
+      const tThresh = document.getElementById('adm-temp-thresh').value;
+
+      const res = await API.admin.updateSettings({
+        demo_mode_enabled: demo,
+        sensor_poll_interval_seconds: poll,
+        moisture_alert_threshold: mThresh,
+        temperature_alert_threshold: tThresh
+      });
+
+      if (res.success) {
+        this.showToast('Platform settings saved.', 'optimal');
+        // Update live indicator badge in header
+        const badge = document.getElementById('system-mode-indicator');
+        const text = document.getElementById('mode-text');
+        if (demo === '1') {
+          badge.className = 'mode-badge demo';
+          text.textContent = I18N.t('demo_mode_badge');
+        } else {
+          badge.className = 'mode-badge live';
+          text.textContent = I18N.t('live_hardware');
+        }
+      }
+    });
+  }
+};
+
+window.App = App;
+
+// Bootstrap application on DOM ready
+document.addEventListener('DOMContentLoaded', () => {
+  App.init();
+});

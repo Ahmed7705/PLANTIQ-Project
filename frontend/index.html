@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PLANTIQ – Next-Generation Smart Agriculture System</title>
+  <meta name="description" content="PLANTIQ: AI-Powered Smart Agriculture, Soil Sensing, Real-Time Plant Disease Detection, and Autonomous Pest Deterrence Platform.">
+  
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Design System CSS -->
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="dark-mode">
+
+  <div id="app-root">
+    <!-- Sidebar Navigation -->
+    <aside id="app-sidebar" class="app-sidebar">
+      <div class="sidebar-header">
+        <a href="#/dashboard" class="brand-container">
+          <div class="brand-icon-wrapper" id="brand-icon-slot"></div>
+          <div class="brand-name">Plant<span>IQ</span></div>
+        </a>
+      </div>
+
+      <nav class="sidebar-nav" id="sidebar-nav-menu">
+        <!-- Dynamically rendered by app.js based on role (USER vs ADMIN) -->
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-compact-card" id="user-compact-card">
+          <div class="user-avatar-badge" id="compact-avatar-initials">YG</div>
+          <div class="user-compact-info">
+            <div class="user-compact-name" id="compact-user-name">Yara Ghazi</div>
+            <div class="user-compact-role" id="compact-user-role">Farm Manager</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="app-main">
+      <!-- Global Header -->
+      <header class="app-header" id="app-header">
+        <div class="header-start">
+          <button class="mobile-menu-btn" id="mobile-menu-toggle" aria-label="Toggle Navigation">
+            <span id="menu-icon-slot"></span>
+          </button>
+          <h1 class="page-title" id="page-title">Dashboard</h1>
+        </div>
+
+        <div class="header-end">
+          <div class="mode-badge live" id="system-mode-indicator">
+            <span id="shield-icon-slot"></span>
+            <span id="mode-text">LIVE HARDWARE</span>
+          </div>
+
+          <div class="header-search">
+            <span id="search-icon-slot"></span>
+            <input type="text" id="global-search-input" placeholder="Search..." data-i18n-placeholder="search_placeholder">
+          </div>
+
+          <!-- Notification Bell -->
+          <div style="position: relative;">
+            <button class="header-btn" id="notifications-btn" aria-label="Notifications" title="Notifications">
+              <span id="bell-icon-slot"></span>
+              <span class="badge-dot" id="unread-dot" style="display: none;"></span>
+            </button>
+
+            <!-- Notifications Dropdown -->
+            <div class="user-dropdown-menu" id="notifications-dropdown" style="width: 320px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--border-color);">
+                <strong data-i18n="notifications">Notifications</strong>
+                <button class="btn btn-sm btn-secondary" id="btn-mark-all-read" data-i18n="mark_all_read" style="font-size: 0.72rem; padding: 3px 8px;">Mark all read</button>
+              </div>
+              <div id="notifications-list-container" style="max-height: 280px; overflow-y: auto;">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Theme Toggle -->
+          <button class="header-btn" id="theme-toggle-btn" aria-label="Toggle Theme" title="Toggle Theme">
+            <span id="theme-icon-slot"></span>
+          </button>
+
+          <!-- Language Switcher -->
+          <button class="lang-switch-btn" id="lang-switch-btn">AR</button>
+
+          <!-- User Profile Dropdown -->
+          <div class="user-dropdown-container">
+            <button class="user-profile-trigger" id="user-profile-trigger">
+              <div class="user-avatar-badge" id="header-avatar-initials" style="width: 32px; height: 32px; font-size: 0.8rem;">YG</div>
+              <span id="chevron-icon-slot"></span>
+            </button>
+
+            <div class="user-dropdown-menu" id="user-dropdown-menu">
+              <button class="dropdown-item" id="dropdown-profile-btn" data-i18n="profile">Profile</button>
+              <button class="dropdown-item" id="dropdown-settings-btn" data-i18n="nav_settings">Settings</button>
+              <div style="height: 1px; background-color: var(--border-color); margin: 4px 0;"></div>
+              <button class="dropdown-item danger" id="dropdown-logout-btn" data-i18n="logout">Sign Out</button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Dynamic Screen Content Viewport -->
+      <main class="app-content" id="app-viewport">
+        <!-- Screen content dynamically mounted here by app.js -->
+      </main>
+    </div>
+  </div>
+
+  <!-- Reusable Confirmation Modal -->
+  <div class="modal-overlay" id="confirm-modal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 class="modal-title" id="confirm-modal-title">Confirm Action</h3>
+        <button class="modal-close-btn" id="confirm-modal-close">&times;</button>
+      </div>
+      <p id="confirm-modal-message" style="color: var(--text-muted); font-size: 0.95rem; margin-top: 8px;">Are you sure you want to proceed?</p>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" id="confirm-modal-cancel" data-i18n="cancel">Cancel</button>
+        <button class="btn btn-danger" id="confirm-modal-proceed" data-i18n="delete">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Generic Form Modal Container -->
+  <div class="modal-overlay" id="generic-modal">
+    <div class="modal-box" id="generic-modal-box">
+      <!-- Populated dynamically -->
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- Scripts -->
+  <script src="/js/icons.js"></script>
+  <script src="/js/i18n.js"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>
