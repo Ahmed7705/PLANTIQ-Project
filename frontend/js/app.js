@@ -141,6 +141,11 @@ const App = {
     });
   },
 
+  toggleLandingLanguage() {
+    const nextLang = I18N.currentLang === 'en' ? 'ar' : 'en';
+    I18N.setLanguage(nextLang);
+  },
+
   navigate(screenName, updateHash = true) {
     this.currentScreen = screenName;
     if (updateHash) {
@@ -554,17 +559,19 @@ const App = {
   },
 
   renderLanding(container) {
+    const langLabel = I18N.currentLang === 'en' ? 'AR' : 'EN';
     container.innerHTML = `
       <div style="min-height: 100vh; background-color: var(--bg-app);">
         <!-- Top Nav -->
-        <header style="height: 72px; display: flex; align-items: center; justify-content: space-between; padding-inline: 48px; border-bottom: 1px solid var(--border-color); background-color: rgba(11, 15, 25, 0.85); backdrop-filter: blur(12px); position: sticky; top: 0; z-index: 100;">
-          <div style="display: flex; align-items: center; gap: 10px;">
+        <header class="landing-header">
+          <div class="landing-header-brand">
             <div class="brand-icon-wrapper">${Icons.leaf}</div>
-            <strong style="font-size: 1.35rem; letter-spacing: -0.02em;">Plant<span style="color: var(--primary);">IQ</span></strong>
+            <strong class="landing-brand-title">Plant<span style="color: var(--primary);">IQ</span></strong>
           </div>
-          <div style="display: flex; align-items: center; gap: 14px;">
-            <button class="btn btn-secondary" onclick="App.navigate('login')" data-i18n="sign_in">${I18N.t('sign_in')}</button>
-            <button class="btn btn-primary" onclick="App.navigate('register')" data-i18n="get_started">${I18N.t('get_started')}</button>
+          <div class="landing-header-actions">
+            <button class="landing-lang-btn" onclick="App.toggleLandingLanguage()" title="Switch Language">${langLabel}</button>
+            <button class="btn btn-secondary landing-nav-btn" onclick="App.navigate('login')" data-i18n="sign_in">${I18N.t('sign_in')}</button>
+            <button class="btn btn-primary landing-nav-btn" onclick="App.navigate('register')" data-i18n="get_started">${I18N.t('get_started')}</button>
           </div>
         </header>
 
@@ -661,64 +668,66 @@ const App = {
         </section>
 
         <!-- Features Section -->
-        <section id="features-section" style="padding: 60px 48px; max-width: 1200px; margin-inline: auto;">
-          <div style="text-align: center; margin-bottom: 48px;">
-            <h2 style="font-size: 2.2rem; font-weight: 800;" data-i18n="features_heading">${I18N.t('features_heading')}</h2>
-            <p style="color: var(--text-muted); font-size: 1rem; margin-top: 8px;" data-i18n="features_sub">${I18N.t('features_sub')}</p>
+        <section id="features-section" class="landing-section-features">
+          <div class="landing-section-header">
+            <h2 class="landing-section-title" data-i18n="features_heading">${I18N.t('features_heading')}</h2>
+            <p class="landing-section-sub" data-i18n="features_sub">${I18N.t('features_sub')}</p>
           </div>
 
-          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px;">
-            <div class="card" style="padding: 28px;">
-              <div class="kpi-icon-pill green" style="width: 48px; height: 48px; margin-bottom: 20px;">${Icons.soil}</div>
-              <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 10px;" data-i18n="feat_soil_title">${I18N.t('feat_soil_title')}</h3>
-              <p style="color: var(--text-muted); font-size: 0.9rem; line-height: 1.6;" data-i18n="feat_soil_desc">${I18N.t('feat_soil_desc')}</p>
+          <div class="landing-features-grid">
+            <div class="card landing-feature-card">
+              <div class="kpi-icon-pill green">${Icons.soil}</div>
+              <h3 class="feature-card-title" data-i18n="feat_soil_title">${I18N.t('feat_soil_title')}</h3>
+              <p class="feature-card-desc" data-i18n="feat_soil_desc">${I18N.t('feat_soil_desc')}</p>
             </div>
-            <div class="card" style="padding: 28px;">
-              <div class="kpi-icon-pill amber" style="width: 48px; height: 48px; margin-bottom: 20px;">${Icons.plantHealth}</div>
-              <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 10px;" data-i18n="feat_disease_title">${I18N.t('feat_disease_title')}</h3>
-              <p style="color: var(--text-muted); font-size: 0.9rem; line-height: 1.6;" data-i18n="feat_disease_desc">${I18N.t('feat_disease_desc')}</p>
+            <div class="card landing-feature-card">
+              <div class="kpi-icon-pill amber">${Icons.plantHealth}</div>
+              <h3 class="feature-card-title" data-i18n="feat_disease_title">${I18N.t('feat_disease_title')}</h3>
+              <p class="feature-card-desc" data-i18n="feat_disease_desc">${I18N.t('feat_disease_desc')}</p>
             </div>
-            <div class="card" style="padding: 28px;">
-              <div class="kpi-icon-pill red" style="width: 48px; height: 48px; margin-bottom: 20px;">${Icons.pest}</div>
-              <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 10px;" data-i18n="feat_pest_title">${I18N.t('feat_pest_title')}</h3>
-              <p style="color: var(--text-muted); font-size: 0.9rem; line-height: 1.6;" data-i18n="feat_pest_desc">${I18N.t('feat_pest_desc')}</p>
+            <div class="card landing-feature-card">
+              <div class="kpi-icon-pill red">${Icons.pest}</div>
+              <h3 class="feature-card-title" data-i18n="feat_pest_title">${I18N.t('feat_pest_title')}</h3>
+              <p class="feature-card-desc" data-i18n="feat_pest_desc">${I18N.t('feat_pest_desc')}</p>
             </div>
-            <div class="card" style="padding: 28px;">
-              <div class="kpi-icon-pill blue" style="width: 48px; height: 48px; margin-bottom: 20px;">${Icons.dashboard}</div>
-              <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 10px;" data-i18n="feat_dash_title">${I18N.t('feat_dash_title')}</h3>
-              <p style="color: var(--text-muted); font-size: 0.9rem; line-height: 1.6;" data-i18n="feat_dash_desc">${I18N.t('feat_dash_desc')}</p>
+            <div class="card landing-feature-card">
+              <div class="kpi-icon-pill blue">${Icons.dashboard}</div>
+              <h3 class="feature-card-title" data-i18n="feat_dash_title">${I18N.t('feat_dash_title')}</h3>
+              <p class="feature-card-desc" data-i18n="feat_dash_desc">${I18N.t('feat_dash_desc')}</p>
             </div>
           </div>
         </section>
 
         <!-- Architecture 3-Layer Workflow -->
-        <section style="padding: 60px 48px; background-color: var(--bg-surface); border-block: 1px solid var(--border-color);">
+        <section class="landing-section-how">
           <div style="max-width: 1100px; margin-inline: auto; text-align: center;">
-            <h2 style="font-size: 2.2rem; font-weight: 800; margin-bottom: 12px;" data-i18n="how_heading">${I18N.t('how_heading')}</h2>
-            <p style="color: var(--text-muted); font-size: 1rem; margin-bottom: 48px;" data-i18n="how_sub">${I18N.t('how_sub')}</p>
+            <div class="landing-section-header">
+              <h2 class="landing-section-title" data-i18n="how_heading">${I18N.t('how_heading')}</h2>
+              <p class="landing-section-sub" data-i18n="how_sub">${I18N.t('how_sub')}</p>
+            </div>
 
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; text-align: start;">
-              <div class="card">
-                <div class="kpi-icon-pill green" style="margin-bottom: 14px;">${Icons.devices}</div>
-                <h4 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 8px;" data-i18n="step1_title">${I18N.t('step1_title')}</h4>
-                <p style="color: var(--text-muted); font-size: 0.88rem; line-height: 1.5;" data-i18n="step1_desc">${I18N.t('step1_desc')}</p>
+            <div class="landing-how-grid">
+              <div class="card landing-how-card">
+                <div class="kpi-icon-pill green">${Icons.devices}</div>
+                <h4 class="how-card-title" data-i18n="step1_title">${I18N.t('step1_title')}</h4>
+                <p class="how-card-desc" data-i18n="step1_desc">${I18N.t('step1_desc')}</p>
               </div>
-              <div class="card">
-                <div class="kpi-icon-pill amber" style="margin-bottom: 14px;">${Icons.activity}</div>
-                <h4 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 8px;" data-i18n="step2_title">${I18N.t('step2_title')}</h4>
-                <p style="color: var(--text-muted); font-size: 0.88rem; line-height: 1.5;" data-i18n="step2_desc">${I18N.t('step2_desc')}</p>
+              <div class="card landing-how-card">
+                <div class="kpi-icon-pill amber">${Icons.activity}</div>
+                <h4 class="how-card-title" data-i18n="step2_title">${I18N.t('step2_title')}</h4>
+                <p class="how-card-desc" data-i18n="step2_desc">${I18N.t('step2_desc')}</p>
               </div>
-              <div class="card">
-                <div class="kpi-icon-pill blue" style="margin-bottom: 14px;">${Icons.alerts}</div>
-                <h4 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 8px;" data-i18n="step3_title">${I18N.t('step3_title')}</h4>
-                <p style="color: var(--text-muted); font-size: 0.88rem; line-height: 1.5;" data-i18n="step3_desc">${I18N.t('step3_desc')}</p>
+              <div class="card landing-how-card landing-how-card-wide">
+                <div class="kpi-icon-pill blue">${Icons.alerts}</div>
+                <h4 class="how-card-title" data-i18n="step3_title">${I18N.t('step3_title')}</h4>
+                <p class="how-card-desc" data-i18n="step3_desc">${I18N.t('step3_desc')}</p>
               </div>
             </div>
           </div>
         </section>
 
         <!-- Academic Footer -->
-        <footer style="padding: 40px 48px; text-align: center; color: var(--text-dim); font-size: 0.85rem; border-top: 1px solid var(--border-color);">
+        <footer class="landing-footer">
           <div>© 2025–2026 PlantIQ – Jazan University • College of Engineering & Computer Sciences • Dept of Information Technology</div>
           <div style="margin-top: 6px;">Supervised by Dr. Ala Ibrahim Alsuri • Graduation Project Team 2486</div>
         </footer>

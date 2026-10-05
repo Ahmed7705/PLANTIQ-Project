@@ -109,3 +109,19 @@
   - Successfully verified in browser across Desktop (1440x900) and Mobile (390x844) viewports.
   - 14/14 automated integration tests passed (100% success rate).
   - New verification screenshots captured: `plantiq_restored_landing_desktop.png` and `plantiq_restored_landing_mobile.png`.
+
+## [1.4.0] - 2026-10-05 - Mobile UI Optimization & 2-Per-Row Feature Grid
+- **Header Single-Row Layout on Mobile**:
+  - Solved button text vertical splitting ("Sign In" and "Get Started Now" breaking into two rows).
+  - Applied strict `white-space: nowrap !important` and tailored mobile padding (12px) and height (58px).
+  - Shortened CTA to "Get Started" ("ابدأ الآن") to ensure clean horizontal alignment.
+  - Embedded an instant bilingual language toggle (`AR` / `EN`) in the landing header.
+- **Intelligent Features & How It Works 2-Per-Row Layout**:
+  - Replaced single-column stacked layout on mobile with `grid-template-columns: repeat(2, 1fr) !important;`.
+  - Feature cards (Soil Monitoring, Disease Detection, Pest Protection, Smart Dashboard) rendered in an elegant 2x2 grid.
+  - How PlantIQ Works: 2 cards on Row 1, and 3rd card spanning across Row 2.
+  - Concise descriptions tailored for mobile reading in both English and Arabic.
+- **Verification & Delivery**:
+  - 14/14 backend integration tests passed.
+  - Captured screenshots: `mobile_header_1row.png`, `mobile_features_2per_row.png`, `mobile_arabic_features_2per_row.png`, and `desktop_landing_clean.png`.
+  - Dispatched bilingual confirmation email with all 4 screenshots to `mm770545327@gmail.com` (`id: 01a10c58-d9d6-7368-98c3-a24db01d506d`).
