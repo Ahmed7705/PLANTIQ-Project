@@ -16,11 +16,12 @@ const App = {
     this.setupEventListeners();
     
     // Check initial route or auth state
-    const hash = window.location.hash.replace('#/', '');
-    if (!this.currentUser && hash !== 'register' && hash !== 'landing') {
+    const cleanHash = window.location.hash.replace(/^#\/?/, '');
+    const publicPages = ['landing', 'login', 'register', 'verify-email', 'forgot-password'];
+    if (!this.currentUser && !publicPages.includes(cleanHash)) {
       this.navigate('landing');
-    } else if (hash) {
-      this.navigate(hash);
+    } else if (cleanHash) {
+      this.navigate(cleanHash);
     } else {
       this.navigate(this.currentUser ? 'dashboard' : 'landing');
     }
@@ -1241,14 +1242,17 @@ const App = {
       console.warn('Could not fetch soil metrics for AI chat:', e);
     }
 
-    document.getElementById('ai-chat-form').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const input = document.getElementById('ai-user-input');
-      const msg = input.value.trim();
-      if (!msg) return;
-      input.value = '';
-      this.handleSendAIChat(msg);
-    });
+    const chatForm = document.getElementById('ai-chat-form');
+    if (chatForm) {
+      chatForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const input = document.getElementById('ai-user-input');
+        const msg = input ? input.value.trim() : '';
+        if (!msg) return;
+        if (input) input.value = '';
+        this.handleSendAIChat(msg);
+      });
+    }
   },
 
   sendAIQuickPrompt(promptText) {

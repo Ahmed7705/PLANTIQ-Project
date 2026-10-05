@@ -79,7 +79,7 @@ def get_sensor_nodes():
                 SELECT MAX(record_id) FROM sensor_data GROUP BY device_id
             )
         ) sd ON d.device_id = sd.device_id
-        WHERE d.device_id LIKE 'SN-%'
+        WHERE d.device_id LIKE 'SN-%%'
         ORDER BY d.device_id ASC
     """)
     return jsonify({'success': True, 'nodes': devices})

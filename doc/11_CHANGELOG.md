@@ -125,3 +125,22 @@
   - 14/14 backend integration tests passed.
   - Captured screenshots: `mobile_header_1row.png`, `mobile_features_2per_row.png`, `mobile_arabic_features_2per_row.png`, and `desktop_landing_clean.png`.
   - Dispatched bilingual confirmation email with all 4 screenshots to `mm770545327@gmail.com` (`id: 01a10c58-d9d6-7368-98c3-a24db01d506d`).
+
+## [1.5.0] - 2026-10-05 - Comprehensive Multi-Device Audit & Full Functional Hardening
+- **Automated Multi-Device Test Suite (`tests/test_all_pages_audit.py`)**:
+  - Developed and executed a 69-point automated Playwright test suite covering all 23 application screens.
+  - Viewports audited: Desktop (1440x900) and Mobile (390x844) in both English (LTR) and Arabic (RTL).
+  - Captured high-resolution visual audit screenshots for all 23 screens across Desktop and Mobile in `artifacts_screenshots/audit/`.
+- **Responsive Layout & Mobile Header Overflow Elimination**:
+  - Identified and fixed an issue where `.app-header` and `.header-end` expanded to 544px on mobile viewports.
+  - Implemented mobile header rules (`padding-inline: 12px`, `height: 56px`, `gap: 6px`, compact system mode dot, and max-width truncation on page titles).
+  - Enforced `max-width: 100vw; overflow-x: hidden;` on `.app-main` and `#app-viewport`, completely eliminating horizontal scrollbars across all 23 screens (100% Zero-Overflow parity).
+- **Backend API & Routing Fixes**:
+  - Fixed PyMySQL formatting error in `/api/soil/nodes` by escaping `LIKE 'SN-%%'`, restoring live node telemetry for 4 nodes.
+  - Fixed SQL join in `/api/admin/devices` by including `LEFT JOIN sensors s ON d.device_id = s.device_id`, restoring device and sensor aggregation for all 5 hardware devices.
+  - Fixed client-side SPA routing in `app.js` to allow direct URL deep-linking to public routes (`#/login`, `#/register`, `#/verify-email`, `#/forgot-password`) without redirecting to landing.
+  - Corrected `ReferenceError: False is not defined` in `api.js:67` by replacing Python-style `False` with JavaScript `false`.
+  - Added null safety check to `ai-chat-form` listener in `renderAIChat` to guard against rapid asynchronous route transitions.
+- **Verification Results**:
+  - Full Page Audit: 69 / 69 passed (100% success rate across Desktop and Mobile).
+  - Backend Integration Suite (`tests/test_live_api.py`): 14 / 14 passed (100% success rate).

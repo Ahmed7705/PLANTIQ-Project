@@ -188,7 +188,8 @@ def admin_list_devices():
         FROM devices d
         LEFT JOIN zones z ON d.zone_id = z.zone_id
         LEFT JOIN users u ON d.user_id = u.user_id
-        GROUP BY d.device_id
+        LEFT JOIN sensors s ON d.device_id = s.device_id
+        GROUP BY d.device_id, z.zone_name, u.username
         ORDER BY d.device_id ASC
     """)
     return jsonify({'success': True, 'devices': rows})

@@ -64,7 +64,7 @@ const API = {
         if (window.App && window.App.currentScreen !== 'login' && window.App.currentScreen !== 'landing') {
           window.App.navigate('login');
         }
-        return { success: False, error: data.error || 'Session expired. Please log in.' };
+        return { success: false, error: data.error || 'Session expired. Please log in.' };
       }
 
       if (response.status === 403) {
