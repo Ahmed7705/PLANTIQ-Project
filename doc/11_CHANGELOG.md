@@ -100,3 +100,12 @@
   - Automated integration test suite (`tests/test_live_api.py`): 14/14 tests passed (100% success).
   - Browser verification executed: Desktop Dark Mode, Exploded View, Component Selection, Light Mode, Arabic RTL, and Mobile Viewport (390x844).
   - Screenshots stored in `artifacts_screenshots/`.
+
+## [1.3.0] - 2026-10-05 - Restoration of Previous Production Landing Page & UI
+- **User Revert Request**:
+  - Reverted the 3D interactive model and redesigned landing page per user preference ("تراجع عن للواجهة وتطوير المجسم التفاعلي ثلاثي الأبعاد ما عجبتي رجع الاولى").
+  - Restored the previous high-impact landing page featuring the cinematic agricultural background carousel (`slide_drone.jpg`, `slide_greenhouse.jpg`, `slide_soil.jpg`), deep scrim overlays, and frosted glassmorphism hero.
+  - Retained all functional backend enhancements, Resend email OTP verification, forgot password flows, and Gemini 3.8-Flash AI integrations.
+  - Successfully verified in browser across Desktop (1440x900) and Mobile (390x844) viewports.
+  - 14/14 automated integration tests passed (100% success rate).
+  - New verification screenshots captured: `plantiq_restored_landing_desktop.png` and `plantiq_restored_landing_mobile.png`.

@@ -44,22 +44,13 @@ const App = {
     if (theme === 'light') {
       document.body.classList.remove('dark-mode');
       document.body.classList.add('light-mode');
-      const slot = document.getElementById('theme-icon-slot');
-      if (slot) slot.innerHTML = Icons.moon;
-      const landingSlot = document.getElementById('landing-theme-icon');
-      if (landingSlot) landingSlot.innerHTML = Icons.moon;
+      document.getElementById('theme-icon-slot').innerHTML = Icons.moon;
     } else {
       document.body.classList.remove('light-mode');
       document.body.classList.add('dark-mode');
-      const slot = document.getElementById('theme-icon-slot');
-      if (slot) slot.innerHTML = Icons.sun;
-      const landingSlot = document.getElementById('landing-theme-icon');
-      if (landingSlot) landingSlot.innerHTML = Icons.sun;
+      document.getElementById('theme-icon-slot').innerHTML = Icons.sun;
     }
     localStorage.setItem('plantiq_theme', theme);
-    if (window.Device3D && typeof window.Device3D.setTheme === 'function') {
-      window.Device3D.setTheme(theme);
-    }
   },
 
   toggleTheme() {
@@ -303,18 +294,16 @@ const App = {
     const cm = document.getElementById('confirm-modal');
     if (cm) cm.classList.remove('active');
 
-    // Manage hero carousel timer and 3D device canvas
+    // Manage hero carousel timer
     if (name !== 'landing') {
       this.stopHeroCarousel();
-      if (window.Device3D && typeof window.Device3D.destroy === 'function') {
-        window.Device3D.destroy();
-      }
     }
 
     switch (name) {
       case 'landing':
         pageTitle.textContent = I18N.t('brand');
         this.renderLanding(viewport);
+        this.initHeroCarousel();
         break;
       case 'login':
         pageTitle.textContent = I18N.t('sign_in');
@@ -565,273 +554,165 @@ const App = {
   },
 
   renderLanding(container) {
-    const isLight = document.body.classList.contains('light-mode');
-    const lang = I18N.currentLang;
-
     container.innerHTML = `
       <div style="min-height: 100vh; background-color: var(--bg-app);">
         <!-- Top Nav -->
-        <header style="height: 72px; display: flex; align-items: center; justify-content: space-between; padding-inline: 40px; border-bottom: 1px solid var(--border-color); background-color: rgba(11, 15, 25, 0.85); backdrop-filter: blur(12px); position: sticky; top: 0; z-index: 100;">
+        <header style="height: 72px; display: flex; align-items: center; justify-content: space-between; padding-inline: 48px; border-bottom: 1px solid var(--border-color); background-color: rgba(11, 15, 25, 0.85); backdrop-filter: blur(12px); position: sticky; top: 0; z-index: 100;">
           <div style="display: flex; align-items: center; gap: 10px;">
             <div class="brand-icon-wrapper">${Icons.leaf}</div>
             <strong style="font-size: 1.35rem; letter-spacing: -0.02em;">Plant<span style="color: var(--primary);">IQ</span></strong>
           </div>
-          <div style="display: flex; align-items: center; gap: 12px;">
-            <!-- Theme Toggle -->
-            <button class="btn btn-secondary" onclick="App.toggleTheme()" id="landing-theme-toggle" title="Toggle Theme" aria-label="Toggle Theme" style="padding: 8px 12px; display: inline-flex; align-items: center; justify-content: center;">
-              <span id="landing-theme-icon">${isLight ? Icons.moon : Icons.sun}</span>
-            </button>
-            <!-- Language Toggle -->
-            <button class="btn btn-secondary" onclick="App.toggleLanguage()" id="landing-lang-btn" style="min-width: 44px; font-weight: 700;">
-              ${lang === 'en' ? 'AR' : 'EN'}
-            </button>
+          <div style="display: flex; align-items: center; gap: 14px;">
             <button class="btn btn-secondary" onclick="App.navigate('login')" data-i18n="sign_in">${I18N.t('sign_in')}</button>
             <button class="btn btn-primary" onclick="App.navigate('register')" data-i18n="get_started">${I18N.t('get_started')}</button>
           </div>
         </header>
 
-        <!-- 3D Interactive Hero Section -->
-        <section class="landing-3d-hero-section">
-          <div class="landing-3d-hero-grid">
-            <!-- Left Info Column -->
-            <div class="hero-content-col">
-              <div class="hero-super-badge">
-                <span class="hud-pulse-dot" style="background: var(--primary);"></span>
-                <span data-i18n="d3_prototype_badge">${I18N.t('d3_prototype_badge')}</span>
-              </div>
-
-              <h1 class="hero-main-heading">
-                <span class="gradient-text">PlantIQ</span>: <span data-i18n="landing_hero_headline">${I18N.t('landing_hero_headline')}</span>
-              </h1>
-
-              <p class="hero-sub-text" data-i18n="landing_hero_sub">
-                ${I18N.t('landing_hero_sub')}
-              </p>
-
-              <!-- CTA Group -->
-              <div class="hero-cta-group">
-                <button class="btn-hero-launch" onclick="App.toggle3DExploded()" id="hero-exploded-btn">
-                  ${Icons.activity} <span id="hero-exploded-text" data-i18n="btn_exploded_view">${I18N.t('btn_exploded_view')}</span>
-                </button>
-                <button class="btn-hero-outline" onclick="App.navigate('dashboard')" data-i18n="landing_cta_dash">
-                  ${Icons.dashboard} ${I18N.t('landing_cta_dash')}
-                </button>
-                <button class="btn-hero-outline" onclick="App.navigate('login')" data-i18n="sign_in">
-                  ${Icons.shield} ${I18N.t('sign_in')}
-                </button>
-              </div>
-
-              <!-- Quick Metrics Grid -->
-              <div class="hero-quick-metrics">
-                <div class="metric-item">
-                  <div class="metric-item-num">98%</div>
-                  <div class="metric-item-lbl" data-i18n="stat_accuracy">${I18N.t('stat_accuracy')}</div>
-                </div>
-                <div class="metric-item">
-                  <div class="metric-item-num">24/7</div>
-                  <div class="metric-item-lbl" data-i18n="stat_monitoring">${I18N.t('stat_monitoring')}</div>
-                </div>
-                <div class="metric-item">
-                  <div class="metric-item-num">50+</div>
-                  <div class="metric-item-lbl" data-i18n="stat_diseases">${I18N.t('stat_diseases')}</div>
-                </div>
-              </div>
+        <!-- Dynamic Animated Hero Section with Background Crossfade -->
+        <section class="landing-hero-section">
+          <!-- Animated Background Slides -->
+          <div class="hero-bg-carousel">
+            <div class="hero-bg-slide active" data-slide="0">
+              <img src="/assets/scenery/slide_drone.jpg" alt="Autonomous Drone Field Scan">
             </div>
-
-            <!-- Right 3D Visualizer Viewport Column -->
-            <div class="hero-3d-visualizer-col">
-              <div class="device3d-viewport-wrapper">
-                <div id="device3d-canvas-container"></div>
-
-                <!-- Top Status Header -->
-                <div class="device3d-header-bar">
-                  <div class="device3d-badge-pill" id="device3d-telemetry-badge">
-                    <span class="hud-pulse-dot" style="background: #10B981;"></span>
-                    <span id="device3d-conn-label" data-i18n="live_hardware">${I18N.t('live_hardware')}</span>
-                  </div>
-                  <div class="device3d-badge-pill" style="font-size: 0.72rem; opacity: 0.85;">
-                    Three.js WebGL • 60 FPS
-                  </div>
-                </div>
-
-                <!-- Floating 3D Controls Toolbar -->
-                <div class="device3d-toolbar">
-                  <button class="btn-3d-control" onclick="App.toggle3DExploded()" id="toolbar-exploded-btn" title="Toggle Exploded View">
-                    ${Icons.activity} <span id="toolbar-exploded-label" data-i18n="btn_exploded_view">${I18N.t('btn_exploded_view')}</span>
-                  </button>
-                  <button class="btn-3d-control" onclick="App.reset3DView()" title="Reset Camera View">
-                    ${Icons.refresh} <span data-i18n="btn_reset_view">${I18N.t('btn_reset_view')}</span>
-                  </button>
-                </div>
-
-                <!-- Floating Component Inspector HUD -->
-                <div class="device3d-hud-card" id="device3d-hud-card">
-                  <div class="hud-title-row">
-                    <div class="hud-comp-name" id="d3-hud-name">Capacitive Moisture Probe</div>
-                    <span class="badge badge-success" id="d3-hud-status">OPTIMAL</span>
-                  </div>
-                  <div class="hud-role-desc" id="d3-hud-desc">
-                    Corrosion-resistant probe delivering accurate volumetric soil water content readings for autonomous irrigation triggers.
-                  </div>
-                  <div class="hud-meta-row">
-                    <div style="color: var(--text-dim); font-size: 0.72rem;" id="d3-hud-pin">Pin: A0 • Analog 3.3V-5V</div>
-                    <div class="hud-telemetry-badge" id="d3-hud-telemetry">
-                      ${Icons.activity} <span>Moisture: 45.0%</span>
-                    </div>
-                  </div>
-
-                  <!-- Quick Hardware Component Selector Pills -->
-                  <div style="display: flex; gap: 4px; flex-wrap: wrap; margin-top: 10px; border-top: 1px solid var(--border-color); padding-top: 8px;">
-                    <button class="btn btn-secondary btn-sm" style="font-size: 0.68rem; padding: 3px 6px;" onclick="App.select3DComponent('soil_moisture')">Moisture</button>
-                    <button class="btn btn-secondary btn-sm" style="font-size: 0.68rem; padding: 3px 6px;" onclick="App.select3DComponent('soil_npk_ph')">NPK & pH</button>
-                    <button class="btn btn-secondary btn-sm" style="font-size: 0.68rem; padding: 3px 6px;" onclick="App.select3DComponent('camera')">Camera</button>
-                    <button class="btn btn-secondary btn-sm" style="font-size: 0.68rem; padding: 3px 6px;" onclick="App.select3DComponent('speaker')">Acoustic</button>
-                    <button class="btn btn-secondary btn-sm" style="font-size: 0.68rem; padding: 3px 6px;" onclick="App.select3DComponent('dht22')">DHT22</button>
-                    <button class="btn btn-secondary btn-sm" style="font-size: 0.68rem; padding: 3px 6px;" onclick="App.select3DComponent('mcu')">MCU</button>
-                    <button class="btn btn-secondary btn-sm" style="font-size: 0.68rem; padding: 3px 6px;" onclick="App.select3DComponent('antenna')">Wi-Fi</button>
-                    <button class="btn btn-secondary btn-sm" style="font-size: 0.68rem; padding: 3px 6px;" onclick="App.select3DComponent('max485')">MAX485</button>
-                  </div>
-                </div>
-              </div>
+            <div class="hero-bg-slide" data-slide="1">
+              <img src="/assets/scenery/slide_greenhouse.jpg" alt="Smart Automated Greenhouse">
+            </div>
+            <div class="hero-bg-slide" data-slide="2">
+              <img src="/assets/scenery/slide_soil.jpg" alt="IoT Soil Telemetry Probe">
             </div>
           </div>
-        </section>
 
-        <!-- 4-Stage Architecture Pipeline Section -->
-        <section class="pipeline-section">
-          <div style="max-width: 1360px; margin-inline: auto; text-align: center;">
-            <div class="hero-super-badge" style="margin-inline: auto; margin-bottom: 12px;">
-              ${Icons.leaf} <span data-i18n="how_it_works_title">${I18N.t('how_it_works_title')}</span>
+          <!-- Deep Scrim & Radial Glow Overlays -->
+          <div class="hero-scrim-overlay"></div>
+
+          <!-- Glassmorphism Hero Content Container -->
+          <div class="hero-glass-container">
+            <!-- Floating HUD Telemetry Chips (Desktop only to prevent mobile clutter) -->
+            <div class="hero-hud-chips-row" style="display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin-bottom: 20px;">
+              <div class="hero-hud-chip">
+                <span class="hud-pulse-dot"></span>
+                <span>LiDAR Drone Field Scan: Active</span>
+              </div>
+              <div class="hero-hud-chip">
+                <span class="hud-pulse-dot" style="background:#38BDF8;box-shadow:0 0 10px #38BDF8;"></span>
+                <span>Soil Telemetry: 100% Calibrated</span>
+              </div>
+              <div class="hero-hud-chip">
+                <span class="hud-pulse-dot" style="background:#F59E0B;box-shadow:0 0 10px #F59E0B;"></span>
+                <span>Acoustic Sentinel: Armed</span>
+              </div>
             </div>
-            <h2 style="font-size: 2.2rem; font-weight: 800; margin: 0 0 10px 0;" data-i18n="how_it_works_title">
-              ${I18N.t('how_it_works_title')}
-            </h2>
-            <p style="color: var(--text-muted); font-size: 1rem; max-width: 650px; margin: 0 auto;" data-i18n="how_it_works_sub">
-              ${I18N.t('how_it_works_sub')}
+
+            <!-- Glowing Badge -->
+            <div>
+              <div class="hero-badge-pill" data-i18n="landing_badge">
+                ${Icons.leaf} ${I18N.t('landing_badge')}
+              </div>
+            </div>
+
+            <!-- Main Headline -->
+            <h1 class="hero-title">
+              <span data-i18n="landing_title">${I18N.t('landing_title')}</span>
+              <span class="hero-title-accent">PlantIQ</span>
+            </h1>
+
+            <!-- Description -->
+            <p class="hero-desc" data-i18n="landing_desc">
+              ${I18N.t('landing_desc')}
             </p>
 
-            <div class="pipeline-grid">
-              <div class="pipeline-step-card">
-                <div class="kpi-icon-pill green" style="width: 44px; height: 44px; margin-bottom: 16px;">${Icons.soil}</div>
-                <h3 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 8px;" data-i18n="pipeline_step1_title">${I18N.t('pipeline_step1_title')}</h3>
-                <p style="color: var(--text-muted); font-size: 0.88rem; line-height: 1.55;" data-i18n="pipeline_step1_desc">${I18N.t('pipeline_step1_desc')}</p>
+            <!-- Action Buttons -->
+            <div class="hero-actions">
+              <button class="btn-hero-primary" onclick="App.navigate('dashboard')" data-i18n="landing_cta_dash">
+                ${Icons.dashboard} ${I18N.t('landing_cta_dash')}
+              </button>
+              <button class="btn-hero-secondary" onclick="App.navigate('login')" data-i18n="sign_in">
+                ${Icons.shield} ${I18N.t('sign_in')}
+              </button>
+              <button class="btn-hero-secondary btn-hero-learn" onclick="document.getElementById('features-section').scrollIntoView({behavior: 'smooth'})" data-i18n="landing_cta_learn">
+                ${I18N.t('landing_cta_learn')}
+              </button>
+            </div>
+
+            <!-- Glass Statistics Grid -->
+            <div class="hero-stats-glass-grid">
+              <div class="hero-stat-card">
+                <div class="hero-stat-num">98%</div>
+                <div class="hero-stat-label" data-i18n="stat_accuracy">${I18N.t('stat_accuracy')}</div>
               </div>
-              <div class="pipeline-step-card">
-                <div class="kpi-icon-pill blue" style="width: 44px; height: 44px; margin-bottom: 16px;">${Icons.devices}</div>
-                <h3 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 8px;" data-i18n="pipeline_step2_title">${I18N.t('pipeline_step2_title')}</h3>
-                <p style="color: var(--text-muted); font-size: 0.88rem; line-height: 1.55;" data-i18n="pipeline_step2_desc">${I18N.t('pipeline_step2_desc')}</p>
+              <div class="hero-stat-card">
+                <div class="hero-stat-num">24/7</div>
+                <div class="hero-stat-label" data-i18n="stat_monitoring">${I18N.t('stat_monitoring')}</div>
               </div>
-              <div class="pipeline-step-card">
-                <div class="kpi-icon-pill amber" style="width: 44px; height: 44px; margin-bottom: 16px;">${Icons.bot}</div>
-                <h3 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 8px;" data-i18n="pipeline_step3_title">${I18N.t('pipeline_step3_title')}</h3>
-                <p style="color: var(--text-muted); font-size: 0.88rem; line-height: 1.55;" data-i18n="pipeline_step3_desc">${I18N.t('pipeline_step3_desc')}</p>
-              </div>
-              <div class="pipeline-step-card">
-                <div class="kpi-icon-pill red" style="width: 44px; height: 44px; margin-bottom: 16px;">${Icons.pest}</div>
-                <h3 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 8px;" data-i18n="pipeline_step4_title">${I18N.t('pipeline_step4_title')}</h3>
-                <p style="color: var(--text-muted); font-size: 0.88rem; line-height: 1.55;" data-i18n="pipeline_step4_desc">${I18N.t('pipeline_step4_desc')}</p>
+              <div class="hero-stat-card">
+                <div class="hero-stat-num">50+</div>
+                <div class="hero-stat-label" data-i18n="stat_diseases">${I18N.t('stat_diseases')}</div>
               </div>
             </div>
+          </div>
+
+          <!-- Carousel Dots Navigation -->
+          <div class="hero-carousel-nav" id="hero-carousel-nav">
+            <button class="hero-dot-btn active" data-idx="0" title="Drone Field Scanning" aria-label="Slide 1"></button>
+            <button class="hero-dot-btn" data-idx="1" title="Automated Greenhouse" aria-label="Slide 2"></button>
+            <button class="hero-dot-btn" data-idx="2" title="IoT Soil Telemetry" aria-label="Slide 3"></button>
           </div>
         </section>
 
-        <!-- Hardware Specifications Matrix Section -->
-        <section class="specs-section">
-          <div style="text-align: center; margin-bottom: 32px;">
-            <h2 style="font-size: 2.1rem; font-weight: 800; margin-bottom: 8px;" data-i18n="specs_heading">
-              ${I18N.t('specs_heading')}
-            </h2>
-            <p style="color: var(--text-muted); font-size: 0.95rem;" data-i18n="specs_sub">
-              ${I18N.t('specs_sub')}
-            </p>
-          </div>
-
-          <div class="specs-grid">
-            <div class="spec-card">
-              <div class="spec-card-header">${Icons.cpu} MCU Core</div>
-              <div class="spec-item"><span class="spec-label">Processor</span><span class="spec-val">ATmega2560 @ 16MHz</span></div>
-              <div class="spec-item"><span class="spec-label">I/O Channels</span><span class="spec-val">54 Digital • 16 Analog</span></div>
-              <div class="spec-item"><span class="spec-label">Operating Voltage</span><span class="spec-val">5.0V DC Regulated</span></div>
-            </div>
-
-            <div class="spec-card">
-              <div class="spec-card-header">${Icons.camera} AI Crop Vision</div>
-              <div class="spec-item"><span class="spec-label">Resolution</span><span class="spec-val">1080p FHD RGB (MIPI/USB)</span></div>
-              <div class="spec-item"><span class="spec-label">Mechanics</span><span class="spec-val">Automated Zenith Sweep</span></div>
-              <div class="spec-item"><span class="spec-label">Classification</span><span class="spec-val">Google Gemini 3.8-Flash</span></div>
-            </div>
-
-            <div class="spec-card">
-              <div class="spec-card-header">${Icons.soil} Soil Moisture Probe</div>
-              <div class="spec-item"><span class="spec-label">Technology</span><span class="spec-val">Capacitive (Anti-Corrosion)</span></div>
-              <div class="spec-item"><span class="spec-label">Interface</span><span class="spec-val">Analog Pin A0</span></div>
-              <div class="spec-item"><span class="spec-label">Sensitivity</span><span class="spec-val">0.1% Volumetric Water Content</span></div>
-            </div>
-
-            <div class="spec-card">
-              <div class="spec-card-header">${Icons.activity} NPK & pH Modbus</div>
-              <div class="spec-item"><span class="spec-label">Electrodes</span><span class="spec-val">Medical 316L Stainless Steel</span></div>
-              <div class="spec-item"><span class="spec-label">Protocol</span><span class="spec-val">Industrial RS485 Modbus RTU</span></div>
-              <div class="spec-item"><span class="spec-label">Parameters</span><span class="spec-val">N, P, K (mg/kg) + pH 3.0-9.0</span></div>
-            </div>
-
-            <div class="spec-card">
-              <div class="spec-card-header">${Icons.pest} Acoustic Deterrent</div>
-              <div class="spec-item"><span class="spec-label">Acoustic Range</span><span class="spec-val">15 kHz – 25 kHz (Ultrasonic)</span></div>
-              <div class="spec-item"><span class="spec-label">Sound Pressure</span><span class="spec-val">110 dB SPL Peak</span></div>
-              <div class="spec-item"><span class="spec-label">Driver Stage</span><span class="spec-val">Dual MOSFET PWM D9</span></div>
-            </div>
-
-            <div class="spec-card">
-              <div class="spec-card-header">${Icons.thermometer} Microclimate DHT22</div>
-              <div class="spec-item"><span class="spec-label">Temperature Range</span><span class="spec-val">-40°C to +80°C (±0.5°C)</span></div>
-              <div class="spec-item"><span class="spec-label">Relative Humidity</span><span class="spec-val">0% to 100% RH (±2% RH)</span></div>
-              <div class="spec-item"><span class="spec-label">Data Bus</span><span class="spec-val">Single-Bus Digital D5</span></div>
-            </div>
-
-            <div class="spec-card">
-              <div class="spec-card-header">${Icons.devices} Connectivity & RS485</div>
-              <div class="spec-item"><span class="spec-label">Wireless</span><span class="spec-val">Wi-Fi 802.11 b/g/n + LoRa</span></div>
-              <div class="spec-item"><span class="spec-label">Industrial Bus</span><span class="spec-val">MAX485 Differential Transceiver</span></div>
-              <div class="spec-item"><span class="spec-label">Security</span><span class="spec-val">TLS REST API + AES</span></div>
-            </div>
-
-            <div class="spec-card">
-              <div class="spec-card-header">${Icons.shield} Enclosure & Power</div>
-              <div class="spec-item"><span class="spec-label">Protection Rating</span><span class="spec-val">IEC 60529 IP67 Weatherproof</span></div>
-              <div class="spec-item"><span class="spec-label">Solar Integration</span><span class="spec-val">12V DC Photovoltaic + MPPT</span></div>
-              <div class="spec-item"><span class="spec-label">Operating Temp</span><span class="spec-val">-10°C to +65°C Outdoor</span></div>
-            </div>
-          </div>
-        </section>
-
-        <!-- Core Features Section -->
-        <section id="features-section" style="padding: 60px 40px; max-width: 1360px; margin-inline: auto;">
-          <div style="text-align: center; margin-bottom: 40px;">
-            <h2 style="font-size: 2.1rem; font-weight: 800;" data-i18n="features_heading">${I18N.t('features_heading')}</h2>
-            <p style="color: var(--text-muted); font-size: 0.95rem; margin-top: 6px;" data-i18n="features_sub">${I18N.t('features_sub')}</p>
+        <!-- Features Section -->
+        <section id="features-section" style="padding: 60px 48px; max-width: 1200px; margin-inline: auto;">
+          <div style="text-align: center; margin-bottom: 48px;">
+            <h2 style="font-size: 2.2rem; font-weight: 800;" data-i18n="features_heading">${I18N.t('features_heading')}</h2>
+            <p style="color: var(--text-muted); font-size: 1rem; margin-top: 8px;" data-i18n="features_sub">${I18N.t('features_sub')}</p>
           </div>
 
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px;">
-            <div class="card" style="padding: 26px;">
-              <div class="kpi-icon-pill green" style="width: 48px; height: 48px; margin-bottom: 18px;">${Icons.soil}</div>
-              <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 8px;" data-i18n="feat_soil_title">${I18N.t('feat_soil_title')}</h3>
-              <p style="color: var(--text-muted); font-size: 0.88rem; line-height: 1.6;" data-i18n="feat_soil_desc">${I18N.t('feat_soil_desc')}</p>
+            <div class="card" style="padding: 28px;">
+              <div class="kpi-icon-pill green" style="width: 48px; height: 48px; margin-bottom: 20px;">${Icons.soil}</div>
+              <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 10px;" data-i18n="feat_soil_title">${I18N.t('feat_soil_title')}</h3>
+              <p style="color: var(--text-muted); font-size: 0.9rem; line-height: 1.6;" data-i18n="feat_soil_desc">${I18N.t('feat_soil_desc')}</p>
             </div>
-            <div class="card" style="padding: 26px;">
-              <div class="kpi-icon-pill amber" style="width: 48px; height: 48px; margin-bottom: 18px;">${Icons.plantHealth}</div>
-              <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 8px;" data-i18n="feat_disease_title">${I18N.t('feat_disease_title')}</h3>
-              <p style="color: var(--text-muted); font-size: 0.88rem; line-height: 1.6;" data-i18n="feat_disease_desc">${I18N.t('feat_disease_desc')}</p>
+            <div class="card" style="padding: 28px;">
+              <div class="kpi-icon-pill amber" style="width: 48px; height: 48px; margin-bottom: 20px;">${Icons.plantHealth}</div>
+              <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 10px;" data-i18n="feat_disease_title">${I18N.t('feat_disease_title')}</h3>
+              <p style="color: var(--text-muted); font-size: 0.9rem; line-height: 1.6;" data-i18n="feat_disease_desc">${I18N.t('feat_disease_desc')}</p>
             </div>
-            <div class="card" style="padding: 26px;">
-              <div class="kpi-icon-pill red" style="width: 48px; height: 48px; margin-bottom: 18px;">${Icons.pest}</div>
-              <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 8px;" data-i18n="feat_pest_title">${I18N.t('feat_pest_title')}</h3>
-              <p style="color: var(--text-muted); font-size: 0.88rem; line-height: 1.6;" data-i18n="feat_pest_desc">${I18N.t('feat_pest_desc')}</p>
+            <div class="card" style="padding: 28px;">
+              <div class="kpi-icon-pill red" style="width: 48px; height: 48px; margin-bottom: 20px;">${Icons.pest}</div>
+              <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 10px;" data-i18n="feat_pest_title">${I18N.t('feat_pest_title')}</h3>
+              <p style="color: var(--text-muted); font-size: 0.9rem; line-height: 1.6;" data-i18n="feat_pest_desc">${I18N.t('feat_pest_desc')}</p>
             </div>
-            <div class="card" style="padding: 26px;">
-              <div class="kpi-icon-pill blue" style="width: 48px; height: 48px; margin-bottom: 18px;">${Icons.dashboard}</div>
-              <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 8px;" data-i18n="feat_dash_title">${I18N.t('feat_dash_title')}</h3>
-              <p style="color: var(--text-muted); font-size: 0.88rem; line-height: 1.6;" data-i18n="feat_dash_desc">${I18N.t('feat_dash_desc')}</p>
+            <div class="card" style="padding: 28px;">
+              <div class="kpi-icon-pill blue" style="width: 48px; height: 48px; margin-bottom: 20px;">${Icons.dashboard}</div>
+              <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 10px;" data-i18n="feat_dash_title">${I18N.t('feat_dash_title')}</h3>
+              <p style="color: var(--text-muted); font-size: 0.9rem; line-height: 1.6;" data-i18n="feat_dash_desc">${I18N.t('feat_dash_desc')}</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Architecture 3-Layer Workflow -->
+        <section style="padding: 60px 48px; background-color: var(--bg-surface); border-block: 1px solid var(--border-color);">
+          <div style="max-width: 1100px; margin-inline: auto; text-align: center;">
+            <h2 style="font-size: 2.2rem; font-weight: 800; margin-bottom: 12px;" data-i18n="how_heading">${I18N.t('how_heading')}</h2>
+            <p style="color: var(--text-muted); font-size: 1rem; margin-bottom: 48px;" data-i18n="how_sub">${I18N.t('how_sub')}</p>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; text-align: start;">
+              <div class="card">
+                <div class="kpi-icon-pill green" style="margin-bottom: 14px;">${Icons.devices}</div>
+                <h4 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 8px;" data-i18n="step1_title">${I18N.t('step1_title')}</h4>
+                <p style="color: var(--text-muted); font-size: 0.88rem; line-height: 1.5;" data-i18n="step1_desc">${I18N.t('step1_desc')}</p>
+              </div>
+              <div class="card">
+                <div class="kpi-icon-pill amber" style="margin-bottom: 14px;">${Icons.activity}</div>
+                <h4 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 8px;" data-i18n="step2_title">${I18N.t('step2_title')}</h4>
+                <p style="color: var(--text-muted); font-size: 0.88rem; line-height: 1.5;" data-i18n="step2_desc">${I18N.t('step2_desc')}</p>
+              </div>
+              <div class="card">
+                <div class="kpi-icon-pill blue" style="margin-bottom: 14px;">${Icons.alerts}</div>
+                <h4 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 8px;" data-i18n="step3_title">${I18N.t('step3_title')}</h4>
+                <p style="color: var(--text-muted); font-size: 0.88rem; line-height: 1.5;" data-i18n="step3_desc">${I18N.t('step3_desc')}</p>
+              </div>
             </div>
           </div>
         </section>
@@ -843,95 +724,6 @@ const App = {
         </footer>
       </div>
     `;
-
-    // Initialize 3D Device Visualization
-    const canvasContainer = document.getElementById('device3d-canvas-container');
-    if (canvasContainer && window.Device3D) {
-      window.Device3D.init(canvasContainer, (compData) => {
-        this.update3DHUD(compData);
-      });
-      // Select default component (soil moisture)
-      this.select3DComponent('soil_moisture');
-      // Fetch latest soil data to update telemetry in 3D
-      this.fetchLive3DTelemetry();
-    }
-  },
-
-  toggle3DExploded() {
-    if (!window.Device3D) return;
-    const isExp = window.Device3D.toggleExploded();
-    const btnHero = document.getElementById('hero-exploded-text');
-    if (btnHero) btnHero.textContent = isExp ? I18N.t('btn_assembled_view') : I18N.t('btn_exploded_view');
-    const btnToolbar = document.getElementById('toolbar-exploded-label');
-    if (btnToolbar) btnToolbar.textContent = isExp ? I18N.t('btn_assembled_view') : I18N.t('btn_exploded_view');
-    const heroBtn = document.getElementById('hero-exploded-btn');
-    if (heroBtn) heroBtn.classList.toggle('active', isExp);
-    const tbBtn = document.getElementById('toolbar-exploded-btn');
-    if (tbBtn) tbBtn.classList.toggle('active', isExp);
-  },
-
-  reset3DView() {
-    if (window.Device3D) {
-      window.Device3D.resetView();
-    }
-  },
-
-  select3DComponent(key) {
-    if (window.Device3D) {
-      window.Device3D.selectComponent(key);
-    }
-  },
-
-  update3DHUD(data) {
-    if (!data) return;
-    const nameEl = document.getElementById('d3-hud-name');
-    const statusEl = document.getElementById('d3-hud-status');
-    const pinEl = document.getElementById('d3-hud-pin');
-    const telEl = document.getElementById('d3-hud-telemetry');
-    const descEl = document.getElementById('d3-hud-desc');
-
-    if (nameEl) nameEl.textContent = data.name;
-    if (statusEl) {
-      statusEl.textContent = data.status;
-      statusEl.className = `badge badge-${data.status === 'OPTIMAL' || data.status === 'ONLINE' ? 'success' : (data.status === 'STANDBY' ? 'info' : 'warning')}`;
-    }
-    if (pinEl) pinEl.textContent = data.pinout;
-    if (telEl) {
-      const tel = data.telemetry;
-      const telLabel = I18N.currentLang === 'ar' ? tel.labelAr : tel.labelEn;
-      telEl.innerHTML = `${Icons.activity} <span>${telLabel}: ${tel.value}</span>`;
-    }
-    if (descEl) descEl.textContent = data.role;
-  },
-
-  async fetchLive3DTelemetry() {
-    try {
-      if (typeof API !== 'undefined' && API.soil && typeof API.soil.getCurrent === 'function') {
-        const res = await API.soil.getCurrent();
-        if (res && res.success && res.data) {
-          if (window.Device3D) {
-            window.Device3D.updateTelemetry(res.data);
-          }
-          const badge = document.getElementById('device3d-conn-label');
-          if (badge) {
-            badge.textContent = res.is_simulated ? I18N.t('simulated_data') : I18N.t('live_hardware');
-            const dot = document.querySelector('#device3d-telemetry-badge .hud-pulse-dot');
-            if (dot) dot.style.background = res.is_simulated ? '#F59E0B' : '#10B981';
-          }
-        }
-      }
-    } catch (e) {
-      console.warn('[App] 3D Telemetry polling skipped:', e);
-    }
-  },
-
-  toggleLanguage() {
-    const nextLang = I18N.currentLang === 'en' ? 'ar' : 'en';
-    const langBtn = document.getElementById('lang-switch-btn');
-    if (langBtn) langBtn.textContent = nextLang === 'en' ? 'AR' : 'EN';
-    const landingLangBtn = document.getElementById('landing-lang-btn');
-    if (landingLangBtn) landingLangBtn.textContent = nextLang === 'en' ? 'AR' : 'EN';
-    I18N.setLanguage(nextLang);
   },
 
   // -------------------------------------------------------------

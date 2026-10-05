@@ -15,21 +15,26 @@ class GeminiService:
     def get_client(cls, key_index=0):
         keys = Config.get_gemini_keys()
         idx = key_index % len(keys)
-        return genai.Client(api_key=keys[idx]), idx
+        http_opts = types.HttpOptions(
+            timeout=8,
+            retry_options=types.HttpRetryOptions(attempts=1)
+        )
+        return genai.Client(api_key=keys[idx], http_options=http_opts), idx
 
     @classmethod
     def execute_with_failover(cls, operation):
-        """Runs an operation and automatically retries with backup keys on rate limit/error."""
+        """Runs an operation and retries with backup key on rate limit/error with strict timeout."""
         keys = Config.get_gemini_keys()
         last_error = None
-        for i in range(len(keys)):
+        max_attempts = min(2, len(keys))
+        for i in range(max_attempts):
             try:
                 client, idx = cls.get_client(i)
                 return operation(client)
             except Exception as e:
-                print(f"[GeminiService] Key {i+1}/{len(keys)} failed: {e}. Switching to backup key...")
+                print(f"[GeminiService] Key {i+1}/{max_attempts} failed: {e}. Switching to backup key...")
                 last_error = e
-        raise RuntimeError(f"All {len(keys)} Gemini API keys failed: {last_error}")
+        raise RuntimeError(f"All attempted Gemini API keys failed: {last_error}")
 
     @classmethod
     def generate_text(cls, prompt, system_instruction=None):
