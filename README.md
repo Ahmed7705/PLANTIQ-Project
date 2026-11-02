@@ -2,6 +2,10 @@
 
 PLANTIQ is a full-stack, enterprise-grade smart agriculture platform designed and implemented for Jazan University (Supervised by Dr. Ala Ibrahim Alsuri). The platform combines real-time IoT soil and climate telemetry, Computer Vision plant pathology diagnostics, automated pest surveillance with multi-frequency acoustic deterrence, role-based access control, and complete administrative oversight.
 
+> [!TIP]
+> **🔐 Official Test Accounts & User Credentials / بيانات الدخول الرسمية**:
+> All stakeholder accounts (Super Admin, Academic Supervisor, Field Farmer, Agronomist, IoT Technician, and Project Evaluator) along with passwords and role permissions are fully documented in [CREDENTIALS.md](CREDENTIALS.md).
+
 ---
 
 ## Technical Stack

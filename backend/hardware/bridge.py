@@ -6,7 +6,8 @@ from backend.db import query_db, execute_db
 class HardwareBridge:
     """
     Manages communication with physical microcontrollers (Arduino / ESP32)
-    and provides realistic simulation when demo mode is active.
+    and provides realistic agronomic simulation when demo mode is active.
+    Supports complete sensor suite: Moisture, Temp, Humidity, pH, EC (Salinity), NPK, and mmWave Radar.
     """
 
     @classmethod
@@ -22,10 +23,13 @@ class HardwareBridge:
            'device_id': 'SN-101',
            'moisture': 45.2,
            'temperature': 28.1,
+           'humidity': 62.0,
            'ph': 6.5,
+           'ec': 1.85,
            'nitrogen': 72.0,
            'phosphorus': 58.0,
            'potassium': 85.0,
+           'motion_detected': false,
            'battery_level': 95
         }
         """
@@ -35,22 +39,28 @@ class HardwareBridge:
 
         moisture = float(payload.get('moisture', 0.0))
         temperature = float(payload.get('temperature', 0.0))
+        humidity = float(payload.get('humidity', 60.0))
         ph = float(payload.get('ph', 6.5))
+        ec = float(payload.get('ec', payload.get('ec_salinity', payload.get('salinity', 1.80))))
         n = float(payload.get('nitrogen', 0.0))
         p = float(payload.get('phosphorus', 0.0))
         k = float(payload.get('potassium', 0.0))
         battery = int(payload.get('battery_level', 100))
+        motion = bool(payload.get('motion_detected', payload.get('motion', False)))
         is_sim = 1 if cls.is_demo_mode() else 0
 
-        # Insert telemetry
+        # Insert telemetry into relational database
         execute_db("""
-            INSERT INTO sensor_data (device_id, moisture_value, temperature, ph_level, nitrogen, phosphorus, potassium, battery_level, is_simulated)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
-        """, (device_id, moisture, temperature, ph, n, p, k, battery, is_sim))
+            INSERT INTO sensor_data (
+                device_id, moisture_value, temperature, humidity, ph_level,
+                ec_salinity, nitrogen, phosphorus, potassium, battery_level, is_simulated
+            )
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+        """, (device_id, moisture, temperature, humidity, ph, ec, n, p, k, battery, is_sim))
 
-        # Update device heartbeat & status
+        # Update device heartbeat & operational status
         status = 'ONLINE'
-        if moisture < 30.0:
+        if moisture < 30.0 or ec > 3.8:
             status = 'WARNING'
         if battery < 15:
             status = 'WARNING'
@@ -61,7 +71,7 @@ class HardwareBridge:
             WHERE device_id = %s
         """, (status, battery, is_sim, device_id))
 
-        # Automated Agronomic Rules Check:
+        # 1. Automated Agronomic Check: Soil Moisture Deficit
         if moisture < 30.0:
             existing = query_db("""
                 SELECT alert_id FROM alerts 
@@ -74,25 +84,75 @@ class HardwareBridge:
                 """, (
                     device_id,
                     f'Low Soil Moisture at {device_id}',
-                    f'Soil moisture measured at {moisture:.1f}% which is below the 30% safe agronomic threshold. Immediate irrigation recommended.'
+                    f'Soil moisture measured at {moisture:.1f}% which is below the 30% safe threshold. Immediate irrigation recommended.'
                 ))
                 try:
                     from backend.services.email_service import EmailService
                     EmailService.send_critical_alert_email(
                         to_email='admin@plantiq.com',
                         alert_title=f'Low Soil Moisture ({moisture:.1f}%)',
-                        alert_desc=f'Node {device_id} reported soil moisture at {moisture:.1f}% which is below the 30% safe agronomic threshold. Immediate irrigation recommended.',
+                        alert_desc=f'Node {device_id} reported soil moisture at {moisture:.1f}% below threshold. Immediate irrigation recommended.',
                         severity='WARNING',
                         location=f'Sensor Node {device_id}'
                     )
                 except Exception as mail_err:
                     print(f"[Alert Mailer] Error: {mail_err}")
 
+        # 2. Automated Agronomic Check: Soil Salinity Stress (EC)
+        if ec > 3.8:
+            existing_ec = query_db("""
+                SELECT alert_id FROM alerts 
+                WHERE device_id = %s AND alert_type = 'HIGH_SALINITY' AND status = 'ACTIVE'
+            """, (device_id,), one=True)
+            if not existing_ec:
+                execute_db("""
+                    INSERT INTO alerts (device_id, alert_type, severity, title, description, status)
+                    VALUES (%s, 'HIGH_SALINITY', 'WARNING', %s, %s, 'ACTIVE')
+                """, (
+                    device_id,
+                    f'Elevated Soil Salinity at {device_id}',
+                    f'Soil Electrical Conductivity (EC) reached {ec:.2f} mS/cm. Salinity accumulation may inhibit water uptake. Leaching irrigation recommended.'
+                ))
+
+        # 3. Automated Field Surveillance: mmWave Radar Motion
+        if motion:
+            execute_db("""
+                INSERT INTO pest_detections (
+                    device_id, camera_name, pest_type, confidence, threat_level,
+                    acoustic_deterrent_triggered, sound_pattern, duration_seconds, deterrent_status
+                )
+                VALUES (%s, 'Radar Sensor HLK-LD2410C', 'Perimeter Motion (Radar)', 92.0, 'HIGH', 1, 'Pattern B', 10, 'ACTIVE')
+            """, (device_id,))
+            
+            existing_motion_alert = query_db("""
+                SELECT alert_id FROM alerts 
+                WHERE device_id = %s AND alert_type = 'PEST_DETECTED' AND status = 'ACTIVE'
+            """, (device_id,), one=True)
+            if not existing_motion_alert:
+                execute_db("""
+                    INSERT INTO alerts (device_id, alert_type, severity, title, description, status)
+                    VALUES (%s, 'PEST_DETECTED', 'WARNING', %s, %s, 'ACTIVE')
+                """, (
+                    device_id,
+                    f'Radar Perimeter Motion at {device_id}',
+                    f'mmWave radar sensor HLK-LD2410C detected animal/pest motion. Acoustic deterrent pattern dispatched.'
+                ))
+
         return {
             'success': True,
             'device_id': device_id,
             'status': status,
             'is_simulated': bool(is_sim),
+            'metrics_saved': {
+                'moisture': moisture,
+                'temperature': temperature,
+                'humidity': humidity,
+                'ph': ph,
+                'ec': ec,
+                'nitrogen': n,
+                'phosphorus': p,
+                'potassium': k
+            },
             'timestamp': datetime.now().isoformat()
         }
 

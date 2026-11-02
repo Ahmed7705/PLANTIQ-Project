@@ -8,14 +8,17 @@ dashboard_bp = Blueprint('dashboard_bp', __name__)
 @token_required
 def get_dashboard_summary():
     """Returns overview statistics directly matching Report Figure 6-11."""
-    # 1. Average Soil Moisture from latest readings
+    # 1. Average Soil Moisture and environmental metrics from latest readings
     moisture_row = query_db("""
-        SELECT AVG(moisture_value) as avg_moisture, AVG(temperature) as avg_temp
+        SELECT AVG(moisture_value) as avg_moisture, AVG(temperature) as avg_temp,
+               AVG(humidity) as avg_humidity, AVG(ec_salinity) as avg_ec
         FROM sensor_data 
         WHERE timestamp >= NOW() - INTERVAL 24 HOUR
     """, one=True)
-    avg_moisture = round(float(moisture_row['avg_moisture'] or 45.0), 1)
-    avg_temp = round(float(moisture_row['avg_temp'] or 28.0), 1)
+    avg_moisture = round(float(moisture_row['avg_moisture'] or 45.0), 1) if moisture_row else 45.0
+    avg_temp = round(float(moisture_row['avg_temp'] or 28.0), 1) if moisture_row else 28.0
+    avg_humidity = round(float(moisture_row.get('avg_humidity') or 62.0), 1) if moisture_row else 62.0
+    avg_ec = round(float(moisture_row.get('avg_ec') or 1.85), 2) if moisture_row else 1.85
 
     # 2. Crop Health Index from recent plant health inferences
     health_rows = query_db("""
@@ -44,6 +47,8 @@ def get_dashboard_summary():
             'moisture_trend': '+2.4%',
             'current_temperature': avg_temp,
             'temp_trend': '-1.2°C',
+            'current_humidity': avg_humidity,
+            'current_ec': avg_ec,
             'crop_health_index': crop_health_index,
             'health_trend': '+5%',
             'active_alerts': active_alerts,
@@ -57,7 +62,7 @@ def get_dashboard_summary():
 def get_moisture_trends():
     """Returns past 24-hour soil moisture history for the dashboard chart."""
     rows = query_db("""
-        SELECT DATE_FORMAT(timestamp, '%%H:%%i') as time_label, moisture_value, temperature
+        SELECT DATE_FORMAT(timestamp, '%%H:%%i') as time_label, moisture_value, temperature, humidity, ec_salinity
         FROM sensor_data
         WHERE device_id = 'SN-101'
         ORDER BY timestamp ASC
@@ -67,7 +72,7 @@ def get_moisture_trends():
         # Fallback values if empty
         hours = [f"{h:02d}:00" for h in range(0, 24, 2)]
         data_points = [38, 40, 42, 45, 47, 50, 49, 46, 45, 44, 43, 45]
-        rows = [{'time_label': h, 'moisture_value': m, 'temperature': 28.0} for h, m in zip(hours, data_points)]
+        rows = [{'time_label': h, 'moisture_value': m, 'temperature': 28.0, 'humidity': 62.0, 'ec_salinity': 1.85} for h, m in zip(hours, data_points)]
 
     return jsonify({
         'success': True,

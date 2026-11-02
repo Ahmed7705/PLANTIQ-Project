@@ -10,7 +10,7 @@ ai_bp = Blueprint('ai_bp', __name__)
 def agronomist_chat():
     """
     Virtual Agronomist AI Chat powered by Gemini 3.8 Flash.
-    Automatically fetches live farm telemetry (moisture, temp, pH, NPK)
+    Automatically fetches live farm telemetry (moisture, temp, humidity, pH, EC, NPK)
     to provide context-grounded consultation in Arabic or English.
     """
     data = request.get_json() or {}
@@ -20,8 +20,8 @@ def agronomist_chat():
 
     # Fetch latest real-time soil metrics for ground-truth context
     latest_sensor = query_db("""
-        SELECT moisture_value as moisture, temperature, ph_level as ph,
-               nitrogen, phosphorus, potassium, timestamp
+        SELECT moisture_value as moisture, temperature, humidity, ph_level as ph,
+               ec_salinity as ec, nitrogen, phosphorus, potassium, timestamp
         FROM sensor_data
         ORDER BY timestamp DESC LIMIT 1
     """, one=True)
@@ -37,9 +37,11 @@ def agronomist_chat():
         print(f"[AI Chat Error] {e}")
         moist = latest_sensor.get('moisture', 45) if latest_sensor else 45
         temp = latest_sensor.get('temperature', 28) if latest_sensor else 28
+        hum = latest_sensor.get('humidity', 62) if latest_sensor else 62
+        ec = latest_sensor.get('ec', 1.85) if latest_sensor else 1.85
         ph = latest_sensor.get('ph', 6.5) if latest_sensor else 6.5
         fallback_reply = (
-            f"Based on real-time field telemetry (Soil Moisture: {moist}%, Temp: {temp}°C, pH: {ph}), "
+            f"Based on real-time field telemetry (Soil Moisture: {moist}%, Temp: {temp}°C, Humidity: {hum}%, EC Salinity: {ec} mS/cm, pH: {ph}), "
             f"the current irrigation and microclimate levels are well-balanced for cultivation. "
             f"Regarding your query: ensure consistent moisture monitoring and adjust drip irrigation intervals during peak sun hours."
         )
@@ -55,14 +57,14 @@ def agronomist_chat():
 def generate_prescription():
     """
     Generates a precision agronomic prescription for a specific zone or crop
-    using real-time soil NPK, pH, moisture, and temperature.
+    using real-time soil NPK, pH, EC salinity, humidity, moisture, and temperature.
     """
     data = request.get_json() or {}
     crop_name = data.get('crop_name', 'Tomato')
 
     latest_sensor = query_db("""
-        SELECT moisture_value as moisture, temperature, ph_level as ph,
-               nitrogen, phosphorus, potassium
+        SELECT moisture_value as moisture, temperature, humidity, ph_level as ph,
+               ec_salinity as ec, nitrogen, phosphorus, potassium
         FROM sensor_data
         ORDER BY timestamp DESC LIMIT 1
     """, one=True)
@@ -71,7 +73,9 @@ def generate_prescription():
         latest_sensor = {
             'moisture': 45.0,
             'temperature': 28.0,
+            'humidity': 62.0,
             'ph': 6.5,
+            'ec': 1.85,
             'nitrogen': 72.0,
             'phosphorus': 58.0,
             'potassium': 85.0
@@ -110,7 +114,7 @@ def generate_prescription():
         moist = latest_sensor.get('moisture', 45)
         irrig_act = 'Maintain Current Cycle' if moist >= 40 else 'Initiate Drip Irrigation'
         prescription_data = {
-            'raw_text': f"Agronomic Prescription for {crop_name}: Soil moisture at {moist}%, pH at {latest_sensor.get('ph', 6.5)}. Water and nutrients calibrated.",
+            'raw_text': f"Agronomic Prescription for {crop_name}: Soil moisture at {moist}%, pH at {latest_sensor.get('ph', 6.5)}, EC at {latest_sensor.get('ec', 1.85)} mS/cm. Water and nutrients calibrated.",
             'irrigation_action': irrig_act,
             'irrigation_schedule': f"Soil moisture at {moist}%. Adjust drip volume based on ambient field temperature.",
             'nitrogen_action': 'Balanced' if latest_sensor.get('nitrogen', 70) >= 60 else 'Replenish Nitrogen',

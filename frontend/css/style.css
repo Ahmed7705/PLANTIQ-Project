@@ -23,7 +23,7 @@
 
   /* Typography */
   --font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  --font-family-ar: 'Cairo', 'Tajawal', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-family-ar: 'Tajawal', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   
   /* Dimensions & Transitions */
   --sidebar-width: 260px;
@@ -88,9 +88,36 @@ body {
   overflow-x: hidden;
 }
 
-body.rtl-mode {
-  font-family: var(--font-family-ar), var(--font-family);
+body.rtl-mode,
+[dir="rtl"],
+[dir="rtl"] body {
+  font-family: var(--font-family-ar);
   direction: rtl;
+}
+
+[dir="rtl"] button,
+[dir="rtl"] input,
+[dir="rtl"] select,
+[dir="rtl"] textarea,
+[dir="rtl"] h1,
+[dir="rtl"] h2,
+[dir="rtl"] h3,
+[dir="rtl"] h4,
+[dir="rtl"] h5,
+[dir="rtl"] h6,
+[dir="rtl"] p,
+[dir="rtl"] span,
+[dir="rtl"] div,
+[dir="rtl"] a,
+[dir="rtl"] table,
+[dir="rtl"] th,
+[dir="rtl"] td,
+[dir="rtl"] .badge,
+[dir="rtl"] .btn,
+[dir="rtl"] .card-title,
+[dir="rtl"] .sidebar-nav-item,
+[dir="rtl"] .form-label {
+  font-family: var(--font-family-ar);
 }
 
 /* App Shell Structure */

@@ -1604,20 +1604,22 @@ const App = {
         </div>
 
         <div style="display: flex; flex-direction: column; gap: 10px;">
-          ${alerts.slice(0, 3).map(a => `
+          ${alerts.slice(0, 3).map(a => {
+            const ta = I18N.translateAlert(a);
+            return `
             <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background-color: var(--bg-surface-elevated); border-radius: var(--radius-md);">
               <div style="display: flex; align-items: center; gap: 14px;">
                 <div class="kpi-icon-pill ${a.severity === 'CRITICAL' ? 'red' : (a.severity === 'WARNING' ? 'amber' : 'blue')}" style="width: 36px; height: 36px;">
                   ${a.alert_type === 'PEST_DETECTED' ? Icons.pest : (a.alert_type === 'LOW_MOISTURE' ? Icons.droplet : Icons.plantHealth)}
                 </div>
                 <div>
-                  <div style="font-weight: 700; font-size: 0.95rem;">${a.title}</div>
-                  <div style="font-size: 0.82rem; color: var(--text-muted);">${a.description}</div>
+                  <div style="font-weight: 700; font-size: 0.95rem;">${ta.title}</div>
+                  <div style="font-size: 0.82rem; color: var(--text-muted);">${ta.description}</div>
                 </div>
               </div>
-              <div style="font-size: 0.8rem; color: var(--text-dim); white-space: nowrap;">${a.timestamp.substring(11, 16)}</div>
+              <div style="font-size: 0.8rem; color: var(--text-dim); white-space: nowrap;">${(a.timestamp || '').substring(11, 16)}</div>
             </div>
-          `).join('')}
+          `;}).join('')}
         </div>
       </div>
     `;
@@ -1638,6 +1640,8 @@ const App = {
     const m = currentRes.metrics || {
       moisture: 45,
       temperature: 28,
+      humidity: 62,
+      ec: 1.85,
       ph: 6.5,
       nitrogen: 72,
       phosphorus: 58,
@@ -1668,8 +1672,8 @@ const App = {
         </div>
       </div>
 
-      <!-- Gauges Row: Moisture, Temperature, pH (Figure 6-12) -->
-      <div class="grid-3-col">
+      <!-- Gauges Row: Moisture, Temperature, Humidity, Soil EC (Salinity), pH -->
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px; margin-bottom: 24px;">
         <!-- Moisture Circular Gauge -->
         <div class="card gauge-card">
           <div class="card-title" data-i18n="moisture_level">${I18N.t('moisture_level')}</div>
@@ -1680,7 +1684,7 @@ const App = {
             </svg>
             <div class="gauge-value-text" style="color: #10B981;">${m.moisture}%</div>
           </div>
-          <span class="badge badge-optimal" data-i18n="optimal">${m.moisture_status || I18N.t('optimal')}</span>
+          <span class="badge badge-optimal">${I18N.translateStatus(m.moisture_status || 'Optimal')}</span>
         </div>
 
         <!-- Temperature Arc Gauge -->
@@ -1693,7 +1697,33 @@ const App = {
             </svg>
             <div class="gauge-value-text" style="color: #F59E0B;">${m.temperature}°C</div>
           </div>
-          <span class="badge badge-warning" data-i18n="slightly_high">${m.temp_status || I18N.t('slightly_high')}</span>
+          <span class="badge badge-warning">${I18N.translateStatus(m.temp_status || 'Slightly High')}</span>
+        </div>
+
+        <!-- Air Humidity Gauge -->
+        <div class="card gauge-card">
+          <div class="card-title" data-i18n="air_humidity">${I18N.t('air_humidity') || 'Air Humidity'}</div>
+          <div class="gauge-circle">
+            <svg viewBox="0 0 100 100">
+              <circle class="gauge-track" cx="50" cy="50" r="40" />
+              <circle class="gauge-fill" cx="50" cy="50" r="40" stroke="#06B6D4" stroke-dasharray="251.2" stroke-dashoffset="${251.2 - (251.2 * ((m.humidity || 62) / 100))}" />
+            </svg>
+            <div class="gauge-value-text" style="color: #06B6D4;">${m.humidity || 62}%</div>
+          </div>
+          <span class="badge badge-optimal">${I18N.translateStatus(m.humidity_status || 'Optimal')}</span>
+        </div>
+
+        <!-- Soil EC / Salinity Gauge -->
+        <div class="card gauge-card">
+          <div class="card-title" data-i18n="soil_ec">${I18N.t('soil_ec') || 'Soil EC (Salinity)'}</div>
+          <div class="gauge-circle">
+            <svg viewBox="0 0 100 100">
+              <circle class="gauge-track" cx="50" cy="50" r="40" />
+              <circle class="gauge-fill" cx="50" cy="50" r="40" stroke="#8B5CF6" stroke-dasharray="251.2" stroke-dashoffset="${251.2 - (251.2 * Math.min(1.0, (m.ec || 1.85) / 5.0))}" />
+            </svg>
+            <div class="gauge-value-text" style="color: #8B5CF6; font-size: 1.15rem;">${m.ec || 1.85}<span style="font-size: 0.65rem; color: var(--text-muted); display: block;">mS/cm</span></div>
+          </div>
+          <span class="badge ${parseFloat(m.ec || 1.85) > 3.0 ? 'badge-warning' : 'badge-optimal'}">${I18N.translateStatus(m.ec_status || 'Normal')}</span>
         </div>
 
         <!-- pH Level Circular Gauge -->
@@ -1706,7 +1736,7 @@ const App = {
             </svg>
             <div class="gauge-value-text" style="color: #3B82F6;">${m.ph}</div>
           </div>
-          <span class="badge badge-info" data-i18n="optimal">${m.ph_status || I18N.t('optimal')}</span>
+          <span class="badge badge-info">${I18N.translateStatus(m.ph_status || 'Optimal')}</span>
         </div>
       </div>
 
@@ -1790,6 +1820,7 @@ const App = {
                 <th data-i18n="location">${I18N.t('location')}</th>
                 <th data-i18n="moisture">${I18N.t('moisture')}</th>
                 <th data-i18n="temp">${I18N.t('temp')}</th>
+                <th data-i18n="salinity">${I18N.t('salinity') || 'SALINITY'}</th>
                 <th data-i18n="status">${I18N.t('status')}</th>
                 <th data-i18n="last_update">${I18N.t('last_update')}</th>
               </tr>
@@ -1798,12 +1829,13 @@ const App = {
               ${nodes.map(n => `
                 <tr>
                   <td><strong>${n.device_id}</strong></td>
-                  <td>${n.zone_name || 'Zone A'}</td>
+                  <td>${I18N.translateZone(n.zone_name || 'Zone A')}</td>
                   <td>${n.moisture_value ? `${n.moisture_value}%` : '--'}</td>
                   <td>${n.temperature ? `${n.temperature}°C` : '--'}</td>
+                  <td>${n.ec_salinity ? `${n.ec_salinity} mS/cm` : '1.85 mS/cm'}</td>
                   <td>
                     <span class="badge ${n.status === 'ONLINE' ? 'badge-optimal' : (n.status === 'WARNING' ? 'badge-warning' : 'badge-critical')}">
-                      ${n.status}
+                      ${I18N.translateStatus(n.status)}
                     </span>
                   </td>
                   <td style="color: var(--text-dim);">${n.last_heartbeat_at ? n.last_heartbeat_at.substring(11, 16) : 'N/A'}</td>
@@ -1934,12 +1966,12 @@ const App = {
                     <img src="${h.image_url}" alt="Leaf" style="width: 40px; height: 40px; border-radius: var(--radius-sm); object-fit: cover;">
                   </td>
                   <td>
-                    <strong>${h.disease_name}</strong>
+                    <strong>${I18N.translateDisease(h.disease_name)}</strong>
                     <div style="font-size: 0.75rem; color: ${h.health_status === 'HEALTHY' ? '#10B981' : (h.health_status === 'AT_RISK' ? '#F59E0B' : '#EF4444')};">
-                      ${h.health_status === 'HEALTHY' ? 'No issues' : (h.health_status === 'AT_RISK' ? 'Monitoring' : 'Requires Action')}
+                      ${I18N.translateHealthStatus(h.health_status)}
                     </div>
                   </td>
-                  <td>${h.location || 'Zone B, Row 4'}</td>
+                  <td>${I18N.translateZone(h.location || 'Zone B, Row 4')}</td>
                   <td><span class="badge ${h.confidence >= 90 ? 'badge-optimal' : 'badge-warning'}">${h.confidence}%</span></td>
                   <td style="color: var(--text-dim);">${h.timestamp ? h.timestamp.substring(0, 16) : 'Today'}</td>
                   <td>
@@ -2055,7 +2087,7 @@ const App = {
               <div class="kpi-icon-pill red" style="width: 36px; height: 36px;">${Icons.speaker}</div>
               <div>
                 <div style="font-weight: 700; font-size: 0.9rem;" data-i18n="acoustic_deterrent">${I18N.t('acoustic_deterrent')}</div>
-                <div style="font-size: 0.78rem; color: var(--status-critical);" data-i18n="currently_active">Currently Active (Pattern B)</div>
+                <div style="font-size: 0.78rem; color: var(--status-critical);">${I18N.t('currently_active_pattern_b')}</div>
               </div>
             </div>
             <button class="btn btn-sm btn-danger" onclick="App.stopAcousticDeterrent('SN-305')" id="btn-stop-sound" data-i18n="stop_sound">
@@ -2139,7 +2171,7 @@ const App = {
           </div>
 
           <div style="display: flex; align-items: flex-end; justify-content: space-between; height: 160px; padding-inline: 12px; padding-top: 10px;">
-            ${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day, i) => {
+            ${(I18N.currentLang === 'ar' ? ['الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت', 'الأحد'] : ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']).map((day, i) => {
               const heights = [35, 60, 25, 75, 70, 95, 45];
               return `
                 <div style="display: flex; flex-direction: column; align-items: center; gap: 8px; flex: 1;">
@@ -2210,14 +2242,14 @@ const App = {
                 <div style="font-size: 0.82rem; color: var(--text-muted);">${d.device_name}</div>
               </div>
               <span class="badge ${d.status === 'ONLINE' ? 'badge-optimal' : (d.status === 'WARNING' ? 'badge-warning' : 'badge-critical')}">
-                ${d.status}
+                ${I18N.translateStatus(d.status)}
               </span>
             </div>
 
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-block: 14px; font-size: 0.85rem;">
               <div>
                 <span style="color: var(--text-dim);" data-i18n="location">${I18N.t('location')}:</span>
-                <div>${d.zone_name || 'Main Sector'}</div>
+                <div>${I18N.translateZone(d.zone_name || 'Main Sector')}</div>
               </div>
               <div>
                 <span style="color: var(--text-dim);" data-i18n="battery">${I18N.t('battery')}:</span>
@@ -2229,7 +2261,7 @@ const App = {
               </div>
               <div>
                 <span style="color: var(--text-dim);" data-i18n="sensors_count">${I18N.t('sensors_count')}:</span>
-                <div>${d.sensors_count || 3} Sensors</div>
+                <div>${d.sensors_count || 3} ${I18N.t('sensors_suffix')}</div>
               </div>
             </div>
 
@@ -2273,13 +2305,19 @@ const App = {
           <p style="color: var(--text-muted); font-size: 0.9rem;" data-i18n="alerts_sub">${I18N.t('alerts_sub')}</p>
         </div>
         <button class="btn btn-secondary" onclick="App.resolveAllAlerts()">
-          ${Icons.check} Mark All Resolved
+          ${Icons.check} <span data-i18n="mark_all_resolved">${I18N.t('mark_all_resolved')}</span>
         </button>
       </div>
 
       <div class="card">
         <div style="display: flex; flex-direction: column; gap: 12px;">
-          ${alerts.map(a => `
+          ${alerts.length === 0 ? `
+            <div style="padding: 30px; text-align: center; color: var(--text-muted);">
+              ${I18N.t('no_active_alerts')}
+            </div>
+          ` : alerts.map(a => {
+            const ta = I18N.translateAlert(a);
+            return `
             <div style="display: flex; align-items: center; justify-content: space-between; padding: 16px; background-color: var(--bg-surface-elevated); border-radius: var(--radius-md); border-inline-start: 4px solid ${a.severity === 'CRITICAL' ? '#EF4444' : (a.severity === 'WARNING' ? '#F59E0B' : '#3B82F6')};">
               <div style="display: flex; align-items: center; gap: 16px;">
                 <div class="kpi-icon-pill ${a.severity === 'CRITICAL' ? 'red' : (a.severity === 'WARNING' ? 'amber' : 'blue')}">
@@ -2287,12 +2325,12 @@ const App = {
                 </div>
                 <div>
                   <div style="display: flex; align-items: center; gap: 8px;">
-                    <strong>${a.title}</strong>
-                    <span class="badge ${a.severity === 'CRITICAL' ? 'badge-critical' : (a.severity === 'WARNING' ? 'badge-warning' : 'badge-info')}">${a.severity}</span>
-                    <span class="badge ${a.status === 'ACTIVE' ? 'badge-critical' : 'badge-optimal'}">${a.status}</span>
+                    <strong>${ta.title}</strong>
+                    <span class="badge ${a.severity === 'CRITICAL' ? 'badge-critical' : (a.severity === 'WARNING' ? 'badge-warning' : 'badge-info')}">${ta.severity_label}</span>
+                    <span class="badge ${a.status === 'ACTIVE' ? 'badge-critical' : 'badge-optimal'}">${ta.status_label}</span>
                   </div>
-                  <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 4px;">${a.description}</p>
-                  <div style="font-size: 0.75rem; color: var(--text-dim); margin-top: 4px;">${a.timestamp} • Source: ${a.device_id || 'System'}</div>
+                  <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 4px;">${ta.description}</p>
+                  <div style="font-size: 0.75rem; color: var(--text-dim); margin-top: 4px;">${ta.timestamp || a.timestamp} • ${I18N.t('source')}: ${a.device_id || I18N.t('system')}</div>
                 </div>
               </div>
 
@@ -2300,9 +2338,9 @@ const App = {
                 <button class="btn btn-sm btn-primary" onclick="App.resolveAlert(${a.alert_id})" data-i18n="mark_resolved">
                   ${Icons.check} ${I18N.t('mark_resolved')}
                 </button>
-              ` : `<span style="font-size: 0.8rem; color: var(--primary);">✓ Resolved</span>`}
+              ` : `<span style="font-size: 0.8rem; color: var(--primary);">✓ ${I18N.t('resolved')}</span>`}
             </div>
-          `).join('')}
+          `;}).join('')}
         </div>
       </div>
     `;
@@ -2348,20 +2386,20 @@ const App = {
           <table class="data-table">
             <thead>
               <tr>
-                <th>Type</th>
-                <th>Source</th>
-                <th>Summary Event</th>
-                <th>Status</th>
-                <th>Timestamp</th>
+                <th>${I18N.t('type')}</th>
+                <th>${I18N.t('source')}</th>
+                <th>${I18N.t('summary_event')}</th>
+                <th>${I18N.t('status')}</th>
+                <th>${I18N.t('timestamp')}</th>
               </tr>
             </thead>
             <tbody>
               ${records.map(r => `
                 <tr>
-                  <td><strong>${r.record_type}</strong></td>
+                  <td><strong>${I18N.translateRecordType(r.record_type)}</strong></td>
                   <td>${r.source}</td>
                   <td>${r.summary}</td>
-                  <td><span class="badge ${r.badge_level === 'CRITICAL' ? 'badge-critical' : (r.badge_level === 'WARNING' ? 'badge-warning' : 'badge-optimal')}">${r.badge_level}</span></td>
+                  <td><span class="badge ${r.badge_level === 'CRITICAL' ? 'badge-critical' : (r.badge_level === 'WARNING' ? 'badge-warning' : 'badge-optimal')}">${I18N.translateStatus(r.badge_level)}</span></td>
                   <td style="color: var(--text-dim);">${r.timestamp ? r.timestamp.substring(0, 19) : ''}</td>
                 </tr>
               `).join('')}
@@ -2412,8 +2450,8 @@ const App = {
       <div class="card" style="margin-bottom: 24px;">
         <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 16px; margin-bottom: 20px;">
           <div>
-            <h3 style="font-size: 1.4rem; font-weight: 800;">PLANTIQ Agronomic Intelligence Report</h3>
-            <div style="color: var(--text-dim); font-size: 0.85rem;">Period: ${r.date_range || 'Past 7 Days'} • Generated: ${r.generated_at}</div>
+            <h3 style="font-size: 1.4rem; font-weight: 800;">${I18N.t('agronomic_report_title')}</h3>
+            <div style="color: var(--text-dim); font-size: 0.85rem;">${I18N.t('period')}: ${r.date_range || 'Past 7 Days'} • ${I18N.t('generated_label')}: ${r.generated_at}</div>
           </div>
           <div style="text-align: end;">
             <div class="brand-name">Plant<span>IQ</span></div>
@@ -2424,27 +2462,27 @@ const App = {
         <h4 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 14px;" data-i18n="summary_soil">${I18N.t('summary_soil')}</h4>
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 14px; margin-bottom: 24px;">
           <div class="card" style="background: var(--bg-surface-elevated); padding: 14px;">
-            <span style="font-size: 0.78rem; color: var(--text-dim);">Avg Moisture</span>
+            <span style="font-size: 0.78rem; color: var(--text-dim);">${I18N.t("avg_moisture")}</span>
             <div style="font-size: 1.4rem; font-weight: 800; color: #10B981;">${s.avg_moisture}%</div>
           </div>
           <div class="card" style="background: var(--bg-surface-elevated); padding: 14px;">
-            <span style="font-size: 0.78rem; color: var(--text-dim);">Avg Temp</span>
+            <span style="font-size: 0.78rem; color: var(--text-dim);">${I18N.t("avg_temp")}</span>
             <div style="font-size: 1.4rem; font-weight: 800; color: #F59E0B;">${s.avg_temperature}°C</div>
           </div>
           <div class="card" style="background: var(--bg-surface-elevated); padding: 14px;">
-            <span style="font-size: 0.78rem; color: var(--text-dim);">Soil pH</span>
+            <span style="font-size: 0.78rem; color: var(--text-dim);">${I18N.t("soil_ph")}</span>
             <div style="font-size: 1.4rem; font-weight: 800; color: #3B82F6;">${s.avg_ph}</div>
           </div>
           <div class="card" style="background: var(--bg-surface-elevated); padding: 14px;">
-            <span style="font-size: 0.78rem; color: var(--text-dim);">Nitrogen (N)</span>
+            <span style="font-size: 0.78rem; color: var(--text-dim);">${I18N.t("nitrogen_n")}</span>
             <div style="font-size: 1.4rem; font-weight: 800;">${s.avg_nitrogen} mg/kg</div>
           </div>
           <div class="card" style="background: var(--bg-surface-elevated); padding: 14px;">
-            <span style="font-size: 0.78rem; color: var(--text-dim);">Phosphorus (P)</span>
+            <span style="font-size: 0.78rem; color: var(--text-dim);">${I18N.t("phosphorus_p")}</span>
             <div style="font-size: 1.4rem; font-weight: 800;">${s.avg_phosphorus} mg/kg</div>
           </div>
           <div class="card" style="background: var(--bg-surface-elevated); padding: 14px;">
-            <span style="font-size: 0.78rem; color: var(--text-dim);">Potassium (K)</span>
+            <span style="font-size: 0.78rem; color: var(--text-dim);">${I18N.t("potassium_k")}</span>
             <div style="font-size: 1.4rem; font-weight: 800;">${s.avg_potassium} mg/kg</div>
           </div>
         </div>
@@ -2475,7 +2513,7 @@ const App = {
         <!-- Account Info -->
         <div class="card">
           <div class="card-header">
-            <div class="card-title">${Icons.user} Account Details</div>
+            <div class="card-title">${Icons.user} ${I18N.t("account_details")}</div>
           </div>
 
           <form id="profile-edit-form">
@@ -2488,7 +2526,7 @@ const App = {
               <input type="email" id="prof-email" class="form-input" value="${u.email || ''}" required>
             </div>
             <div class="form-group">
-              <label class="form-label">Phone</label>
+              <label class="form-label" data-i18n="phone">${I18N.t("phone")}</label>
               <input type="text" id="prof-phone" class="form-input" value="${u.phone || '+966 50 123 4567'}">
             </div>
 
@@ -2689,12 +2727,12 @@ const App = {
           <table class="data-table">
             <thead>
               <tr>
-                <th>User / Name</th>
-                <th>Email</th>
-                <th>Role</th>
-                <th>Status</th>
-                <th>Created</th>
-                <th>Actions</th>
+                <th>${I18N.t('user_name')}</th>
+                <th>${I18N.t('email')}</th>
+                <th>${I18N.t('role')}</th>
+                <th>${I18N.t('status')}</th>
+                <th>${I18N.t('created')}</th>
+                <th>${I18N.t('actions')}</th>
               </tr>
             </thead>
             <tbody>
@@ -2705,8 +2743,8 @@ const App = {
                     <div style="font-size: 0.75rem; color: var(--text-dim);">@${u.username}</div>
                   </td>
                   <td>${u.email}</td>
-                  <td><span class="badge ${u.role === 'ADMIN' ? 'badge-warning' : 'badge-info'}">${u.role}</span></td>
-                  <td><span class="badge ${u.status === 'ACTIVE' ? 'badge-optimal' : 'badge-critical'}">${u.status}</span></td>
+                  <td><span class="badge ${u.role === 'ADMIN' ? 'badge-warning' : 'badge-info'}">${I18N.translateRole(u.role)}</span></td>
+                  <td><span class="badge ${u.status === 'ACTIVE' ? 'badge-optimal' : 'badge-critical'}">${I18N.translateStatus(u.status)}</span></td>
                   <td style="color: var(--text-dim);">${u.created_at ? u.created_at.substring(0, 10) : ''}</td>
                   <td>
                     <div style="display: flex; gap: 8px;">
@@ -2886,13 +2924,13 @@ const App = {
           <table class="data-table">
             <thead>
               <tr>
-                <th>Node ID</th>
-                <th>Name / MCU</th>
-                <th>Zone</th>
-                <th>Status</th>
-                <th>Battery</th>
-                <th>Data Mode</th>
-                <th>Actions</th>
+                <th>${I18N.t('node_id')}</th>
+                <th>${I18N.t('name_mcu')}</th>
+                <th>${I18N.t('zone')}</th>
+                <th>${I18N.t('status')}</th>
+                <th>${I18N.t('battery')}</th>
+                <th>${I18N.t('data_mode')}</th>
+                <th>${I18N.t('actions')}</th>
               </tr>
             </thead>
             <tbody>
@@ -2903,10 +2941,10 @@ const App = {
                     <div>${d.device_name}</div>
                     <div style="font-size: 0.75rem; color: var(--text-dim);">${d.microcontroller_type} (${d.firmware_version})</div>
                   </td>
-                  <td>${d.zone_name || 'Unassigned'}</td>
-                  <td><span class="badge ${d.status === 'ONLINE' ? 'badge-optimal' : (d.status === 'WARNING' ? 'badge-warning' : 'badge-critical')}">${d.status}</span></td>
+                  <td>${I18N.translateZone(d.zone_name || I18N.t('unassigned'))}</td>
+                  <td><span class="badge ${d.status === 'ONLINE' ? 'badge-optimal' : (d.status === 'WARNING' ? 'badge-warning' : 'badge-critical')}">${I18N.translateStatus(d.status)}</span></td>
                   <td>${d.battery_level}%</td>
-                  <td><span class="mode-badge ${d.is_simulated ? 'demo' : 'live'}">${d.is_simulated ? 'SIMULATED' : 'LIVE'}</span></td>
+                  <td><span class="mode-badge ${d.is_simulated ? 'demo' : 'live'}">${d.is_simulated ? I18N.t('simulated_data') : I18N.t('live_hardware')}</span></td>
                   <td>
                     <button class="btn btn-sm btn-danger" onclick="App.promptDeleteDevice('${d.device_id}')">
                       ${Icons.trash}

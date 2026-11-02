@@ -337,7 +337,93 @@ const I18N = {
       system_settings_title: 'System Runtime Settings',
       master_demo_mode: 'Master Demo Mode',
       demo_mode_desc: 'When enabled, simulated telemetry will run if physical hardware is unattached.',
-      save_settings: 'Save Platform Configuration'
+      save_settings: 'Save Platform Configuration',
+
+      // Extended Localization & Alert System
+      air_humidity: 'Air Humidity',
+      soil_ec: 'Soil EC (Salinity)',
+      salinity: 'Salinity (EC)',
+      mark_all_resolved: 'Mark All Resolved',
+      resolved_status: 'Resolved',
+      resolved: 'Resolved',
+      active: 'Active',
+      source: 'Source',
+      system: 'System',
+      no_active_alerts: 'No active alerts in the field',
+      sensors_suffix: 'Sensors',
+      type: 'Type',
+      summary_event: 'Summary Event',
+      timestamp: 'Timestamp',
+      avg_moisture: 'Avg Moisture',
+      avg_temp: 'Avg Temp',
+      soil_ph: 'Soil pH',
+      nitrogen_n: 'Nitrogen (N)',
+      phosphorus_p: 'Phosphorus (P)',
+      potassium_k: 'Potassium (K)',
+      period: 'Period',
+      generated_label: 'Generated',
+      agronomic_report_title: 'PLANTIQ Agronomic Intelligence Report',
+      high_activity_time: 'High Activity: 06:00 - 08:00 AM',
+      currently_active_pattern_b: 'Currently Active (Pattern B)',
+      account_details: 'Account Details',
+      phone: 'Phone',
+      user_name: 'User / Name',
+      email: 'Email',
+      role: 'Role',
+      created: 'Created',
+      node_id: 'Node ID',
+      name_mcu: 'Name / MCU',
+      zone: 'Zone',
+      battery: 'Battery',
+      data_mode: 'Data Mode',
+      sensor: 'Sensor',
+      device: 'Device',
+      pin: 'Pin',
+      offset: 'Offset',
+      min_thresh: 'Min Thresh',
+      max_thresh: 'Max Thresh',
+      crop: 'Crop',
+      scientific_name: 'Scientific Name',
+      opt_moisture: 'Opt. Moisture',
+      opt_temp: 'Opt. Temp',
+      target_npk: 'Target NPK',
+      log_id: 'Log ID',
+      actor: 'Actor',
+      action: 'Action',
+      entity: 'Entity',
+      target_id: 'Target ID',
+      ip_address: 'IP Address',
+      unassigned: 'Unassigned',
+      calibrated: 'Calibrated',
+      view_full_audit: 'View Full Audit Log',
+      add_sensor: 'Add Sensor',
+      search_diseases: 'Search diseases...',
+      view_details: 'View Details',
+      recent_detections_history: 'Recent Detections History',
+      trigger_field_scan: 'Trigger Field Scan',
+      manual_analysis: 'Manual Image Upload & Spectral Analysis',
+      disease_title: 'Plant Health & Disease Diagnostics',
+      disease_sub: 'Real-time computer vision leaf pathology inference and agronomic treatment prescriptions.',
+      pest_title: 'Autonomous Pest Surveillance & Acoustic Deterrence',
+      pest_sub: 'Dual-camera vision detection with automated targeted ultrasonic and acoustic frequencies.',
+      device_title: 'Edge Hardware Nodes & Telemetry',
+      device_sub: 'Physical sensory devices, battery state-of-charge, and communication heartbeats.',
+      alerts_title: 'Field Alerts Center',
+      alerts_sub: 'Instant notifications, sensor threshold violations, and urgent field events.',
+      history_title: 'Historical Trends & Retrospective',
+      history_sub: 'Long-term sensory trends, historical disease occurrences, and system event log.',
+      reports_title: 'Agronomic Reports & Export',
+      reports_sub: 'Comprehensive periodic telemetry summaries and printable agronomic documentation.',
+      profile_title: 'User Profile & Preferences',
+      profile_sub: 'Manage identity, regional language preference, and interface visual themes.',
+      admin_dash_title: 'System Administration Overview',
+      admin_dash_sub: 'Platform health telemetry, user statistics, node registry, and global controls.',
+      user_management: 'User Management',
+      device_registry: 'Hardware Device Registry',
+      sensor_calibration: 'Sensor Calibration & Zero-Offsets',
+      crops_management: 'Agronomic Crops & Zones',
+      audit_logs_title: 'Tamper-Proof Audit Trail',
+      system_settings_title: 'System Runtime Settings'
     },
 
     ar: {
@@ -670,7 +756,93 @@ const I18N = {
       system_settings_title: 'إعدادات النظام والتشغيل',
       master_demo_mode: 'الوضع التجريبي العام',
       demo_mode_desc: 'عند التفعيل، سيتم توليد بيانات محاكاة في حال عدم اتصال الأجهزة الفعلية.',
-      save_settings: 'حفظ إعدادات المنصة'
+      save_settings: 'حفظ إعدادات المنصة',
+
+      // Extended Localization & Alert System
+      air_humidity: 'رطوبة الهواء',
+      soil_ec: 'ملوحة التربة (EC)',
+      salinity: 'الملوحة (EC)',
+      mark_all_resolved: 'تعيين الكل كمحلول',
+      resolved_status: 'تم الحل',
+      resolved: 'تم الحل',
+      active: 'نشط',
+      source: 'المصدر',
+      system: 'النظام',
+      no_active_alerts: 'لا توجد تنبيهات نشطة في الحقل',
+      sensors_suffix: 'حساسات',
+      type: 'النوع',
+      summary_event: 'ملخص الحدث',
+      timestamp: 'الوقت والتاريخ',
+      avg_moisture: 'متوسط الرطوبة',
+      avg_temp: 'متوسط الحرارة',
+      soil_ph: 'حموضة التربة (pH)',
+      nitrogen_n: 'النيتروجين (N)',
+      phosphorus_p: 'الفوسفور (P)',
+      potassium_k: 'البوتاسيوم (K)',
+      period: 'الفترة',
+      generated_label: 'تاريخ التوليد',
+      agronomic_report_title: 'تقرير بلانت آيكيو للذكاء الزراعي',
+      high_activity_time: 'نشاط مكثف: 06:00 - 08:00 صباحاً',
+      currently_active_pattern_b: 'نشط حالياً (النمط B)',
+      account_details: 'بيانات الحساب',
+      phone: 'رقم الهاتف',
+      user_name: 'المستخدم / الاسم',
+      email: 'البريد الإلكتروني',
+      role: 'الدور والصفة',
+      created: 'تاريخ الإنشاء',
+      node_id: 'معرّف العقدة',
+      name_mcu: 'الاسم / المعالج',
+      zone: 'المنطقة',
+      battery: 'البطارية',
+      data_mode: 'نمط البيانات',
+      sensor: 'الحساس',
+      device: 'الجهاز',
+      pin: 'المنفؿ',
+      offset: 'إزاحة المعايرة',
+      min_thresh: 'الحد الأدنى',
+      max_thresh: 'الحد الأقصى',
+      crop: 'المحصول',
+      scientific_name: 'الاسم العلمي',
+      opt_moisture: 'الرطوبة المثالية',
+      opt_temp: 'الحرارة المثالية',
+      target_npk: 'مستهدف NPK',
+      log_id: 'معرّف السجل',
+      actor: 'المنفّذ',
+      action: 'الإجراء',
+      entity: 'الكائن',
+      target_id: 'المعرّف المستهدف',
+      ip_address: 'عنوان IP',
+      unassigned: 'غير معيّن',
+      calibrated: 'معاير',
+      view_full_audit: 'عرض سجل التدقيق الكامل',
+      add_sensor: 'إضافة حساس جديد',
+      search_diseases: 'البحث في الأمراض...',
+      view_details: 'عرض التفاصيل',
+      recent_detections_history: 'سجل رصد الأمراض الأخير',
+      trigger_field_scan: 'بدء مسح ميداني',
+      manual_analysis: 'تحليل صورة الورقة والتحليل الطيفي',
+      disease_title: 'صحة النبات وتشخيص الأمراض',
+      disease_sub: 'تشخيص أمراض أوراق النبات بالرؤية الحاسوبية وتوليد روشتات العلاج الزراعية.',
+      pest_title: 'رصد الآفات والمكافحة الصوتية الذكية',
+      pest_sub: 'مراقبة حية بكاميرات مزدوجة مع إطلاق تلقائي لترددات صوتية وموجات فوق صوتية موجهة.',
+      device_title: 'أجهزة الاستشعار الميدانية والاتصال',
+      device_sub: 'الأجهزة الفيزيائية الحقلية، ومستوى شحن البطارية، ونبضات الاتصال اللحظية.',
+      alerts_title: 'مركز التنبيهات الميدانية',
+      alerts_sub: 'الإشعارات الفورية، وتجاوز حدود الحساسات، والأحداث الحرجة المكتشفة في الحقل.',
+      history_title: 'السجل الزمني والتحليلات التاريخية',
+      history_sub: 'الاتجاهات البيئية طويلة المدى، وسجل الأمراض المكتشفة، وأحداث النظام.',
+      reports_title: 'التقارير الزراعية وتصدير البيانات',
+      reports_sub: 'ملخصات دورية شاملة للقياسات البيئية وتوثيق زراعي قابل للطباعة.',
+      profile_title: 'الملف الشخصي والتفضيلات',
+      profile_sub: 'إدارة الهوية الشخصية، واللغة الإقليمية، والمظهر المرئي للنظام.',
+      admin_dash_title: 'لوحة تحكم المشرف العام',
+      admin_dash_sub: 'قياسات صحة المنصة، وإحصائيات المستخدمين، وسجل الأجهزة، والتحكم الشامل.',
+      user_management: 'إدارة المستخدمين والصلاحيات',
+      device_registry: 'سجل الأجهزة الميدانية',
+      sensor_calibration: 'معايرة الحساسات وإزاحة الصفر',
+      crops_management: 'المحاصيل الزراعية والمناطق',
+      audit_logs_title: 'سجل التدقيق والأمان',
+      system_settings_title: 'إعدادات تشغيل المنصة'
     }
   },
 
@@ -724,7 +896,218 @@ const I18N = {
         el.title = this.t(key);
       }
     });
-  }
+  },
+
+
+  // -------------------------------------------------------------
+  // INTELLIGENT BILINGUAL TRANSLATION HELPERS
+  // -------------------------------------------------------------
+  translateSeverity(sev) {
+    if (!sev) return '';
+    const s = String(sev).toUpperCase();
+    if (this.currentLang === 'ar') {
+      if (s === 'CRITICAL') return '\u062d\u0631\u062c';
+      if (s === 'WARNING') return '\u062a\u062d\u0630\u064a\u0631';
+      if (s === 'INFO') return '\u0645\u0639\u0644\u0648\u0645\u0627\u062a';
+      return s;
+    }
+    if (s === 'CRITICAL') return 'Critical';
+    if (s === 'WARNING') return 'Warning';
+    if (s === 'INFO') return 'Info';
+    return sev;
+  },
+
+  translateStatus(status) {
+    if (!status) return '';
+    const st = String(status).trim();
+    const up = st.toUpperCase();
+    if (this.currentLang === 'ar') {
+      const map = {
+        'ACTIVE': '\u0646\u0634\u0637',
+        'RESOLVED': '\u062a\u0645 \u0627\u0644\u062d\u0644',
+        'ONLINE': '\u0645\u062a\u0635\u0644',
+        'OFFLINE': '\u063a\u064a\u0631 \u0645\u062a\u0635\u0644',
+        'WARNING': '\u062a\u062d\u0630\u064a\u0631',
+        'CRITICAL': '\u062d\u0631\u062c',
+        'INFO': '\u0645\u0639\u0644\u0648\u0645\u0627\u062a',
+        'COMPLETED': '\u0645\u0643\u062a\u0645\u0644',
+        'OPTIMAL': '\u0645\u062b\u0627\u0644\u064a',
+        'NORMAL': '\u0637\u0628\u064a\u0639\u064a',
+        'DRY / LOW': '\u062c\u0627\u0641 / \u0645\u0646\u062e\u0641\u0636',
+        'SLIGHTLY HIGH': '\u0645\u0631\u062a\u0641\u0639 \u0642\u0644\u064a\u0644\u0627\u064b',
+        'HIGH SALINITY': '\u0645\u0644\u0648\u062d\u0629 \u0645\u0631\u062a\u0641\u0639\u0629',
+        'ALKALINE': '\u0642\u0644\u0648\u064a',
+        'ACIDIC': '\u062d\u0645\u0636\u064a',
+        'HEALTHY': '\u0633\u0644\u064a\u0645',
+        'INFECTED': '\u0645\u0635\u0627\u0628',
+        'AT_RISK': '\u0642\u064a\u062f \u0627\u0644\u0645\u062a\u0627\u0628\u0639\u0629',
+        'STABLE': '\u0645\u0633\u062a\u0642\u0631',
+        'STANDBY': '\u0641\u064a \u0648\u0636\u0639 \u0627\u0644\u0627\u0633\u062a\u0639\u062f\u0627\u062f',
+        'HIGH': '\u0645\u0631\u062a\u0641\u0639',
+        'MEDIUM': '\u0645\u062a\u0648\u0633\u0637',
+        'LOW': '\u0645\u0646\u062e\u0641\u0636'
+      };
+      return map[up] || st;
+    }
+    return st;
+  },
+
+  translateZone(zone) {
+    if (!zone) return this.currentLang === 'ar' ? '\u0627\u0644\u0642\u0637\u0627\u0639 \u0627\u0644\u0631\u0626\u064a\u0633\u064a' : 'Main Sector';
+    if (this.currentLang === 'ar') {
+      return zone
+        .replace(/Zone A/gi, '\u0627\u0644\u0645\u0646\u0637\u0642\u0629 \u0623')
+        .replace(/Zone B/gi, '\u0627\u0644\u0645\u0646\u0637\u0642\u0629 \u0628')
+        .replace(/Zone C/gi, '\u0627\u0644\u0645\u0646\u0637\u0642\u0629 \u062c')
+        .replace(/Zone D/gi, '\u0627\u0644\u0645\u0646\u0637\u0642\u0629 \u062f')
+        .replace(/South/gi, '\u062c\u0646\u0648\u0628')
+        .replace(/North/gi, '\u0634\u0645\u0627\u0644')
+        .replace(/East/gi, '\u0634\u0631\u0642')
+        .replace(/West/gi, '\u063a\u0631\u0628')
+        .replace(/Main Sector/gi, '\u0627\u0644\u0642\u0637\u0627\u0639 \u0627\u0644\u0631\u0626\u064a\u0633\u064a')
+        .replace(/Row (\\d+)/gi, '\u0627\u0644\u0635\u0641 $1');
+    }
+    return zone;
+  },
+
+  translateRole(role) {
+    if (this.currentLang === 'ar') {
+      if (role === 'ADMIN') return '\u0645\u0634\u0631\u0641 \u0639\u0627\u0645';
+      if (role === 'USER') return '\u0645\u0632\u0627\u0631\u0639 / \u0645\u0633\u062a\u062e\u062f\u0645';
+    }
+    return role;
+  },
+
+  translateAlertTitle(title) {
+    if (!title) return '';
+    if (this.currentLang !== 'ar') return title;
+
+    if (title.includes('Elevated Soil Salinity at')) {
+      const node = title.replace('Elevated Soil Salinity at', '').trim();
+      return `\u0627\u0631\u062a\u0641\u0627\u0639 \u0645\u0644\u0648\u062d\u0629 \u0627\u0644\u062a\u0631\u0628\u0629 \u0641\u064a ${node}`;
+    }
+    if (title.includes('Low Soil Moisture at')) {
+      const node = title.replace('Low Soil Moisture at', '').trim();
+      return `\u0627\u0646\u062e\u0641\u0627\u0636 \u0631\u0637\u0648\u0628\u0629 \u0627\u0644\u062a\u0631\u0628\u0629 \u0641\u064a ${node}`;
+    }
+    if (title.includes('Low Moisture in')) {
+      const zone = title.replace('Low Moisture in', '').trim();
+      return `\u0627\u0646\u062e\u0641\u0627\u0636 \u0627\u0644\u0631\u0637\u0648\u0628\u0629 \u0641\u064a ${this.translateZone(zone)}`;
+    }
+    if (title.includes('Bird Detected in')) {
+      const zone = title.replace('Bird Detected in', '').trim();
+      return `\u0631\u0635\u062f \u0637\u064a\u0648\u0631 \u0641\u064a ${this.translateZone(zone)}`;
+    }
+    if (title.includes('Device Offline:')) {
+      const node = title.replace('Device Offline:', '').trim();
+      return `\u0627\u0644\u062c\u0647\u0627\u0632 \u063a\u064a\u0631 \u0645\u062a\u0635\u0644: ${node}`;
+    }
+    if (title.includes('Radar Perimeter Motion at')) {
+      const node = title.replace('Radar Perimeter Motion at', '').trim();
+      return `\u0631\u0635\u062f \u062d\u0631\u0643\u0629 \u0628\u0627\u0644\u0631\u0627\u062f\u0627\u0631 \u0641\u064a ${node}`;
+    }
+    if (title.includes('Scan Completed')) {
+      return '\u0627\u0643\u062a\u0645\u0644 \u0627\u0644\u0641\u062d\u0635 \u0627\u0644\u0645\u064a\u062f\u0627\u0646\u064a \u0627\u0644\u064a\u0648\u0645\u064a';
+    }
+    if (title.includes('Low Moisture Alert')) {
+      return '\u062a\u0646\u0628\u064a\u0647 \u0627\u0646\u062e\u0641\u0627\u0636 \u0631\u0637\u0648\u0628\u0629 \u0627\u0644\u062a\u0631\u0628\u0629';
+    }
+    if (title.includes('Daily Diagnostic Finished')) {
+      return '\u0627\u0646\u062a\u0647\u0627\u0621 \u0627\u0644\u062a\u0634\u062e\u064a\u0635 \u0627\u0644\u0645\u064a\u062f\u0627\u0646\u064a \u0627\u0644\u064a\u0648\u0645\u064a';
+    }
+    if (title.includes('Sentinel Node Offline')) {
+      return '\u0639\u0642\u062f\u0629 \u0627\u0644\u0645راقبة \u0627\u0644\u0645\u064a\u062f\u0627\u0646\u064aة \u063a\u064a\u0631 \u0645\u062a\u0635\u0644ة';
+    }
+
+    return title;
+  },
+
+  translateAlertDescription(desc) {
+    if (!desc) return '';
+    if (this.currentLang !== 'ar') return desc;
+
+    if (desc.includes('Soil Electrical Conductivity') || desc.includes('Salinity accumulation')) {
+      const match = desc.match(/(\d+\.\d+|\d+)/);
+      const val = match ? match[1] : '4.25';
+      return `وصلت الموصلية الكهربائية للتربة (EC) إلى ${val} mS/cm. قد يؤدي تراكم الأملاح إلى إعاقة امتصاص الجذور للماء. يُوصى ببدء ري الغسيل الفوري لإزاحة الأملاح.`;
+    }
+    if (desc.includes('Acoustic deterrent system') || desc.includes('Pattern B')) {
+      return 'تم تشغيل نظام الردع الصوتي تلقائياً (النمط B نشط). تم اتخاذ إجراء فوري لحماية المحصول أثناء مرحلة النضج.';
+    }
+    if (desc.includes('Soil moisture dropped') || desc.includes('below the 30%')) {
+      return 'انخفضت رطوبة التربة إلى ما دون الحد الآمن (30%). يُوصى بتشغيل دورة ري آلية فورية للمنطقة أ جنوب.';
+    }
+    if (desc.includes('Daily plant health scan') || desc.includes('Early Blight 94%')) {
+      return 'اكتمل مسح صحة النبات الميداني في المنطقة أ. تم تحديد بقعة اشتباه بمرض (اللفحة المبكرة 94%).';
+    }
+    if (desc.includes('stopped transmitting heartbeats') || desc.includes('solar power connector')) {
+      return 'توقفت العقدة SN-305 في المنطقة ج عن إرسال إشارات النبض. انخفضت البطارية إلى 12%. يرجى فحص موصل اللوح الشمسي.';
+    }
+    if (desc.includes('HLK-LD2410C') || desc.includes('radar sensor') || desc.includes('Radar Perimeter')) {
+      return 'رصد حساس رادار الموجات المليمترية HLK-LD2410C حركة كائنات حية على محيط الحقل. تم تفعيل نمط التخويف الصوتي فوراً.';
+    }
+    if (desc.includes('Early Blight detected')) {
+      return 'تم رصد اللفحة المبكرة في المنطقة ب. يُوصى باستخدام مبيد فطري نحاسي.';
+    }
+    if (desc.includes('failed heartbeat verification')) {
+      return 'فشلت العقدة في إرسال إشارة النبض الدورية. يرجى التحقق من اتصال الطاقة.';
+    }
+
+    return desc;
+  },
+
+  translateAlert(a) {
+    if (!a) return {};
+    return {
+      ...a,
+      title: this.translateAlertTitle(a.title),
+      description: this.translateAlertDescription(a.description),
+      severity_label: this.translateSeverity(a.severity),
+      status_label: this.translateStatus(a.status)
+    };
+  },
+
+  translateDisease(name) {
+    if (!name) return '';
+    if (this.currentLang === 'ar') {
+      const map = {
+        'Early Blight': '\u0627\u0644\u0644\u0641\u062d\u0629 \u0627\u0644\u0645\u0628\u0643\u0631\u0629 (Early Blight)',
+        'Late Blight': '\u0627\u0644\u0644\u0641\u062d\u0629 \u0627\u0644\u0645\u062a\u0623\u062e\u0631\u0629 (Late Blight)',
+        'Powdery Mildew': '\u0627\u0644\u0628\u064a\u0627\u0636 \u0627\u0644\u062f\u0642\u064a\u0642\u064a (Powdery Mildew)',
+        'Leaf Spot': '\u062a\u0628\u0642\u0639 \u0627\u0644\u0623\u0648\u0631\u0627\u0642 (Leaf Spot)',
+        'Healthy': '\u0633\u0644\u064a\u0645 / \u0646\u0628\u062a\u0629 \u0635\u062d\u064a\u0629',
+        'Tomato Yellow Leaf Curl': '\u0641\u064a\u0631\u0648\u0633 \u062a\u062c\u0639\u062f \u0623\u0648\u0631\u0627\u0642 \u0627\u0644\u0637\u0645\u0627\u0637\u0645 \u0627\u0644\u0635\u0641\u0631\u0627\u0621'
+      };
+      return map[name] || name;
+    }
+    return name;
+  },
+
+  translateHealthStatus(status) {
+    if (this.currentLang === 'ar') {
+      if (status === 'HEALTHY') return '\u0633\u0644\u064a\u0645 / \u0644\u0627 \u062a\u0648\u062c\u062f \u0645\u0634\u0627\u0643\u0644';
+      if (status === 'AT_RISK') return '\u0642\u064a\u062f \u0627\u0644\u0645\u062a\u0627\u0628\u0639\u0629 \u0627\u0644\u062f\u0642\u064a\u0642\u0629';
+      return '\u064a\u062a\u0637\u0644\u0628 \u0625\u062c\u0631\u0627\u0621 \u0641\u0648\u0631\u064a';
+    }
+    if (status === 'HEALTHY') return 'No issues';
+    if (status === 'AT_RISK') return 'Monitoring';
+    return 'Requires Action';
+  },
+
+  translateRecordType(type) {
+    if (this.currentLang === 'ar') {
+      const map = {
+        'ALERT': '\u062a\u0646\u0628\u064a\u0647',
+        'SENSOR': '\u0642\u0631\u0627\u0621\u0629 \u062d\u0633\u0627\u0633',
+        'PEST': '\u0631\u0635\u062f \u0622\u0641\u0627\u062a',
+        'DISEASE': '\u0641\u062d\u0635 \u0635\u062d\u0629 \u0627\u0644\u0646\u0628\u0627\u062a',
+        'SYSTEM': '\u0646\u0638\u0627\u0645'
+      };
+      return map[type] || type;
+    }
+    return type;
+  },
+
 };
 
 window.I18N = I18N;

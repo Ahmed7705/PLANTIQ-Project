@@ -144,3 +144,31 @@
 - **Verification Results**:
   - Full Page Audit: 69 / 69 passed (100% success rate across Desktop and Mobile).
   - Backend Integration Suite (`tests/test_live_api.py`): 14 / 14 passed (100% success rate).
+
+
+## [1.6.0] - 2026-11-02 - Multi-Sensor Field Node & IoT Pipeline Integration
+- **Full Compatibility with Colleague's Hardware Specifications (`doc/photo`)**:
+  - Validated and integrated complete multi-sensor agricultural pipeline: `Field Sensors -> Controller -> Internet -> Backend/MySQL -> Web -> Farmer Mobile`.
+  - Added support for all listed sensors:
+    1. Capacitive Soil Moisture Sensor (depth 1 & 2)
+    2. DS18B20 Waterproof Soil Temperature Probe
+    3. SHT31 / DHT22 Air Temperature & Humidity Sensor
+    4. Soil pH Electrode Probe
+    5. Soil EC (Electrical Conductivity / Salinity) Sensor (0-5 mS/cm)
+    6. Soil NPK 7-in-1 Sensor via RS485 Modbus (N, P, K)
+    7. mmWave Radar Sensor (HLK-LD2410C 24GHz motion detection)
+    8. High-Output Acoustic Deterrent Speaker (multi-pattern frequencies)
+- **Database & Backend Architecture Updates**:
+  - `database/schema.sql` & `database/init_db.py`: Added `humidity` and `ec_salinity` columns to `sensor_data` table; expanded `sensors` enum with `'SOIL_EC'` and `'RADAR_MMWAVE'`; added `'HIGH_SALINITY'` to `alerts`.
+  - `backend/hardware/bridge.py`: Updated `ingest_sensor_telemetry()` to ingest `ec`, `humidity`, and `motion_detected`; added automated agronomic alert for salinity stress (>3.8 mS/cm) and radar perimeter intrusion.
+  - `backend/routes/soil_routes.py`: Updated `/api/soil/current` to return real-time EC salinity and Air Humidity; enhanced `/deep-analysis` with salinity leaching advice and humidity-based foliar risk assessments.
+  - `backend/routes/dashboard_routes.py`: Calculated average 24h humidity and soil EC metrics.
+  - `backend/routes/ai_routes.py`: Fed real-time EC salinity and air humidity into Gemini 3.8-Flash Virtual Agronomist context.
+- **Frontend & Farmer Mobile UX**:
+  - `frontend/js/app.js`: Expanded Soil Monitoring dashboard to a responsive 5-gauge grid: Moisture (%), Temperature (°C), Air Humidity (%), Soil EC (mS/cm), and pH level, matching world-class AgriSense and GroCloud designs.
+  - `frontend/js/i18n.js`: Added complete Arabic (RTL) and English (LTR) localization for Soil EC, Air Humidity, and Salinity thresholds.
+- **Hardware Firmware & Wiring Guide**:
+  - `hardware/arduino/plantiq_node.ino`: Rewrote production firmware with dedicated sensor acquisition routines for Analog, OneWire, DHT, Modbus RS485, mmWave Radar, and Acoustic Horn. Formats standardized JSON telemetry payloads for direct HTTP REST transmission.
+  - `hardware/arduino/README_HARDWARE_WIRING.md`: Authored complete pinout connection guide for Arduino Mega, Uno, and ESP32 with wiring diagrams and transmission instructions.
+- **Verification**:
+  - `scripts/verify_codebase.py`: 100% passed across Python backend, JSON schemas, JavaScript frontend, and Arduino firmware.

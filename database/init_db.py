@@ -53,21 +53,27 @@ def init_database():
             except Exception as ex:
                 print(f"Schema statement warning: {ex}")
 
-    print("✓ Schema tables successfully created.")
+    print("[OK] Schema tables successfully created.")
 
-    # 1. Seed Users (Securely Hashed)
-    admin_hash = generate_password_hash('sss@admin')
-    user_hash = generate_password_hash('farmer@plant')
+    # 1. Seed Comprehensive Users Covering All Stakeholder Roles
+    users_data = [
+        ('admin', 'Administrator (إدارة المنصة)', 'admin@plantiq.com', generate_password_hash('Admin@123456'), 'ADMIN', '+966 50 111 2233', 'ACTIVE', 'ar', 'dark', '/assets/avatars/admin.png', 1),
+        ('dr_ala', 'د. علاء إبراهيم السوري (المشرف الأكاديمي)', 'supervisor@jazanu.edu.sa', generate_password_hash('Supervisor@2027'), 'ADMIN', '+966 50 999 8877', 'ACTIVE', 'ar', 'dark', '/assets/avatars/admin.png', 1),
+        ('farmer', 'مزارع الحقل (مستخدم رئيسي - حقول جازان)', 'farmer@plantiq.com', generate_password_hash('Farmer@123456'), 'USER', '+966 55 987 6543', 'ACTIVE', 'ar', 'dark', '/assets/avatars/yara.png', 1),
+        ('agronomist', 'م. سارة القحطاني (استشارية وقاية النبات والتسميد)', 'agronomist@plantiq.com', generate_password_hash('Agro@123456'), 'USER', '+966 54 333 4455', 'ACTIVE', 'ar', 'dark', '/assets/avatars/yara.png', 1),
+        ('technician', 'م. فهد الحربي (فني إنترنت الأشياء والعتاد)', 'tech@plantiq.com', generate_password_hash('Tech@123456'), 'ADMIN', '+966 56 777 8899', 'ACTIVE', 'ar', 'dark', '/assets/avatars/admin.png', 1),
+        ('evaluator', 'لجنة التقييم والمناقشة (مقيّم تجريبي)', 'evaluator@plantiq.com', generate_password_hash('Plantiq@2027'), 'USER', '+966 50 000 0000', 'ACTIVE', 'ar', 'dark', '/assets/avatars/yara.png', 1),
+        ('yara', 'Yara Ghazi (يارا غازي)', 'yara.ghazi@plantiq.com', generate_password_hash('farmer@plant'), 'USER', '+966 55 987 6543', 'ACTIVE', 'ar', 'dark', '/assets/avatars/yara.png', 1),
+        ('kali', 'Administrator (Kali Dev)', 'kali.admin@plantiq.com', generate_password_hash('sss@admin'), 'ADMIN', '+966 50 123 4567', 'ACTIVE', 'en', 'dark', '/assets/avatars/admin.png', 1)
+    ]
 
-    cursor.execute("""
-        INSERT INTO users (username, name, email, password_hash, role, phone, status, preferred_language, preferred_theme, avatar_url, last_login_at)
-        VALUES 
-        ('kali', 'Administrator', 'admin@plantiq.com', %s, 'ADMIN', '+966 50 123 4567', 'ACTIVE', 'en', 'dark', '/assets/avatars/admin.png', NOW()),
-        ('yara', 'Yara Ghazi', 'farmer@plantiq.com', %s, 'USER', '+966 55 987 6543', 'ACTIVE', 'en', 'dark', '/assets/avatars/yara.png', NOW())
-    """, (admin_hash, user_hash))
+    cursor.executemany("""
+        INSERT INTO users (username, name, email, password_hash, role, phone, status, preferred_language, preferred_theme, avatar_url, is_verified, last_login_at, created_at)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, NOW(), NOW())
+    """, users_data)
     admin_id = 1
-    user_id = 2
-    print("✓ Seeded Admin ('kali' / 'sss@admin' [hashed]) and User ('yara' / 'farmer@plant' [hashed]).")
+    user_id = 3
+    print(f"[OK] Seeded {len(users_data)} Stakeholder Accounts (ADMINs & USERs) with verified access.")
 
     # 2. Seed Zones
     zones = [
@@ -80,7 +86,7 @@ def init_database():
         INSERT INTO zones (zone_name, zone_code, description, area_hectares, crop_type)
         VALUES (%s, %s, %s, %s, %s)
     """, zones)
-    print("✓ Seeded 4 Farm Zones.")
+    print("[OK] Seeded 4 Farm Zones.")
 
     # 3. Seed Crops
     crops = [
@@ -92,7 +98,7 @@ def init_database():
         INSERT INTO crops (crop_name, scientific_name, optimal_moisture_min, optimal_moisture_max, optimal_temp_min, optimal_temp_max, optimal_ph_min, optimal_ph_max, target_nitrogen, target_phosphorus, target_potassium, description)
         VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
     """, crops)
-    print("✓ Seeded Crop Agronomic Baselines.")
+    print("[OK] Seeded Crop Agronomic Baselines.")
 
     # 4. Seed Devices
     devices = [
@@ -106,17 +112,19 @@ def init_database():
         INSERT INTO devices (device_id, device_name, zone_id, user_id, microcontroller_type, firmware_version, ip_address, mac_address, status, is_simulated, battery_level, solar_charging, signal_rssi, last_heartbeat_at, installed_at)
         VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
     """, devices)
-    print("✓ Seeded 5 Hardware Field Nodes.")
+    print("[OK] Seeded 5 Hardware Field Nodes.")
 
     # 5. Seed Sensors for Devices
     sensors = [
         ('SN-101', 'SOIL_MOISTURE', 'Capacitive Moisture Sensor A1', 'A0', 0.0, 30.0, 80.0, 'OPERATIONAL'),
         ('SN-101', 'SOIL_NPK', 'RS485 Modbus NPK Probe A1', 'D2/D3/D4', 0.0, 40.0, 120.0, 'OPERATIONAL'),
         ('SN-101', 'SOIL_PH', 'Analog Glass Electrode pH Sensor', 'A1', -0.1, 5.5, 7.5, 'OPERATIONAL'),
-        ('SN-101', 'TEMPERATURE_DHT22', 'Digital Soil & Canopy Temp/Humidity', 'D5', 0.0, 15.0, 35.0, 'OPERATIONAL'),
+        ('SN-101', 'SOIL_EC', 'Soil Electrical Conductivity & Salinity Probe', 'A2', 0.0, 0.5, 3.5, 'OPERATIONAL'),
+        ('SN-101', 'TEMPERATURE_DHT22', 'Digital Soil & Canopy Temp/Humidity SHT31', 'D5', 0.0, 15.0, 35.0, 'OPERATIONAL'),
         ('SN-102', 'SOIL_MOISTURE', 'Capacitive Moisture Sensor A2', 'A0', 0.0, 30.0, 80.0, 'OPERATIONAL'),
         ('SN-201', 'SOIL_NPK', 'RS485 NPK 7-in-1 Sensor B1', 'Serial2', 0.0, 30.0, 110.0, 'OPERATIONAL'),
         ('SN-201', 'SOIL_MOISTURE', 'Precision Frequency Probe B1', 'A0', 0.0, 30.0, 80.0, 'OPERATIONAL'),
+        ('SN-305', 'RADAR_MMWAVE', 'HLK-LD2410C 24GHz Millimeter-Wave Motion Radar', 'D7', 0.0, 0.0, 100.0, 'OPERATIONAL'),
         ('SN-305', 'CAMERA_HD', 'HD 1080p Optical Field Surveillance Cam', 'USB/CSI', 0.0, 0.0, 100.0, 'FAULTY'),
         ('SN-305', 'SPEAKER_ACOUSTIC', 'High-Output Acoustic Repeller Horn', 'D9/PWM', 0.0, 0.0, 100.0, 'DISCONNECTED')
     ]
@@ -124,7 +132,7 @@ def init_database():
         INSERT INTO sensors (device_id, sensor_type, sensor_name, pin_assignment, calibration_offset, warning_threshold_min, warning_threshold_max, status)
         VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
     """, sensors)
-    print("✓ Seeded 9 Sensors with pinouts and calibration thresholds.")
+    print("[OK] Seeded 11 Sensors with pinouts and calibration thresholds.")
 
     # 6. Seed 24-Hour Historical Sensor Telemetry (Hourly)
     now = datetime.now()
@@ -132,24 +140,26 @@ def init_database():
     # Pattern for Zone A / SN-101 over past 24 hours
     moisture_curve = [41, 41, 40, 39, 39, 38, 38, 39, 40, 42, 44, 45, 47, 48, 50, 49, 47, 46, 45, 45, 44, 43, 44, 45]
     temp_curve =     [22, 21, 21, 20, 20, 21, 23, 25, 27, 28, 29, 30, 31, 31, 30, 29, 28, 27, 26, 25, 24, 23, 23, 28]
+    humidity_curve = [68, 70, 72, 73, 75, 74, 69, 65, 62, 58, 55, 52, 50, 49, 51, 54, 57, 60, 63, 65, 66, 67, 68, 62]
 
     for h in range(24):
         t = now - timedelta(hours=(23 - h))
         m = moisture_curve[h]
         temp = temp_curve[h]
+        hum = humidity_curve[h]
         telemetry_records.append((
-            'SN-101', m, temp, 6.50, 72.0, 58.0, 85.0, 96, 0, t
+            'SN-101', m, temp, hum, 6.50, 1.85, 72.0, 58.0, 85.0, 96, 0, t
         ))
 
     # Also add current telemetry for other nodes
-    telemetry_records.append(('SN-102', 28.0, 29.1, 6.40, 60.0, 45.0, 70.0, 78, 0, now - timedelta(minutes=2)))
-    telemetry_records.append(('SN-201', 48.0, 27.2, 6.80, 80.0, 64.0, 90.0, 88, 0, now - timedelta(minutes=5)))
+    telemetry_records.append(('SN-102', 28.0, 29.1, 48.0, 6.40, 2.10, 60.0, 45.0, 70.0, 78, 0, now - timedelta(minutes=2)))
+    telemetry_records.append(('SN-201', 48.0, 27.2, 65.0, 6.80, 1.65, 80.0, 64.0, 90.0, 88, 0, now - timedelta(minutes=5)))
 
     cursor.executemany("""
-        INSERT INTO sensor_data (device_id, moisture_value, temperature, ph_level, nitrogen, phosphorus, potassium, battery_level, is_simulated, timestamp)
-        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+        INSERT INTO sensor_data (device_id, moisture_value, temperature, humidity, ph_level, ec_salinity, nitrogen, phosphorus, potassium, battery_level, is_simulated, timestamp)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
     """, telemetry_records)
-    print(f"✓ Seeded {len(telemetry_records)} Historical Sensor Telemetry Records.")
+    print(f"[OK] Seeded {len(telemetry_records)} Historical Sensor Telemetry Records.")
 
     # 7. Seed Images & Plant Health Detections
     images_data = [
@@ -181,7 +191,7 @@ def init_database():
         INSERT INTO plant_health (image_id, device_id, user_id, plant_type, disease_name, scientific_name, confidence, health_status, affected_region, recommendation, status, timestamp)
         VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
     """, health_records)
-    print("✓ Seeded Plant Health & Disease Inferences.")
+    print("[OK] Seeded Plant Health & Disease Inferences.")
 
     # 8. Seed Pest Detections & Acoustic Deterrent Records
     pest_records = [
@@ -199,7 +209,7 @@ def init_database():
         INSERT INTO pest_detections (image_id, device_id, camera_name, pest_type, confidence, threat_level, bounding_box, acoustic_deterrent_triggered, sound_pattern, duration_seconds, deterrent_status, timestamp)
         VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
     """, pest_records)
-    print("✓ Seeded Pest Surveillance & Acoustic Deterrents.")
+    print("[OK] Seeded Pest Surveillance & Acoustic Deterrents.")
 
     # 9. Seed Alerts
     alerts = [
@@ -220,7 +230,7 @@ def init_database():
         INSERT INTO alerts (device_id, zone_id, alert_type, severity, title, description, status, resolved_by, resolved_at, timestamp)
         VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
     """, alerts)
-    print("✓ Seeded 4 System Alerts.")
+    print("[OK] Seeded 4 System Alerts.")
 
     # 10. Seed Notifications
     notifs = [
@@ -233,7 +243,7 @@ def init_database():
         INSERT INTO notifications (user_id, title, message, category, severity, is_read, action_url, created_at)
         VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
     """, notifs)
-    print("✓ Seeded User & Admin Notifications.")
+    print("[OK] Seeded User & Admin Notifications.")
 
     # 11. Seed Audit Logs
     audit = [
@@ -245,7 +255,7 @@ def init_database():
         INSERT INTO audit_logs (user_id, username, role, action, entity_type, entity_id, details, ip_address, user_agent, created_at)
         VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
     """, audit)
-    print("✓ Seeded Tamper-Evident Audit Trail.")
+    print("[OK] Seeded Tamper-Evident Audit Trail.")
 
     # 12. Seed System Settings
     settings = [
@@ -253,6 +263,7 @@ def init_database():
         ('sensor_poll_interval_seconds', '30', 'HARDWARE', 'Polling frequency in seconds for connected field sensors'),
         ('moisture_alert_threshold', '30.0', 'THRESHOLDS', 'Soil moisture percentage triggering automatic irrigation alerts'),
         ('temperature_alert_threshold', '32.0', 'THRESHOLDS', 'Temperature Celsius triggering crop heat stress warnings'),
+        ('salinity_alert_threshold', '4.0', 'THRESHOLDS', 'Soil EC Salinity (mS/cm) triggering root stress warnings'),
         ('acoustic_auto_trigger', '1', 'AI_ACOUSTIC', 'Automatically trigger acoustic deterrent horn upon high threat pest detection'),
         ('acoustic_smart_pattern', '1', 'AI_ACOUSTIC', 'Vary audio frequencies dynamically to prevent pest habituation'),
         ('acoustic_sensitivity', 'MEDIUM', 'AI_ACOUSTIC', 'Pest detection sensitivity threshold (LOW, MEDIUM, HIGH)'),
@@ -263,7 +274,7 @@ def init_database():
         INSERT INTO system_settings (setting_key, setting_value, setting_group, description)
         VALUES (%s, %s, %s, %s)
     """, settings)
-    print("✓ Seeded Platform Runtime Configuration.")
+    print("[OK] Seeded Platform Runtime Configuration.")
 
     cursor.close()
     conn.close()

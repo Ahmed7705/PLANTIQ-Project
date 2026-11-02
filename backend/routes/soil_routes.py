@@ -12,7 +12,8 @@ def get_current_soil_metrics():
     zone_filter = request.args.get('zone')
     
     query = """
-        SELECT sd.moisture_value, sd.temperature, sd.ph_level, sd.nitrogen, sd.phosphorus, sd.potassium, sd.is_simulated, sd.timestamp, d.device_name, d.zone_id
+        SELECT sd.moisture_value, sd.temperature, sd.humidity, sd.ph_level, sd.ec_salinity,
+               sd.nitrogen, sd.phosphorus, sd.potassium, sd.is_simulated, sd.timestamp, d.device_name, d.zone_id
         FROM sensor_data sd
         JOIN devices d ON sd.device_id = d.device_id
     """
@@ -28,7 +29,9 @@ def get_current_soil_metrics():
         row = {
             'moisture_value': 45.0,
             'temperature': 28.0,
+            'humidity': 62.0,
             'ph_level': 6.5,
+            'ec_salinity': 1.85,
             'nitrogen': 72.0,
             'phosphorus': 58.0,
             'potassium': 85.0,
@@ -37,14 +40,20 @@ def get_current_soil_metrics():
         }
 
     # Determine qualitative statuses
-    moisture = float(row['moisture_value'])
+    moisture = float(row.get('moisture_value', 45.0))
     moisture_status = 'Optimal' if 40.0 <= moisture <= 70.0 else ('Dry / Low' if moisture < 40.0 else 'High / Saturated')
     
-    temp = float(row['temperature'])
+    temp = float(row.get('temperature', 28.0))
     temp_status = 'Optimal' if 20.0 <= temp <= 27.0 else ('Slightly High' if temp <= 32.0 else 'Heat Stress')
 
-    ph = float(row['ph_level'])
+    ph = float(row.get('ph_level', 6.5))
     ph_status = 'Optimal' if 6.0 <= ph <= 7.2 else ('Acidic' if ph < 6.0 else 'Alkaline')
+
+    ec = float(row.get('ec_salinity', 1.85))
+    ec_status = 'Normal' if 0.8 <= ec <= 2.5 else ('Low Salinity' if ec < 0.8 else 'High Salinity')
+
+    humidity = float(row.get('humidity', 62.0))
+    humidity_status = 'Optimal' if 50.0 <= humidity <= 75.0 else ('Low / Dry' if humidity < 50.0 else 'High / Fungal Risk')
 
     return jsonify({
         'success': True,
@@ -53,13 +62,17 @@ def get_current_soil_metrics():
             'moisture_status': moisture_status,
             'temperature': temp,
             'temp_status': temp_status,
+            'humidity': humidity,
+            'humidity_status': humidity_status,
             'ph': ph,
             'ph_status': ph_status,
-            'nitrogen': float(row['nitrogen']),
-            'phosphorus': float(row['phosphorus']),
-            'potassium': float(row['potassium']),
+            'ec': ec,
+            'ec_status': ec_status,
+            'nitrogen': float(row.get('nitrogen', 72.0)),
+            'phosphorus': float(row.get('phosphorus', 58.0)),
+            'potassium': float(row.get('potassium', 85.0)),
             'is_simulated': bool(row.get('is_simulated', 0)),
-            'last_update': row['timestamp']
+            'last_update': row.get('timestamp', 'Just now')
         }
     })
 
@@ -69,11 +82,11 @@ def get_sensor_nodes():
     """Returns active sensor nodes list with real status (SN-101, SN-102, SN-201, SN-305)."""
     devices = query_db("""
         SELECT d.device_id, d.device_name, z.zone_name, d.status, d.battery_level, d.last_heartbeat_at,
-               sd.moisture_value, sd.temperature
+               sd.moisture_value, sd.temperature, sd.ec_salinity, sd.humidity
         FROM devices d
         LEFT JOIN zones z ON d.zone_id = z.zone_id
         LEFT JOIN (
-            SELECT device_id, moisture_value, temperature
+            SELECT device_id, moisture_value, temperature, ec_salinity, humidity
             FROM sensor_data
             WHERE record_id IN (
                 SELECT MAX(record_id) FROM sensor_data GROUP BY device_id
@@ -89,7 +102,7 @@ def get_sensor_nodes():
 def get_temperature_trends():
     """Returns hourly temperature trend data points for chart."""
     rows = query_db("""
-        SELECT DATE_FORMAT(timestamp, '%%H:%%i') as time_label, temperature, moisture_value
+        SELECT DATE_FORMAT(timestamp, '%%H:%%i') as time_label, temperature, moisture_value, ec_salinity, humidity
         FROM sensor_data
         WHERE device_id = 'SN-101'
         ORDER BY timestamp ASC
@@ -102,21 +115,38 @@ def get_temperature_trends():
 def run_deep_soil_analysis():
     """Performs algorithmic agronomic evaluation on current soil chemistry."""
     latest = query_db("""
-        SELECT moisture_value, temperature, ph_level, nitrogen, phosphorus, potassium 
+        SELECT moisture_value, temperature, humidity, ph_level, ec_salinity, nitrogen, phosphorus, potassium 
         FROM sensor_data 
         ORDER BY timestamp DESC LIMIT 1
     """, one=True)
     
+    if not latest:
+        latest = {
+            'moisture_value': 45.0, 'temperature': 28.0, 'humidity': 62.0,
+            'ph_level': 6.5, 'ec_salinity': 1.85, 'nitrogen': 72.0,
+            'phosphorus': 58.0, 'potassium': 85.0
+        }
+
     n = float(latest['nitrogen'])
     p = float(latest['phosphorus'])
     k = float(latest['potassium'])
     moisture = float(latest['moisture_value'])
+    ec = float(latest.get('ec_salinity', 1.85))
+    humidity = float(latest.get('humidity', 62.0))
 
     recommendations = []
     if moisture < 35.0:
         recommendations.append("Immediate 45-minute drip irrigation recommended to restore root zone moisture.")
     elif moisture > 65.0:
         recommendations.append("Foliage and soil are saturated; delay next watering cycle to prevent root rot.")
+
+    if ec > 2.8:
+        recommendations.append(f"Soil Electrical Conductivity is high ({ec:.2f} mS/cm). Perform leaching irrigation with low-salinity water to flush salts.")
+    elif ec < 0.8:
+        recommendations.append(f"Electrical Conductivity is low ({ec:.2f} mS/cm), indicating dilute nutrients. Supplement with balanced fertigation.")
+
+    if humidity > 80.0:
+        recommendations.append(f"High canopy humidity ({humidity:.1f}%). Increase greenhouse ventilation or prune lower foliage to deter foliar pathogens.")
 
     if n < 60.0:
         recommendations.append("Nitrogen levels are low; top-dress with calcium nitrate or organic compost tea.")
