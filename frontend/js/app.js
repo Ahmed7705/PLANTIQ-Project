@@ -527,11 +527,47 @@ const App = {
       this.heroSlideTimer = null;
     }
 
-    const slides = document.querySelectorAll('.hero-bg-slide');
-    const dots = document.querySelectorAll('.hero-dot-btn');
+    const slides = document.querySelectorAll('.showcase-slide');
+    const tabs = document.querySelectorAll('.showcase-tab');
     if (!slides.length) return;
 
     this.currentHeroSlide = 0;
+
+    // Bilingual Telemetry Presets per slide
+    const isAr = I18N.currentLang === 'ar';
+    const telemetryData = isAr ? [
+      {
+        top: { title: 'مسح جوي بالدرون (LiDAR)', sub: 'القطاع ب • مسح متعدد الأطياف 4K' },
+        left: { val: '38% رطوبة التربة', sub: 'معايرة حساسات التربة: مثالية' },
+        right: { val: 'الرادع الصوتي الذكي', sub: 'مفعل • درع الحماية الآلي' }
+      },
+      {
+        top: { title: 'البيوت المحمية المؤتمتة', sub: 'المناخ الزراعي • 24.5°C مثالي' },
+        left: { val: '92% رطوبة نسبية', sub: 'دورة الرذاذ الآلي نشطة' },
+        right: { val: 'مستوى CO2: 850ppm', sub: 'تعظيم كفاءة التمثيل الضوئي' }
+      },
+      {
+        top: { title: 'مستشعرات التربة العميقة IoT', sub: 'مجسات NPK والتوصيل الكهربائي' },
+        left: { val: 'NPK: 140-45-180', sub: 'توازن المغذيات: مثالي' },
+        right: { val: 'حرارة منطقة الجذور: 21°C', sub: 'مؤشر تهوية التربة ممتاز' }
+      }
+    ] : [
+      {
+        top: { title: 'LiDAR Drone Field Scan', sub: 'Sector B • 4K NDVI Multi-spectral' },
+        left: { val: '38% Moisture', sub: 'Soil Telemetry: Calibrated' },
+        right: { val: 'Acoustic Sentinel', sub: 'Armed • Automated Pest Shield' }
+      },
+      {
+        top: { title: 'Smart Automated Greenhouse', sub: 'Climate Matrix • 24.5°C Optimal' },
+        left: { val: '92% RH Humidity', sub: 'Misting Cycle Active' },
+        right: { val: 'CO2 Level: 850ppm', sub: 'Photosynthesis Maximized' }
+      },
+      {
+        top: { title: 'IoT Deep Soil Telemetry', sub: 'Multi-Depth NPK & EC Probes' },
+        left: { val: 'NPK: 140-45-180', sub: 'Nutrient Balance: Ideal' },
+        right: { val: 'Root Zone Temp: 21°C', sub: 'Aeration Index: Excellent' }
+      }
+    ];
 
     const setSlide = (idx) => {
       this.currentHeroSlide = idx;
@@ -539,15 +575,35 @@ const App = {
         if (i === idx) s.classList.add('active');
         else s.classList.remove('active');
       });
-      dots.forEach((d, i) => {
-        if (i === idx) d.classList.add('active');
-        else d.classList.remove('active');
+      tabs.forEach((t, i) => {
+        if (i === idx) t.classList.add('active');
+        else t.classList.remove('active');
       });
+
+      // Update telemetry text dynamically if elements exist
+      const tData = telemetryData[idx];
+      const topTitle = document.querySelector('.hud-top-chip .hud-title');
+      const topSub = document.querySelector('.hud-top-chip .hud-sub');
+      const leftVal = document.querySelector('.hud-bottom-left .hud-val');
+      const leftSub = document.querySelector('.hud-bottom-left .hud-sub');
+      const rightVal = document.querySelector('.hud-bottom-right .hud-val');
+      const rightSub = document.querySelector('.hud-bottom-right .hud-sub');
+
+      if (topTitle && tData) {
+        topTitle.textContent = tData.top.title;
+        topSub.textContent = tData.top.sub;
+        leftVal.textContent = tData.left.val;
+        leftSub.textContent = tData.left.sub;
+        rightVal.textContent = tData.right.val;
+        rightSub.textContent = tData.right.sub;
+      }
     };
 
-    dots.forEach((dot) => {
-      dot.addEventListener('click', (e) => {
-        const idx = parseInt(e.target.dataset.idx, 10);
+    tabs.forEach((tab) => {
+      tab.addEventListener('click', (e) => {
+        const btn = e.target.closest('.showcase-tab');
+        if (!btn) return;
+        const idx = parseInt(btn.dataset.idx, 10);
         setSlide(idx);
         clearInterval(this.heroSlideTimer);
         this.heroSlideTimer = setInterval(() => {
@@ -590,95 +646,119 @@ const App = {
           </div>
         </header>
 
-        <!-- Dynamic Animated Hero Section with Background Crossfade -->
-        <section class="landing-hero-section">
-          <!-- Animated Background Slides -->
-          <div class="hero-bg-carousel">
-            <div class="hero-bg-slide active" data-slide="0">
-              <img src="/assets/scenery/slide_drone.jpg" alt="Autonomous Drone Field Scan">
-            </div>
-            <div class="hero-bg-slide" data-slide="1">
-              <img src="/assets/scenery/slide_greenhouse.jpg" alt="Smart Automated Greenhouse">
-            </div>
-            <div class="hero-bg-slide" data-slide="2">
-              <img src="/assets/scenery/slide_soil.jpg" alt="IoT Soil Telemetry Probe">
-            </div>
-          </div>
+        <!-- Next-Gen Split-Hero Section: Content + Crisp AgTech Showcase -->
+        <section class="landing-hero-split">
+          <!-- Ambient Radial Glows (Emerald & Lavender) -->
+          <div class="hero-ambient-glow glow-emerald"></div>
+          <div class="hero-ambient-glow glow-lavender"></div>
 
-          <!-- Deep Scrim & Radial Glow Overlays -->
-          <div class="hero-scrim-overlay"></div>
-
-          <!-- Glassmorphism Hero Content Container -->
-          <div class="hero-glass-container">
-            <!-- Floating HUD Telemetry Chips (Desktop only to prevent mobile clutter) -->
-            <div class="hero-hud-chips-row" style="display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin-bottom: 20px;">
-              <div class="hero-hud-chip">
+          <div class="hero-split-container">
+            <!-- Content Column -->
+            <div class="hero-split-content">
+              <!-- Dual Gradient Badge Pill -->
+              <div class="hero-badge-pill-gradient">
                 <span class="hud-pulse-dot"></span>
-                <span>LiDAR Drone Field Scan: Active</span>
+                <span data-i18n="landing_badge">${I18N.t('landing_badge')}</span>
               </div>
-              <div class="hero-hud-chip">
-                <span class="hud-pulse-dot" style="background:#38BDF8;box-shadow:0 0 10px #38BDF8;"></span>
-                <span>Soil Telemetry: 100% Calibrated</span>
+
+              <!-- Main Headline with Emerald to Lavender Gradient -->
+              <h1 class="hero-split-title">
+                <span data-i18n="landing_title">${I18N.t('landing_title')}</span>
+                <span class="hero-title-gradient">PlantIQ</span>
+              </h1>
+
+              <!-- Persuasive High-Contrast Description -->
+              <p class="hero-split-desc" data-i18n="landing_desc">
+                ${I18N.t('landing_desc')}
+              </p>
+
+              <!-- Dual Action Buttons -->
+              <div class="hero-split-actions">
+                <button class="btn-hero-primary-glow" onclick="App.navigate('dashboard')" data-i18n="landing_cta_dash">
+                  ${Icons.dashboard} <span>${I18N.t('landing_cta_dash')}</span> <span class="btn-cta-arrow">→</span>
+                </button>
+                <button class="btn-hero-secondary-lavender" onclick="document.getElementById('features-section').scrollIntoView({behavior: 'smooth'})" data-i18n="landing_cta_learn">
+                  ${Icons.activity} <span>${I18N.t('landing_cta_learn')}</span>
+                </button>
               </div>
-              <div class="hero-hud-chip">
-                <span class="hud-pulse-dot" style="background:#A68BC7;box-shadow:0 0 10px #A68BC7;"></span>
-                <span>Acoustic Sentinel: Armed</span>
+
+              <!-- Frosted Glass Unified Metrics Ribbon -->
+              <div class="hero-metrics-glass-card">
+                <div class="metric-glass-col">
+                  <div class="metric-glass-number emerald">98%</div>
+                  <div class="metric-glass-label" data-i18n="stat_accuracy">${I18N.t('stat_accuracy')}</div>
+                </div>
+                <div class="metric-glass-divider"></div>
+                <div class="metric-glass-col">
+                  <div class="metric-glass-number lavender">24/7</div>
+                  <div class="metric-glass-label" data-i18n="stat_monitoring">${I18N.t('stat_monitoring')}</div>
+                </div>
+                <div class="metric-glass-divider"></div>
+                <div class="metric-glass-col">
+                  <div class="metric-glass-number sage">50+</div>
+                  <div class="metric-glass-label" data-i18n="stat_diseases">${I18N.t('stat_diseases')}</div>
+                </div>
               </div>
             </div>
 
-            <!-- Glowing Badge -->
-            <div>
-              <div class="hero-badge-pill" data-i18n="landing_badge">
-                ${Icons.leaf} ${I18N.t('landing_badge')}
+            <!-- Visual Showcase Column: Crystal-Clear High-Res Imagery with Real HUD Telemetry -->
+            <div class="hero-split-visual">
+              <div class="showcase-frame">
+                <!-- Crisp Images: 100% Sharp, Zero Milky Fog -->
+                <div class="showcase-carousel">
+                  <div class="showcase-slide active" data-slide="0">
+                    <img src="/assets/scenery/slide_drone.jpg" alt="Autonomous Drone Field Scan">
+                  </div>
+                  <div class="showcase-slide" data-slide="1">
+                    <img src="/assets/scenery/slide_greenhouse.jpg" alt="Smart Automated Greenhouse">
+                  </div>
+                  <div class="showcase-slide" data-slide="2">
+                    <img src="/assets/scenery/slide_soil.jpg" alt="IoT Soil Telemetry Probe">
+                  </div>
+                </div>
+
+                <!-- Deep Subtle Scrim only at bottom for badge legibility -->
+                <div class="showcase-scrim"></div>
+
+                <!-- Floating Glass HUD Telemetry Cards -->
+                <div class="showcase-hud-chip hud-top-chip">
+                  <span class="hud-pulse-dot" style="background:#10B981;box-shadow:0 0 10px #10B981;"></span>
+                  <div>
+                    <div class="hud-title">${I18N.currentLang === 'ar' ? 'مسح جوي بالدرون (LiDAR)' : 'LiDAR Drone Field Scan'}</div>
+                    <div class="hud-sub">${I18N.currentLang === 'ar' ? 'القطاع ب • مسح متعدد الأطياف 4K' : 'Sector B • 4K NDVI Multi-spectral'}</div>
+                  </div>
+                </div>
+
+                <div class="showcase-hud-card hud-bottom-left">
+                  <div class="hud-icon-wrap sage-bg">${Icons.soil}</div>
+                  <div>
+                    <div class="hud-val">${I18N.currentLang === 'ar' ? '38% رطوبة التربة' : '38% Moisture'}</div>
+                    <div class="hud-sub">${I18N.currentLang === 'ar' ? 'معايرة حساسات التربة: مثالية' : 'Soil Telemetry: Calibrated'}</div>
+                  </div>
+                </div>
+
+                <div class="showcase-hud-card hud-bottom-right">
+                  <div class="hud-icon-wrap lavender-bg">${Icons.shield}</div>
+                  <div>
+                    <div class="hud-val">${I18N.currentLang === 'ar' ? 'الرادع الصوتي الذكي' : 'Acoustic Sentinel'}</div>
+                    <div class="hud-sub">${I18N.currentLang === 'ar' ? 'مفعل • درع الحماية الآلي' : 'Armed • Automated Pest Shield'}</div>
+                  </div>
+                </div>
+
+                <!-- Scene Switcher Navigation Tabs -->
+                <div class="showcase-nav-pills">
+                  <button class="showcase-tab active" data-idx="0" title="Drone Field Scanning">
+                    <span class="tab-indicator"></span> 🚁 <span>${I18N.currentLang === 'ar' ? 'مسح الدرون' : 'Drone Scan'}</span>
+                  </button>
+                  <button class="showcase-tab" data-idx="1" title="Automated Greenhouse">
+                    <span class="tab-indicator"></span> 🌿 <span>${I18N.currentLang === 'ar' ? 'البيوت المحمية' : 'Greenhouse'}</span>
+                  </button>
+                  <button class="showcase-tab" data-idx="2" title="IoT Soil Telemetry">
+                    <span class="tab-indicator"></span> 🌱 <span>${I18N.currentLang === 'ar' ? 'حساسات التربة' : 'Soil IoT'}</span>
+                  </button>
+                </div>
               </div>
             </div>
-
-            <!-- Main Headline -->
-            <h1 class="hero-title">
-              <span data-i18n="landing_title">${I18N.t('landing_title')}</span>
-              <span class="hero-title-accent">PlantIQ</span>
-            </h1>
-
-            <!-- Description -->
-            <p class="hero-desc" data-i18n="landing_desc">
-              ${I18N.t('landing_desc')}
-            </p>
-
-            <!-- Action Buttons -->
-            <div class="hero-actions">
-              <button class="btn-hero-primary" onclick="App.navigate('dashboard')" data-i18n="landing_cta_dash">
-                ${Icons.dashboard} ${I18N.t('landing_cta_dash')}
-              </button>
-              <button class="btn-hero-secondary" onclick="App.navigate('login')" data-i18n="sign_in">
-                ${Icons.shield} ${I18N.t('sign_in')}
-              </button>
-              <button class="btn-hero-secondary btn-hero-learn" onclick="document.getElementById('features-section').scrollIntoView({behavior: 'smooth'})" data-i18n="landing_cta_learn">
-                ${I18N.t('landing_cta_learn')}
-              </button>
-            </div>
-
-            <!-- Glass Statistics Grid -->
-            <div class="hero-stats-glass-grid">
-              <div class="hero-stat-card">
-                <div class="hero-stat-num">98%</div>
-                <div class="hero-stat-label" data-i18n="stat_accuracy">${I18N.t('stat_accuracy')}</div>
-              </div>
-              <div class="hero-stat-card">
-                <div class="hero-stat-num" style="color: #85709F;">24/7</div>
-                <div class="hero-stat-label" data-i18n="stat_monitoring">${I18N.t('stat_monitoring')}</div>
-              </div>
-              <div class="hero-stat-card">
-                <div class="hero-stat-num">50+</div>
-                <div class="hero-stat-label" data-i18n="stat_diseases">${I18N.t('stat_diseases')}</div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Carousel Dots Navigation -->
-          <div class="hero-carousel-nav" id="hero-carousel-nav">
-            <button class="hero-dot-btn active" data-idx="0" title="Drone Field Scanning" aria-label="Slide 1"></button>
-            <button class="hero-dot-btn" data-idx="1" title="Automated Greenhouse" aria-label="Slide 2"></button>
-            <button class="hero-dot-btn" data-idx="2" title="IoT Soil Telemetry" aria-label="Slide 3"></button>
           </div>
         </section>
 
