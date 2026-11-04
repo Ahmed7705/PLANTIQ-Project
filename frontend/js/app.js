@@ -105,10 +105,17 @@ const App = {
       this.fetchNotifications();
     });
 
-    // Close dropdowns on outside click
-    document.addEventListener('click', () => {
+    // Close dropdowns & drawer on outside click
+    document.addEventListener('click', (e) => {
       userDropdown.classList.remove('show');
       notifDropdown.classList.remove('show');
+      const sidebar = document.getElementById('app-sidebar');
+      const menuBtn = document.getElementById('mobile-menu-toggle');
+      if (sidebar && sidebar.classList.contains('open')) {
+        if (!sidebar.contains(e.target) && !menuBtn.contains(e.target)) {
+          sidebar.classList.remove('open');
+        }
+      }
     });
 
     // Dropdown items

@@ -24,6 +24,7 @@ user_token, user_user = get_auth_data("yara", "farmer@plant")
 
 VIEWPORTS = {
     "desktop": {"width": 1440, "height": 900},
+    "tablet": {"width": 820, "height": 1180},
     "mobile": {"width": 390, "height": 844}
 }
 
@@ -156,19 +157,19 @@ with sync_playwright() as p:
         # A. Public pages
         for route, title in PUBLIC_PAGES:
             test_page(route, title, None, None, "en")
-            if vp_name == "mobile":
+            if vp_name in ("mobile", "tablet"):
                 test_page(route, title, None, None, "ar")
 
         # B. User pages
         for route, title in USER_PAGES:
             test_page(route, title, user_token, user_user, "en")
-            if vp_name == "mobile":
+            if vp_name in ("mobile", "tablet"):
                 test_page(route, title, user_token, user_user, "ar")
 
         # C. Admin pages
         for route, title in ADMIN_PAGES:
             test_page(route, title, admin_token, admin_user, "en")
-            if vp_name == "mobile":
+            if vp_name in ("mobile", "tablet"):
                 test_page(route, title, admin_token, admin_user, "ar")
 
         context.close()
