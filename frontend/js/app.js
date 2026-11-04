@@ -1405,27 +1405,27 @@ const App = {
       resultArea.innerHTML = `
         <div class="prescription-container">
           <div class="prescription-grid">
-            <div class="prescription-card">
+            <div class="prescription-card" style="border-top-color: #A8B59A;">
               <div class="prescription-card-title">Irrigation Action (الري)</div>
-              <div class="prescription-card-value" style="color: #3B82F6;">${p.irrigation_action || 'Maintain Standard Cycle'}</div>
+              <div class="prescription-card-value" style="color: #A8B59A;">${p.irrigation_action || 'Maintain Standard Cycle'}</div>
               <div class="prescription-card-notes">${p.irrigation_schedule || 'Monitor soil moisture before next irrigation.'}</div>
             </div>
 
-            <div class="prescription-card" style="border-top-color: #10B981;">
+            <div class="prescription-card" style="border-top-color: #A8B59A;">
               <div class="prescription-card-title">Nitrogen (N) - النيتروجين</div>
-              <div class="prescription-card-value">${p.nitrogen_action || 'Balanced'}</div>
+              <div class="prescription-card-value" style="color: #A8B59A;">${p.nitrogen_action || 'Balanced'}</div>
               <div class="prescription-card-notes">${p.nitrogen_dosage || 'Optimal vegetative status.'}</div>
             </div>
 
-            <div class="prescription-card" style="border-top-color: #F59E0B;">
+            <div class="prescription-card" style="border-top-color: #C8B6E2;">
               <div class="prescription-card-title">Phosphorus (P) - الفوسفور</div>
-              <div class="prescription-card-value">${p.phosphorus_action || 'Balanced'}</div>
+              <div class="prescription-card-value" style="color: #C8B6E2;">${p.phosphorus_action || 'Balanced'}</div>
               <div class="prescription-card-notes">${p.phosphorus_dosage || 'Good root development support.'}</div>
             </div>
 
-            <div class="prescription-card" style="border-top-color: #8B5CF6;">
+            <div class="prescription-card" style="border-top-color: #A68BC7;">
               <div class="prescription-card-title">Potassium (K) - البوتاسيوم</div>
-              <div class="prescription-card-value">${p.potassium_action || 'Balanced'}</div>
+              <div class="prescription-card-value" style="color: #A68BC7;">${p.potassium_action || 'Balanced'}</div>
               <div class="prescription-card-notes">${p.potassium_dosage || 'Supports crop immunity.'}</div>
             </div>
           </div>
@@ -1557,12 +1557,12 @@ const App = {
 
           <div style="width: 100%; height: 180px; position: relative;">
             <svg viewBox="0 0 ${chartW} ${chartH}" style="width: 100%; height: 100%; overflow: visible;">
-              <polyline fill="none" stroke="#10B981" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="${coords}" />
+              <polyline fill="none" stroke="#A8B59A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="${coords}" />
               <!-- Points -->
               ${points.map((p, idx) => {
                 const x = (idx / (points.length - 1)) * chartW;
                 const y = chartH - ((p.moisture_value - minVal) / (maxVal - minVal)) * chartH;
-                return `<circle cx="${x}" cy="${y}" r="4" fill="#10B981" />`;
+                return `<circle cx="${x}" cy="${y}" r="4" fill="#A8B59A" />`;
               }).join('')}
             </svg>
           </div>
@@ -1578,9 +1578,9 @@ const App = {
             <div style="position: relative; width: 120px; height: 120px;">
               <svg viewBox="0 0 36 36" style="width: 100%; height: 100%; transform: rotate(-90deg);">
                 <circle cx="18" cy="18" r="15.915" fill="none" stroke="var(--bg-surface-elevated)" stroke-width="3.5" />
-                <circle cx="18" cy="18" r="15.915" fill="none" stroke="#10B981" stroke-width="3.8" stroke-dasharray="${dist.healthy} ${100 - dist.healthy}" stroke-dashoffset="0" />
-                <circle cx="18" cy="18" r="15.915" fill="none" stroke="#F59E0B" stroke-width="3.8" stroke-dasharray="${dist.at_risk} ${100 - dist.at_risk}" stroke-dashoffset="-${dist.healthy}" />
-                <circle cx="18" cy="18" r="15.915" fill="none" stroke="#EF4444" stroke-width="3.8" stroke-dasharray="${dist.diseased} ${100 - dist.diseased}" stroke-dashoffset="-${dist.healthy + dist.at_risk}" />
+                <circle cx="18" cy="18" r="15.915" fill="none" stroke="#A8B59A" stroke-width="3.8" stroke-dasharray="${dist.healthy} ${100 - dist.healthy}" stroke-dashoffset="0" />
+                <circle cx="18" cy="18" r="15.915" fill="none" stroke="#A68BC7" stroke-width="3.8" stroke-dasharray="${dist.at_risk} ${100 - dist.at_risk}" stroke-dashoffset="-${dist.healthy}" />
+                <circle cx="18" cy="18" r="15.915" fill="none" stroke="#E05A67" stroke-width="3.8" stroke-dasharray="${dist.diseased} ${100 - dist.diseased}" stroke-dashoffset="-${dist.healthy + dist.at_risk}" />
               </svg>
               <div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 800; font-size: 1.4rem;">
                 ${dist.healthy}%
@@ -1588,9 +1588,9 @@ const App = {
             </div>
 
             <div style="display: flex; gap: 14px; font-size: 0.8rem; margin-top: 14px;">
-              <span style="color: #10B981;">● ${I18N.t('healthy')} ${dist.healthy}%</span>
-              <span style="color: #F59E0B;">● ${I18N.t('at_risk')} ${dist.at_risk}%</span>
-              <span style="color: #EF4444;">● ${I18N.t('diseased')} ${dist.diseased}%</span>
+              <span style="color: #A8B59A;">● ${I18N.t('healthy')} ${dist.healthy}%</span>
+              <span style="color: #A68BC7;">● ${I18N.t('at_risk')} ${dist.at_risk}%</span>
+              <span style="color: #E05A67;">● ${I18N.t('diseased')} ${dist.diseased}%</span>
             </div>
           </div>
         </div>
@@ -1680,9 +1680,9 @@ const App = {
           <div class="gauge-circle">
             <svg viewBox="0 0 100 100">
               <circle class="gauge-track" cx="50" cy="50" r="40" />
-              <circle class="gauge-fill" cx="50" cy="50" r="40" stroke="#10B981" stroke-dasharray="251.2" stroke-dashoffset="${251.2 - (251.2 * m.moisture) / 100}" />
+              <circle class="gauge-fill" cx="50" cy="50" r="40" stroke="#A8B59A" stroke-dasharray="251.2" stroke-dashoffset="${251.2 - (251.2 * m.moisture) / 100}" />
             </svg>
-            <div class="gauge-value-text" style="color: #10B981;">${m.moisture}%</div>
+            <div class="gauge-value-text" style="color: #A8B59A;">${m.moisture}%</div>
           </div>
           <span class="badge badge-optimal">${I18N.translateStatus(m.moisture_status || 'Optimal')}</span>
         </div>
@@ -1719,9 +1719,9 @@ const App = {
           <div class="gauge-circle">
             <svg viewBox="0 0 100 100">
               <circle class="gauge-track" cx="50" cy="50" r="40" />
-              <circle class="gauge-fill" cx="50" cy="50" r="40" stroke="#8B5CF6" stroke-dasharray="251.2" stroke-dashoffset="${251.2 - (251.2 * Math.min(1.0, (m.ec || 1.85) / 5.0))}" />
+              <circle class="gauge-fill" cx="50" cy="50" r="40" stroke="#A68BC7" stroke-dasharray="251.2" stroke-dashoffset="${251.2 - (251.2 * Math.min(1.0, (m.ec || 1.85) / 5.0))}" />
             </svg>
-            <div class="gauge-value-text" style="color: #8B5CF6; font-size: 1.15rem;">${m.ec || 1.85}<span style="font-size: 0.65rem; color: var(--text-muted); display: block;">mS/cm</span></div>
+            <div class="gauge-value-text" style="color: #A68BC7; font-size: 1.15rem;">${m.ec || 1.85}<span style="font-size: 0.65rem; color: var(--text-muted); display: block;">mS/cm</span></div>
           </div>
           <span class="badge ${parseFloat(m.ec || 1.85) > 3.0 ? 'badge-warning' : 'badge-optimal'}">${I18N.translateStatus(m.ec_status || 'Normal')}</span>
         </div>
@@ -1758,7 +1758,7 @@ const App = {
                 <strong>${m.nitrogen} mg/kg</strong>
               </div>
               <div class="progress-track">
-                <div class="progress-bar" style="width: ${(m.nitrogen / 120) * 100}%; background-color: #10B981;"></div>
+                <div class="progress-bar" style="width: ${(m.nitrogen / 120) * 100}%; background-color: #A8B59A;"></div>
               </div>
             </div>
 
@@ -1768,7 +1768,7 @@ const App = {
                 <strong>${m.phosphorus} mg/kg</strong>
               </div>
               <div class="progress-track">
-                <div class="progress-bar" style="width: ${(m.phosphorus / 100) * 100}%; background-color: #F59E0B;"></div>
+                <div class="progress-bar" style="width: ${(m.phosphorus / 100) * 100}%; background-color: #C8B6E2;"></div>
               </div>
             </div>
 
@@ -1778,7 +1778,7 @@ const App = {
                 <strong>${m.potassium} mg/kg</strong>
               </div>
               <div class="progress-track">
-                <div class="progress-bar" style="width: ${(m.potassium / 120) * 100}%; background-color: #10B981;"></div>
+                <div class="progress-bar" style="width: ${(m.potassium / 120) * 100}%; background-color: #A68BC7;"></div>
               </div>
             </div>
 
@@ -1967,7 +1967,7 @@ const App = {
                   </td>
                   <td>
                     <strong>${I18N.translateDisease(h.disease_name)}</strong>
-                    <div style="font-size: 0.75rem; color: ${h.health_status === 'HEALTHY' ? '#10B981' : (h.health_status === 'AT_RISK' ? '#F59E0B' : '#EF4444')};">
+                    <div style="font-size: 0.75rem; color: ${h.health_status === 'HEALTHY' ? '#A8B59A' : (h.health_status === 'AT_RISK' ? '#E09F5A' : '#E05A67')};">
                       ${I18N.translateHealthStatus(h.health_status)}
                     </div>
                   </td>
@@ -2253,7 +2253,7 @@ const App = {
               </div>
               <div>
                 <span style="color: var(--text-dim);" data-i18n="battery">${I18N.t('battery')}:</span>
-                <div style="color: ${d.battery_level < 20 ? '#EF4444' : '#10B981'}; font-weight: 700;">${d.battery_level}%</div>
+                <div style="color: ${d.battery_level < 20 ? '#E05A67' : '#A8B59A'}; font-weight: 700;">${d.battery_level}%</div>
               </div>
               <div>
                 <span style="color: var(--text-dim);" data-i18n="firmware">${I18N.t('firmware')}:</span>
@@ -2463,7 +2463,7 @@ const App = {
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 14px; margin-bottom: 24px;">
           <div class="card" style="background: var(--bg-surface-elevated); padding: 14px;">
             <span style="font-size: 0.78rem; color: var(--text-dim);">${I18N.t("avg_moisture")}</span>
-            <div style="font-size: 1.4rem; font-weight: 800; color: #10B981;">${s.avg_moisture}%</div>
+            <div style="font-size: 1.4rem; font-weight: 800; color: #A8B59A;">${s.avg_moisture}%</div>
           </div>
           <div class="card" style="background: var(--bg-surface-elevated); padding: 14px;">
             <span style="font-size: 0.78rem; color: var(--text-dim);">${I18N.t("avg_temp")}</span>

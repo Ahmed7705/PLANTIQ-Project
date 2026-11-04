@@ -1,25 +1,36 @@
 /* ==========================================================================
    PLANTIQ Design System & Production Stylesheet
-   Agricultural Emerald + Dark Carbon / Light Snow + RTL Bidirectional
+   Lavender Plant Palette (Botanical Leaf Green #A8B59A + Soft Lavender Florals)
+   Dominant Color: #A8B59A (Lavender Leaf Green)
+   Warm White Surfaces: #F7F5F0 | Light Lavender: #C8B6E2 | Medium: #A68BC7 | Dark: #85709F
    ========================================================================== */
 
 :root {
-  /* Brand Accents */
-  --primary: #10B981;
-  --primary-hover: #059669;
-  --primary-active: #047857;
-  --primary-light: rgba(16, 185, 129, 0.12);
-  --primary-glow: rgba(16, 185, 129, 0.25);
+  /* Brand Accents - Lavender Plant Palette */
+  --primary: #A8B59A;            /* أخضر أوراق الخزامى - Dominant Leaf Green */
+  --primary-hover: #96A387;      /* Richer leaf green hover */
+  --primary-active: #828F75;     /* Deep leaf green active */
+  --primary-light: rgba(168, 181, 154, 0.18);
+  --primary-glow: rgba(168, 181, 154, 0.35);
+
+  /* Lavender Floral Tones */
+  --lavender-light: #C8B6E2;     /* بنفسجي لافندر فاتح */
+  --lavender-medium: #A68BC7;    /* بنفسجي خزامى متوسط */
+  --lavender-dark: #85709F;      /* بنفسجي خزامى داكن */
+  --lavender-light-alpha: rgba(200, 182, 226, 0.18);
+  --lavender-medium-alpha: rgba(166, 139, 199, 0.22);
+  --lavender-dark-alpha: rgba(133, 112, 159, 0.25);
+  --lavender-glow: rgba(166, 139, 199, 0.35);
 
   /* Status Colors */
-  --status-optimal: #10B981;
-  --status-optimal-bg: rgba(16, 185, 129, 0.12);
-  --status-warning: #F59E0B;
-  --status-warning-bg: rgba(245, 158, 11, 0.12);
-  --status-critical: #EF4444;
-  --status-critical-bg: rgba(239, 68, 68, 0.12);
-  --status-info: #3B82F6;
-  --status-info-bg: rgba(59, 130, 246, 0.12);
+  --status-optimal: #A8B59A;     /* Dominant Lavender Leaf Green for Healthy/Optimal */
+  --status-optimal-bg: rgba(168, 181, 154, 0.18);
+  --status-warning: #E09F5A;     /* Warm Amber */
+  --status-warning-bg: rgba(224, 159, 90, 0.15);
+  --status-critical: #E05A67;    /* Soft Crimson */
+  --status-critical-bg: rgba(224, 90, 103, 0.15);
+  --status-info: #A68BC7;        /* Medium Lavender for Info */
+  --status-info-bg: rgba(166, 139, 199, 0.18);
 
   /* Typography */
   --font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
@@ -36,34 +47,34 @@
   --transition-normal: 0.25s ease;
 }
 
-/* Dark Mode Theme (Default / Report Aesthetic) */
+/* Dark Mode Theme (Botanical Lavender Night Aesthetic) */
 body.dark-mode {
-  --bg-app: #0B0F17;
-  --bg-surface: #111827;
-  --bg-surface-elevated: #1F2937;
-  --bg-input: #0F172A;
-  --border-color: #1F2937;
-  --border-color-light: #374151;
-  --text-main: #F9FAFB;
-  --text-muted: #9CA3AF;
-  --text-dim: #6B7280;
-  --shadow-subtle: 0 4px 12px rgba(0, 0, 0, 0.35);
-  --shadow-elevated: 0 10px 25px rgba(0, 0, 0, 0.45);
+  --bg-app: #120F1A;             /* Deep botanical dark night */
+  --bg-surface: #1B1626;         /* Refined card surface with lavender undertone */
+  --bg-surface-elevated: #252033;/* Elevated card */
+  --bg-input: #161222;           /* Input field */
+  --border-color: rgba(168, 181, 154, 0.22);       /* Lavender Leaf Green border */
+  --border-color-light: rgba(166, 139, 199, 0.28); /* Medium Lavender border */
+  --text-main: #F7F5F0;          /* أبيض دافئ للخلفيات والنصوص الرئيسية */
+  --text-muted: #C8B6E2;         /* بنفسجي لافندر فاتح for labels & secondary text */
+  --text-dim: #85709F;           /* بنفسجي خزامى داكن for subtle/dim text */
+  --shadow-subtle: 0 4px 16px rgba(10, 8, 16, 0.45);
+  --shadow-elevated: 0 12px 32px rgba(10, 8, 16, 0.65);
 }
 
-/* Light Mode Theme */
+/* Light Mode Theme (Warm Lavender Bloom Aesthetic) */
 body.light-mode {
-  --bg-app: #F8FAFC;
-  --bg-surface: #FFFFFF;
-  --bg-surface-elevated: #F1F5F9;
-  --bg-input: #F8FAFC;
-  --border-color: #E2E8F0;
-  --border-color-light: #CBD5E1;
-  --text-main: #0F172A;
-  --text-muted: #64748B;
-  --text-dim: #94A3B8;
-  --shadow-subtle: 0 4px 12px rgba(0, 0, 0, 0.05);
-  --shadow-elevated: 0 10px 25px rgba(0, 0, 0, 0.08);
+  --bg-app: #F7F5F0;             /* أبيض دافئ للخلفيات (Exact User Spec!) */
+  --bg-surface: #FFFFFF;         /* Crisp white card surface */
+  --bg-surface-elevated: #EDE8DF;/* Warm leaf-tinted elevated surface */
+  --bg-input: #FFFFFF;
+  --border-color: rgba(168, 181, 154, 0.35);        /* Lavender Leaf Green border */
+  --border-color-light: rgba(166, 139, 199, 0.3);  /* Lavender border */
+  --text-main: #241E30;          /* Deep lavender slate */
+  --text-muted: #645A73;         /* Medium lavender gray */
+  --text-dim: #8E849E;           /* Soft muted lavender */
+  --shadow-subtle: 0 4px 14px rgba(133, 112, 159, 0.08);
+  --shadow-elevated: 0 12px 28px rgba(133, 112, 159, 0.14);
 }
 
 /* Reset & Base */
@@ -161,8 +172,9 @@ body.rtl-mode,
 .brand-icon-wrapper {
   width: 36px;
   height: 36px;
-  background-color: var(--primary-light);
+  background: linear-gradient(135deg, rgba(168, 181, 154, 0.25) 0%, rgba(166, 139, 199, 0.25) 100%);
   color: var(--primary);
+  border: 1px solid rgba(168, 181, 154, 0.4);
   border-radius: var(--radius-md);
   display: flex;
   align-items: center;
@@ -227,6 +239,7 @@ body.rtl-mode,
   color: var(--primary);
   background-color: var(--primary-light);
   font-weight: 600;
+  border-inline-start: 3px solid var(--primary);
 }
 
 .nav-item svg {
@@ -262,14 +275,15 @@ body.rtl-mode,
   width: 34px;
   height: 34px;
   border-radius: var(--radius-full);
-  background: linear-gradient(135deg, var(--primary), #059669);
-  color: #FFFFFF;
+  background: linear-gradient(135deg, var(--primary) 0%, var(--lavender-medium) 100%);
+  color: #120F1A;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: 700;
+  font-weight: 800;
   font-size: 0.9rem;
   flex-shrink: 0;
+  box-shadow: 0 2px 8px rgba(168, 181, 154, 0.25);
 }
 
 .user-compact-info {
@@ -389,7 +403,7 @@ body.rtl-mode,
 .mode-badge.live {
   background-color: var(--status-optimal-bg);
   color: var(--status-optimal);
-  border: 1px solid rgba(16, 185, 129, 0.3);
+  border: 1px solid rgba(168, 181, 154, 0.45);
 }
 
 .header-btn {
@@ -722,11 +736,26 @@ body.rtl-mode,
 
 .btn-primary {
   background-color: var(--primary);
-  color: #FFFFFF;
+  color: #120F1A;
+  font-weight: 700;
+  border-color: rgba(168, 181, 154, 0.5);
+  box-shadow: 0 2px 8px rgba(168, 181, 154, 0.25);
 }
 
 .btn-primary:hover {
   background-color: var(--primary-hover);
+  color: #FFFFFF;
+  box-shadow: 0 4px 14px rgba(168, 181, 154, 0.4);
+}
+
+.btn-lavender {
+  background-color: var(--lavender-medium);
+  color: #FFFFFF;
+  font-weight: 600;
+}
+
+.btn-lavender:hover {
+  background-color: var(--lavender-dark);
 }
 
 .btn-secondary {
@@ -1068,9 +1097,9 @@ body.rtl-mode,
   inset: 0;
   z-index: 2;
   background: 
-    radial-gradient(circle at 50% 30%, rgba(16, 185, 129, 0.15) 0%, transparent 65%),
-    radial-gradient(circle at 80% 20%, rgba(59, 130, 246, 0.12) 0%, transparent 50%),
-    linear-gradient(180deg, rgba(11, 15, 25, 0.20) 0%, rgba(11, 15, 25, 0.40) 45%, rgba(11, 15, 25, 0.75) 85%, #0B0F19 100%);
+    radial-gradient(circle at 50% 30%, rgba(168, 181, 154, 0.22) 0%, transparent 65%),
+    radial-gradient(circle at 80% 20%, rgba(166, 139, 199, 0.18) 0%, transparent 50%),
+    linear-gradient(180deg, rgba(18, 15, 26, 0.20) 0%, rgba(18, 15, 26, 0.45) 45%, rgba(18, 15, 26, 0.85) 85%, #120F1A 100%);
   pointer-events: none;
 }
 
@@ -1082,13 +1111,13 @@ body.rtl-mode,
   width: 100%;
   margin: 0 auto;
   text-align: center;
-  background: rgba(11, 15, 25, 0.38);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border: 1px solid rgba(52, 211, 153, 0.32);
+  background: rgba(18, 15, 26, 0.55);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(168, 181, 154, 0.38);
   border-radius: 28px;
   padding: 50px 38px;
-  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.55), 0 0 35px rgba(16, 185, 129, 0.18);
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.65), 0 0 35px rgba(168, 181, 154, 0.22);
   animation: heroFadeIn 0.8s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -1110,10 +1139,10 @@ body.rtl-mode,
   gap: 8px;
   padding: 6px 14px;
   border-radius: 9999px;
-  background: rgba(11, 15, 25, 0.8);
+  background: rgba(18, 15, 26, 0.85);
   backdrop-filter: blur(10px);
-  border: 1px solid rgba(52, 211, 153, 0.3);
-  color: #E2E8F0;
+  border: 1px solid rgba(168, 181, 154, 0.35);
+  color: #F7F5F0;
   font-size: 0.82rem;
   font-weight: 600;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
@@ -1139,15 +1168,15 @@ body.rtl-mode,
   gap: 8px;
   padding: 8px 20px;
   border-radius: 9999px;
-  background: rgba(16, 185, 129, 0.16);
-  border: 1px solid rgba(52, 211, 153, 0.45);
-  color: #34D399;
+  background: rgba(168, 181, 154, 0.18);
+  border: 1px solid rgba(168, 181, 154, 0.5);
+  color: #A8B59A;
   font-size: 0.88rem;
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
   margin-bottom: 24px;
-  box-shadow: 0 0 20px rgba(16, 185, 129, 0.2);
+  box-shadow: 0 0 20px rgba(168, 181, 154, 0.25);
 }
 
 .hero-title {
@@ -1161,10 +1190,10 @@ body.rtl-mode,
 }
 
 .hero-title-accent {
-  background: linear-gradient(135deg, #A7F3D0 0%, #34D399 40%, #10B981 100%);
+  background: linear-gradient(135deg, #A8B59A 0%, #C8B6E2 50%, #A68BC7 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 0 24px rgba(16, 185, 129, 0.45));
+  filter: drop-shadow(0 0 24px rgba(168, 181, 154, 0.45));
 }
 
 .hero-desc {
@@ -1194,18 +1223,19 @@ body.rtl-mode,
   font-size: 1.05rem;
   font-weight: 700;
   border-radius: var(--radius-md);
-  background: linear-gradient(135deg, #10B981 0%, #059669 100%);
-  color: #FFFFFF;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  box-shadow: 0 8px 24px rgba(16, 185, 129, 0.4), 0 0 0 1px rgba(16, 185, 129, 0.3);
+  background: linear-gradient(135deg, #A8B59A 0%, #94A285 100%);
+  color: #120F1A;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  box-shadow: 0 8px 24px rgba(168, 181, 154, 0.4), 0 0 0 1px rgba(168, 181, 154, 0.3);
   cursor: pointer;
   transition: all 0.25s ease;
 }
 
 .btn-hero-primary:hover {
   transform: translateY(-2px);
-  box-shadow: 0 12px 30px rgba(16, 185, 129, 0.6);
-  background: linear-gradient(135deg, #34D399 0%, #10B981 100%);
+  box-shadow: 0 12px 30px rgba(168, 181, 154, 0.6);
+  background: linear-gradient(135deg, #B5C2A7 0%, #A8B59A 100%);
+  color: #120F1A;
 }
 
 .btn-hero-secondary {
@@ -1216,17 +1246,17 @@ body.rtl-mode,
   font-size: 1.05rem;
   font-weight: 600;
   border-radius: var(--radius-md);
-  background: rgba(255, 255, 255, 0.08);
-  color: #F8FAFC;
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(166, 139, 199, 0.15);
+  color: #F7F5F0;
+  border: 1px solid rgba(166, 139, 199, 0.4);
   backdrop-filter: blur(10px);
   cursor: pointer;
   transition: all 0.25s ease;
 }
 
 .btn-hero-secondary:hover {
-  background: rgba(255, 255, 255, 0.16);
-  border-color: rgba(52, 211, 153, 0.5);
+  background: rgba(166, 139, 199, 0.28);
+  border-color: rgba(200, 182, 226, 0.6);
   transform: translateY(-2px);
 }
 
@@ -1242,25 +1272,25 @@ body.rtl-mode,
 .hero-stat-card {
   padding: 18px 16px;
   border-radius: var(--radius-md);
-  background: rgba(11, 15, 25, 0.55);
+  background: rgba(18, 15, 26, 0.65);
   border: 1px solid rgba(255, 255, 255, 0.08);
   transition: all 0.3s ease;
 }
 
 .hero-stat-card:hover {
-  border-color: rgba(52, 211, 153, 0.4);
-  background: rgba(16, 185, 129, 0.08);
+  border-color: rgba(168, 181, 154, 0.5);
+  background: rgba(168, 181, 154, 0.12);
   transform: translateY(-3px);
 }
 
 .hero-stat-num {
   font-size: 2.4rem;
   font-weight: 850;
-  color: #34D399;
+  color: #A8B59A;
   letter-spacing: -0.02em;
   line-height: 1;
   margin-bottom: 6px;
-  text-shadow: 0 0 20px rgba(16, 185, 129, 0.4);
+  text-shadow: 0 0 20px rgba(168, 181, 154, 0.45);
 }
 
 .hero-stat-label {
@@ -1412,8 +1442,8 @@ body.rtl-mode,
 
 .landing-feature-card:hover {
   transform: translateY(-4px);
-  border-color: rgba(52, 211, 153, 0.4);
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+  border-color: rgba(168, 181, 154, 0.55);
+  box-shadow: 0 12px 30px rgba(168, 181, 154, 0.2);
 }
 
 .feature-card-title {
@@ -1905,7 +1935,7 @@ body.rtl-mode .toast {
 
 .ai-chat-header {
   padding: 16px 24px;
-  background: linear-gradient(135deg, rgba(16, 185, 129, 0.08) 0%, rgba(17, 24, 39, 0.6) 100%);
+  background: linear-gradient(135deg, rgba(168, 181, 154, 0.12) 0%, rgba(27, 22, 38, 0.7) 100%);
   border-bottom: 1px solid var(--border-color);
   display: flex;
   justify-content: space-between;
@@ -1924,12 +1954,12 @@ body.rtl-mode .toast {
   width: 44px;
   height: 44px;
   border-radius: 12px;
-  background: linear-gradient(135deg, #10B981 0%, #047857 100%);
+  background: linear-gradient(135deg, var(--primary) 0%, var(--lavender-dark) 100%);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #FFFFFF;
-  box-shadow: 0 0 16px rgba(16, 185, 129, 0.4);
+  color: #120F1A;
+  box-shadow: 0 0 16px rgba(168, 181, 154, 0.35);
 }
 
 .ai-telemetry-strip {
@@ -1983,11 +2013,11 @@ body.rtl-mode .toast {
 
 .ai-msg-avatar.user-avatar {
   background-color: var(--primary);
-  color: #FFFFFF;
+  color: #120F1A;
 }
 
 .ai-msg-avatar.bot-avatar {
-  background-color: #1F2937;
+  background-color: var(--bg-surface-elevated);
   color: var(--primary);
   border: 1px solid var(--primary);
 }
@@ -2002,7 +2032,8 @@ body.rtl-mode .toast {
 
 .ai-message.user .ai-msg-bubble {
   background: var(--primary);
-  color: #FFFFFF;
+  color: #120F1A;
+  font-weight: 500;
   border-bottom-right-radius: 4px;
 }
 
