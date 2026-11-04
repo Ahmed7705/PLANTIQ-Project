@@ -168,7 +168,7 @@ const App = {
     document.getElementById('app-sidebar').classList.remove('open');
 
     // Check if auth pages or fullwidth landing
-    const isAuthPage = screenName === 'login' || screenName === 'register' || screenName === 'landing' || screenName === 'verify-email' || screenName === 'forgot-password';
+    const isAuthPage = screenName === 'login' || screenName === 'register' || screenName === 'landing' || screenName === 'about' || screenName === 'verify-email' || screenName === 'forgot-password';
     const sidebar = document.getElementById('app-sidebar');
     const header = document.getElementById('app-header');
     const viewport = document.getElementById('app-viewport');
@@ -379,6 +379,10 @@ const App = {
         pageTitle.textContent = I18N.t('profile_title');
         this.renderProfile(viewport);
         break;
+      case 'about':
+        pageTitle.textContent = I18N.t('about_title');
+        this.renderAbout(viewport);
+        break;
       
       // Admin Screens
       case 'admin-dashboard':
@@ -533,39 +537,39 @@ const App = {
 
     this.currentHeroSlide = 0;
 
-    // Bilingual Telemetry Presets per slide
+    // Bilingual Telemetry Presets for PlantIQ IoT Field Station
     const isAr = I18N.currentLang === 'ar';
     const telemetryData = isAr ? [
       {
-        top: { title: 'مسح جوي بالدرون (LiDAR)', sub: 'القطاع ب • مسح متعدد الأطياف 4K' },
-        left: { val: '38% رطوبة التربة', sub: 'معايرة حساسات التربة: مثالية' },
-        right: { val: 'الرادع الصوتي الذكي', sub: 'مفعل • درع الحماية الآلي' }
+        top: { title: 'محطة الحقل الذكية بالطاقة الشمسية', sub: 'العقدة الرئيسية • استشعار التربة والأمراض والآفات' },
+        left: { val: '65% رطوبة التربة', sub: 'مجسات الرطوبة: مستوى مثالي' },
+        right: { val: 'الرادع الصوتي الذكي', sub: 'مفعل • درع الحماية الآلي من الآفات' }
       },
       {
-        top: { title: 'البيوت المحمية المؤتمتة', sub: 'المناخ الزراعي • 24.5°C مثالي' },
-        left: { val: '92% رطوبة نسبية', sub: 'دورة الرذاذ الآلي نشطة' },
-        right: { val: 'مستوى CO2: 850ppm', sub: 'تعظيم كفاءة التمثيل الضوئي' }
+        top: { title: 'تشخيص صحة الأوراق بالرؤية الحاسوبية', sub: 'كاميرا الحقل • كشف مبكر عن أعراض الأمراض' },
+        left: { val: '28°C حرارة المحيط', sub: 'البيئة الزراعية: متوازنة' },
+        right: { val: 'فحص الأوراق: سليم 100%', sub: 'مؤشر صحة الأوراق معافى' }
       },
       {
-        top: { title: 'مستشعرات التربة العميقة IoT', sub: 'مجسات NPK والتوصيل الكهربائي' },
-        left: { val: 'NPK: 140-45-180', sub: 'توازن المغذيات: مثالي' },
-        right: { val: 'حرارة منطقة الجذور: 21°C', sub: 'مؤشر تهوية التربة ممتاز' }
+        top: { title: 'شبكة التغطية الميدانية والرادار', sub: 'تغطية دائرية 360° لحماية كامل خطوط المحصول' },
+        left: { val: 'حساس الحركة PIR: نشط', sub: 'رصد فوري لأي اقتراب للطيور' },
+        right: { val: 'شحن البطارية: 100%', sub: 'طاقة شمسية مستدامة على مدار الساعة' }
       }
     ] : [
       {
-        top: { title: 'LiDAR Drone Field Scan', sub: 'Sector B • 4K NDVI Multi-spectral' },
-        left: { val: '38% Moisture', sub: 'Soil Telemetry: Calibrated' },
+        top: { title: 'Solar-Powered IoT Field Station', sub: 'Master Sentinel Node • Soil, Disease & Pest Grid' },
+        left: { val: '65% Soil Moisture', sub: 'Dual-Prong Probe: Calibrated' },
         right: { val: 'Acoustic Sentinel', sub: 'Armed • Automated Pest Shield' }
       },
       {
-        top: { title: 'Smart Automated Greenhouse', sub: 'Climate Matrix • 24.5°C Optimal' },
-        left: { val: '92% RH Humidity', sub: 'Misting Cycle Active' },
-        right: { val: 'CO2 Level: 850ppm', sub: 'Photosynthesis Maximized' }
+        top: { title: 'Foliar Computer Vision Diagnostics', sub: 'Field Camera • Real-time Plant Pathology AI' },
+        left: { val: '28°C Ambient Temp', sub: 'Growing Climate: Balanced' },
+        right: { val: 'Leaf Check: 100% Healthy', sub: 'No Pathogens Detected' },
       },
       {
-        top: { title: 'IoT Deep Soil Telemetry', sub: 'Multi-Depth NPK & EC Probes' },
-        left: { val: 'NPK: 140-45-180', sub: 'Nutrient Balance: Ideal' },
-        right: { val: 'Root Zone Temp: 21°C', sub: 'Aeration Index: Excellent' }
+        top: { title: 'Mesh Radar Telemetry Grid', sub: '360° Circular Acoustic Perimeter Protection' },
+        left: { val: 'PIR Motion Sensor: Active', sub: 'Real-time Avian/Rodent Detection' },
+        right: { val: 'Solar Battery: 100%', sub: 'Continuous Clean Energy Supply' }
       }
     ];
 
@@ -632,11 +636,13 @@ const App = {
       <div style="min-height: 100vh; background-color: var(--bg-app);">
         <!-- Top Nav -->
         <header class="landing-header">
-          <div class="landing-header-brand">
+          <div class="landing-header-brand" style="cursor: pointer;" onclick="App.navigate('landing')">
             <div class="brand-icon-wrapper">${Icons.leaf}</div>
             <strong class="landing-brand-title">Plant<span style="color: var(--primary);">IQ</span></strong>
           </div>
           <div class="landing-header-actions">
+            <button class="landing-nav-link active" onclick="App.navigate('landing')">${I18N.currentLang === 'ar' ? 'الرئيسية' : 'Home'}</button>
+            <button class="landing-nav-link" onclick="App.navigate('about')">${I18N.currentLang === 'ar' ? 'عن المشروع والنموذج' : 'About & Prototype'}</button>
             <button class="landing-theme-btn" onclick="App.toggleTheme(); App.renderLanding(document.getElementById('app-viewport'));" title="Toggle Theme">
               ${document.body.classList.contains('dark-mode') ? Icons.sun : Icons.moon}
             </button>
@@ -677,8 +683,8 @@ const App = {
                 <button class="btn-hero-primary-glow" onclick="App.navigate('dashboard')" data-i18n="landing_cta_dash">
                   ${Icons.dashboard} <span>${I18N.t('landing_cta_dash')}</span> <span class="btn-cta-arrow">→</span>
                 </button>
-                <button class="btn-hero-secondary-lavender" onclick="document.getElementById('features-section').scrollIntoView({behavior: 'smooth'})" data-i18n="landing_cta_learn">
-                  ${Icons.activity} <span>${I18N.t('landing_cta_learn')}</span>
+                <button class="btn-hero-secondary-lavender" onclick="App.navigate('about')" data-i18n="nav_about">
+                  ${Icons.award} <span>${I18N.t('nav_about')}</span>
                 </button>
               </div>
 
@@ -701,60 +707,38 @@ const App = {
               </div>
             </div>
 
-            <!-- Visual Showcase Column: Crystal-Clear High-Res Imagery with Real HUD Telemetry -->
+            <!-- Visual Showcase Column: Pure Crystal-Clear Imagery (No Text Overlays) -->
             <div class="hero-split-visual">
               <div class="showcase-frame">
-                <!-- Crisp Images: 100% Sharp, Zero Milky Fog -->
+                <!-- Clean Unblocked Images -->
                 <div class="showcase-carousel">
                   <div class="showcase-slide active" data-slide="0">
-                    <img src="/assets/scenery/slide_drone.jpg" alt="Autonomous Drone Field Scan">
+                    <img src="/assets/website_images/PlantIQ-farm-overview.jpg" alt="Smart Farm Overview">
                   </div>
                   <div class="showcase-slide" data-slide="1">
-                    <img src="/assets/scenery/slide_greenhouse.jpg" alt="Smart Automated Greenhouse">
+                    <img src="/assets/website_images/PlantIQ-leaf-detection.jpg" alt="Foliar AI Leaf Diagnosis">
                   </div>
                   <div class="showcase-slide" data-slide="2">
-                    <img src="/assets/scenery/slide_soil.jpg" alt="IoT Soil Telemetry Probe">
+                    <img src="/assets/website_images/PlantIQ-field-monitor.jpg" alt="IoT Field Sentinel Station">
+                  </div>
+                  <div class="showcase-slide" data-slide="3">
+                    <img src="/assets/website_images/PlantIQ-sensor-analytics.jpg" alt="Real-time Soil & Telemetry Analytics">
                   </div>
                 </div>
 
-                <!-- Deep Subtle Scrim only at bottom for badge legibility -->
-                <div class="showcase-scrim"></div>
-
-                <!-- Floating Glass HUD Telemetry Cards -->
-                <div class="showcase-hud-chip hud-top-chip">
-                  <span class="hud-pulse-dot" style="background:#10B981;box-shadow:0 0 10px #10B981;"></span>
-                  <div>
-                    <div class="hud-title">${I18N.currentLang === 'ar' ? 'مسح جوي بالدرون (LiDAR)' : 'LiDAR Drone Field Scan'}</div>
-                    <div class="hud-sub">${I18N.currentLang === 'ar' ? 'القطاع ب • مسح متعدد الأطياف 4K' : 'Sector B • 4K NDVI Multi-spectral'}</div>
-                  </div>
-                </div>
-
-                <div class="showcase-hud-card hud-bottom-left">
-                  <div class="hud-icon-wrap sage-bg">${Icons.soil}</div>
-                  <div>
-                    <div class="hud-val">${I18N.currentLang === 'ar' ? '38% رطوبة التربة' : '38% Moisture'}</div>
-                    <div class="hud-sub">${I18N.currentLang === 'ar' ? 'معايرة حساسات التربة: مثالية' : 'Soil Telemetry: Calibrated'}</div>
-                  </div>
-                </div>
-
-                <div class="showcase-hud-card hud-bottom-right">
-                  <div class="hud-icon-wrap lavender-bg">${Icons.shield}</div>
-                  <div>
-                    <div class="hud-val">${I18N.currentLang === 'ar' ? 'الرادع الصوتي الذكي' : 'Acoustic Sentinel'}</div>
-                    <div class="hud-sub">${I18N.currentLang === 'ar' ? 'مفعل • درع الحماية الآلي' : 'Armed • Automated Pest Shield'}</div>
-                  </div>
-                </div>
-
-                <!-- Scene Switcher Navigation Tabs -->
+                <!-- Clean, Elegant Minimal Switcher Tabs (Zero Obscuring Text Cards) -->
                 <div class="showcase-nav-pills">
-                  <button class="showcase-tab active" data-idx="0" title="Drone Field Scanning">
-                    <span class="tab-indicator"></span> 🚁 <span>${I18N.currentLang === 'ar' ? 'مسح الدرون' : 'Drone Scan'}</span>
+                  <button class="showcase-tab active" data-idx="0" title="Farm Overview">
+                    <span class="tab-indicator"></span> 🌾 <span>${I18N.currentLang === 'ar' ? 'نظرة الحقل' : 'Farm Overview'}</span>
                   </button>
-                  <button class="showcase-tab" data-idx="1" title="Automated Greenhouse">
-                    <span class="tab-indicator"></span> 🌿 <span>${I18N.currentLang === 'ar' ? 'البيوت المحمية' : 'Greenhouse'}</span>
+                  <button class="showcase-tab" data-idx="1" title="Foliar AI">
+                    <span class="tab-indicator"></span> 🍃 <span>${I18N.currentLang === 'ar' ? 'فحص الأوراق' : 'Foliar AI'}</span>
                   </button>
-                  <button class="showcase-tab" data-idx="2" title="IoT Soil Telemetry">
-                    <span class="tab-indicator"></span> 🌱 <span>${I18N.currentLang === 'ar' ? 'حساسات التربة' : 'Soil IoT'}</span>
+                  <button class="showcase-tab" data-idx="2" title="Field Station">
+                    <span class="tab-indicator"></span> 📡 <span>${I18N.currentLang === 'ar' ? 'محطة الاستشعار' : 'Field Station'}</span>
+                  </button>
+                  <button class="showcase-tab" data-idx="3" title="Sensor Analytics">
+                    <span class="tab-indicator"></span> 📊 <span>${I18N.currentLang === 'ar' ? 'التحليلات' : 'Analytics'}</span>
                   </button>
                 </div>
               </div>
@@ -790,6 +774,92 @@ const App = {
               <h3 class="feature-card-title" data-i18n="feat_dash_title">${I18N.t('feat_dash_title')}</h3>
               <p class="feature-card-desc" data-i18n="feat_dash_desc">${I18N.t('feat_dash_desc')}</p>
             </div>
+          </div>
+        </section>
+
+        <!-- Physical Prototype & Jada 30 Milestone Section -->
+        <section class="landing-section-prototype" id="prototype-section">
+          <div class="landing-section-header">
+            <div class="hero-badge-pill-gradient" style="margin-inline: auto; margin-bottom: 12px; display: inline-flex;">
+              <span class="hud-pulse-dot"></span>
+              <span data-i18n="proto_badge_j1">${I18N.t('proto_badge_j1')}</span>
+            </div>
+            <h2 class="landing-section-title" data-i18n="proto_heading_jada">${I18N.t('proto_heading_jada')}</h2>
+            <p class="landing-section-sub" data-i18n="proto_desc_jada">${I18N.t('proto_desc_jada')}</p>
+          </div>
+
+          <div class="prototype-showcase-grid">
+            <!-- Jada 30 Stage Presentation Card -->
+            <div class="prototype-card featured-card">
+              <div class="prototype-card-img-wrap">
+                <img src="/assets/prototype/jada30_stage_presentation.jpg" alt="Jada 30 Presentation Stage" class="prototype-card-img">
+                <div class="prototype-badge-overlay">
+                  <span class="proto-tag jada-tag">جادة 30 • بنك التنمية الاجتماعية</span>
+                </div>
+              </div>
+              <div class="prototype-card-body">
+                <div class="proto-card-subtitle">${I18N.currentLang === 'ar' ? 'عرض فكرة المشروع وحل المشكلة' : 'Project Pitch & Live Demonstration'}</div>
+                <h3 class="proto-card-title">${I18N.currentLang === 'ar' ? 'المشاركة والعرض في جادة 30 - جازان' : 'Jada 30 Stage Pitch in Jazan'}</h3>
+                <p class="proto-card-desc">
+                  ${I18N.currentLang === 'ar' ? 'استعراض روبوت وجهاز قياس زراعي متكامل لتسهيل مراقبة صحة النباتات والكشف المبكر عن الآفات ورطوبة التربة لمزارعي منطقة جازان.' : 'Demonstration of the integrated agricultural robot and IoT measurement station to empower local farmers with disease detection, telemetry, and automated crop protection.'}
+                </p>
+                <div class="proto-highlights-list">
+                  <span class="proto-pill">🏆 ${I18N.currentLang === 'ar' ? 'بنك التنمية الاجتماعية' : 'Social Dev Bank'}</span>
+                  <span class="proto-pill">📍 ${I18N.currentLang === 'ar' ? 'جازان الفل' : 'Jazan Region'}</span>
+                  <span class="proto-pill">🌱 ${I18N.currentLang === 'ar' ? 'ابتكار زراعي متكامل' : 'Smart Agritech'}</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Dual Hardware Node Card -->
+            <div class="prototype-card">
+              <div class="prototype-card-img-wrap">
+                <img src="/assets/prototype/proto_dual_view.jpg" alt="Physical Hardware Dual View" class="prototype-card-img">
+                <div class="prototype-badge-overlay">
+                  <span class="proto-tag hardware-tag">Arduino • Camera • PIR Sensor</span>
+                </div>
+              </div>
+              <div class="prototype-card-body">
+                <div class="proto-card-subtitle">${I18N.currentLang === 'ar' ? 'المكونات الصلبة الفعلية' : 'Physical Hardware Architecture'}</div>
+                <h3 class="proto-card-title">${I18N.currentLang === 'ar' ? 'العقدة الذكية (الوجهان الأمامي والخلفي)' : 'Dual-View Hardware Node'}</h3>
+                <p class="proto-card-desc">
+                  ${I18N.currentLang === 'ar' ? 'تجمع بين وحدة المعالجة المركزية، كاميرا فحص الأوراق، شاشة رقمية دائرية، مجس استشعار رطوبة التربة، مستشعر حركة PIR، ورادع صوتي ذكي.' : 'Engineered IoT station featuring Arduino core, optical disease camera, circular HUD display, dual-prong soil probe, and PIR motion sensor.'}
+                </p>
+                <div class="proto-highlights-list">
+                  <span class="proto-pill">⚡ Arduino</span>
+                  <span class="proto-pill">📷 Keyestudio Camera</span>
+                  <span class="proto-pill">🛡️ PIR Motion</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Real Soil Calibration Card -->
+            <div class="prototype-card">
+              <div class="prototype-card-img-wrap">
+                <img src="/assets/prototype/proto_soil_test.jpg" alt="Soil Moisture Calibration Test" class="prototype-card-img">
+                <div class="prototype-badge-overlay">
+                  <span class="proto-tag test-tag">معايرة حية • قراءات فورية</span>
+                </div>
+              </div>
+              <div class="prototype-card-body">
+                <div class="proto-card-subtitle">${I18N.currentLang === 'ar' ? 'المعايرة المعملية الحية' : 'Live Empirical Validation'}</div>
+                <h3 class="proto-card-title">${I18N.currentLang === 'ar' ? 'اختبار ومعايرة عينات التربة الحية' : 'Soil Telemetry Calibration'}</h3>
+                <p class="proto-card-desc">
+                  ${I18N.currentLang === 'ar' ? 'اختبار دقيق لقراءات مجسات التربة في عينات متباينة (رطبة وجافة)، مع ظهور فوري للبيانات على شاشة الجهاز المدمجة وتزامنها مع المنصة.' : 'Rigorous laboratory calibration across distinct soil moisture gradients with instant on-board display readouts and real-time cloud sync.'}
+                </p>
+                <div class="proto-highlights-list">
+                  <span class="proto-pill">💧 Soil Moisture</span>
+                  <span class="proto-pill">📟 OLED HUD</span>
+                  <span class="proto-pill">🔴🟢 Status LEDs</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div style="text-align: center; margin-top: 36px;">
+            <button class="btn btn-primary" onclick="App.navigate('about')" style="padding: 12px 30px; font-size: 1rem; border-radius: 9999px; box-shadow: 0 4px 18px rgba(16, 185, 129, 0.35);">
+              ${Icons.award} <span style="margin-inline: 8px;">${I18N.currentLang === 'ar' ? 'استعراض التفاصيل الهندسية والأكاديمية للمشروع' : 'Explore Complete Hardware Specs & Story'}</span> →
+            </button>
           </div>
         </section>
 
@@ -831,20 +901,299 @@ const App = {
   },
 
   // -------------------------------------------------------------
+  // ABOUT & PHYSICAL PROTOTYPE SCREEN
+  // -------------------------------------------------------------
+  renderAbout(container) {
+    const isAr = I18N.currentLang === 'ar';
+    const langLabel = isAr ? 'EN' : 'AR';
+    container.innerHTML = `
+      <div style="min-height: 100vh; background-color: var(--bg-app);">
+        <!-- Top Nav -->
+        <header class="landing-header">
+          <div class="landing-header-brand" style="cursor: pointer;" onclick="App.navigate('landing')">
+            <div class="brand-icon-wrapper">${Icons.leaf}</div>
+            <strong class="landing-brand-title">Plant<span style="color: var(--primary);">IQ</span></strong>
+          </div>
+          <div class="landing-header-actions">
+            <button class="landing-nav-link" onclick="App.navigate('landing')">${isAr ? 'الرئيسية' : 'Home'}</button>
+            <button class="landing-nav-link active" onclick="App.navigate('about')">${isAr ? 'عن المشروع والنموذج' : 'About & Prototype'}</button>
+            <button class="landing-theme-btn" onclick="App.toggleTheme(); App.renderAbout(document.getElementById('app-viewport'));" title="Toggle Theme">
+              ${document.body.classList.contains('dark-mode') ? Icons.sun : Icons.moon}
+            </button>
+            <button class="landing-lang-btn" onclick="App.toggleLandingLanguage(); App.renderAbout(document.getElementById('app-viewport'));" title="Switch Language">${langLabel}</button>
+            <button class="btn btn-secondary landing-nav-btn" onclick="App.navigate('login')" data-i18n="sign_in">${I18N.t('sign_in')}</button>
+            <button class="btn btn-primary landing-nav-btn" onclick="App.navigate('register')" data-i18n="get_started">${I18N.t('get_started')}</button>
+          </div>
+        </header>
+
+        <div class="about-page-wrapper">
+          <!-- Top Banner Header -->
+        <div class="about-hero-card">
+          <div class="about-hero-glow glow-emerald"></div>
+          <div class="about-hero-glow glow-lavender"></div>
+          
+          <div class="about-hero-header">
+            <div class="hero-badge-pill-gradient" style="margin-bottom: 12px; display: inline-flex;">
+              <span class="hud-pulse-dot"></span>
+              <span>${isAr ? 'جامعة جازان • مشروع التخرج 2486 • مسرعة جادة 30' : 'Jazan University • Project 2486 • Jada 30 Incubator'}</span>
+            </div>
+            <h1 class="about-hero-title">
+              <span>${isAr ? 'منظومة الزراعة الذكية والنموذج الفعلي' : 'Smart Agriculture System & Physical Prototype'}</span>
+              <span class="hero-title-gradient">PlantIQ</span>
+            </h1>
+            <p class="about-hero-sub">
+              ${isAr 
+                ? 'من الابتكار الهندسي وتطوير النماذج الأولية إلى التحقق الميداني والعرض الحي على مسرح جادة 30 ببنك التنمية الاجتماعية في منطقة جازان.' 
+                : 'From cyber-physical hardware engineering to empirical soil telemetry calibration and the live stage pitch at Jada 30 (Social Development Bank) in Jazan.'}
+            </p>
+            <div class="about-hero-actions">
+              <button class="btn btn-primary" onclick="App.navigate('dashboard')" style="padding: 10px 24px; border-radius: 9999px;">
+                ${Icons.dashboard} <span style="margin-inline: 6px;">${isAr ? 'لوحة التحكم الحية' : 'Open Dashboard'}</span>
+              </button>
+              <button class="btn btn-secondary" onclick="App.navigate('landing')" style="padding: 10px 24px; border-radius: 9999px;">
+                ${Icons.leaf} <span style="margin-inline: 6px;">${isAr ? 'الصفحة الرئيسية' : 'Landing Page'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 1: Jada 30 Pitch & Milestone -->
+        <div class="about-card jada-spotlight-card">
+          <div class="jada-spotlight-grid">
+            <div class="jada-img-container">
+              <img src="/assets/prototype/jada30_stage_presentation.jpg" alt="Jada 30 Stage Pitch" class="jada-stage-img">
+              <div class="jada-img-badge">
+                <span>🏆 ${isAr ? 'عرض مسرح جادة 30 • بنك التنمية الاجتماعية' : 'Jada 30 Stage Pitch • Social Dev Bank'}</span>
+              </div>
+            </div>
+            <div class="jada-content-col">
+              <div class="proto-tag jada-tag" style="display: inline-block; margin-bottom: 14px;">
+                ${isAr ? 'ريادة الأعمال والابتكار الزراعي بجازان' : 'Agritech Innovation in Jazan'}
+              </div>
+              <h2 class="about-section-heading">
+                ${isAr ? 'المشاركة والعرض في جادة 30 - جازان' : 'Stage Presentation at Jada 30 (Jazan)'}
+              </h2>
+              <blockquote class="jada-quote">
+                "${isAr 
+                  ? 'تصميم روبوت وجهاز مقياس زراعي متكامل ليسهل الاستخدام للمزارعين في الكشف عن صحة النباتات ومراقبة حالتها' 
+                  : 'Designing an integrated agricultural robot and measurement device to empower farmers in early plant disease detection and real-time monitoring.'}"
+              </blockquote>
+              <p class="about-p">
+                ${isAr 
+                  ? 'شارك فريق مشروع PlantIQ في فعاليات مسرعة وحاضنة جادة 30 التابعة لبنك التنمية الاجتماعية في منطقة جازان، حيث تم استعراض الحل الميداني المبتكر والنموذج الفعلي للجهاز أمام لجان التحكيم والخبراء الزراعيين والمستثمرين.' 
+                  : 'The PlantIQ team pitched and demonstrated the live physical prototype on stage at Jada 30 (Social Development Bank) in Jazan, highlighting cyber-physical solutions for regional agricultural challenges.'}
+              </p>
+              
+              <div class="jada-pillars-grid">
+                <div class="pillar-box">
+                  <div class="pillar-icon">${Icons.soil}</div>
+                  <div>
+                    <strong>${isAr ? 'ترشيد مياه الري' : 'Water Conservation'}</strong>
+                    <p>${isAr ? 'توفير حتى 40% من مياه الري عبر المعايرة الدقيقة لرطوبة التربة' : 'Saves up to 40% irrigation water via precision soil telemetry'}</p>
+                  </div>
+                </div>
+                <div class="pillar-box">
+                  <div class="pillar-icon">${Icons.plantHealth}</div>
+                  <div>
+                    <strong>${isAr ? 'كشف فوري للأمراض' : 'Early Pathology'}</strong>
+                    <p>${isAr ? 'تحليل بصري متقدم بنسبة دقة تصل إلى 98% عبر الذكاء الاصطناعي' : '98% foliar diagnostic accuracy using deep learning computer vision'}</p>
+                  </div>
+                </div>
+                <div class="pillar-box">
+                  <div class="pillar-icon">${Icons.shield}</div>
+                  <div>
+                    <strong>${isAr ? 'حماية آلية من الآفات' : 'Eco Pest Shield'}</strong>
+                    <p>${isAr ? 'رادع صوتي ذكي يطرد القوارض والطيور الضارة دون مبيدات كيميائية' : 'Targeted ultrasonic acoustic deterrent without chemical pesticides'}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 2: Physical Hardware Prototype Architecture -->
+        <div class="about-card hardware-architecture-card">
+          <div class="about-card-title-row">
+            <div>
+              <span class="proto-tag hardware-tag">${isAr ? 'المواصفات الفنية للعتاد' : 'Hardware Architecture'}</span>
+              <h2 class="about-section-heading" style="margin-top: 6px;">
+                ${isAr ? 'مكونات وتصميم النموذج الأولي للجهاز الفعلي' : 'Physical Hardware Prototype Architecture'}
+              </h2>
+            </div>
+            <span class="badge badge-optimal" style="padding: 6px 14px; font-size: 0.85rem;">
+              ${isAr ? 'جاهز للاختبار الميداني' : 'Field Calibrated & Tested'}
+            </span>
+          </div>
+          <p class="about-p">
+            ${isAr 
+              ? 'صُممت العقدة الذكية (IoT Station) كوحدة متكاملة تجمع بين وحدة المعالجة، الحساسات الدقيقة، الكاميرا، شاشة العرض الميدانية، والرادع الصوتي في هيكل موحد خفيف الوزن.' 
+              : 'The PlantIQ IoT Station is engineered as a self-contained node integrating processing, high-precision sensors, optical vision, local display, and acoustic deterrent in an ergonomic field enclosure.'}
+          </p>
+
+          <!-- Dual Photo Gallery -->
+          <div class="hardware-photos-grid">
+            <div class="hardware-photo-card">
+              <div class="photo-frame">
+                <img src="/assets/prototype/proto_dual_view.jpg" alt="Hardware Dual Perspective" class="hardware-img">
+                <div class="photo-caption-pill">
+                  ${isAr ? 'الوجهان الأمامي والخلفي: الكاميرا، المعالج، الشاشة، حساس الحركة' : 'Front & Rear Architecture: Camera, MCU, Display, PIR Sensor'}
+                </div>
+              </div>
+              <div class="photo-info-box">
+                <h4>${isAr ? 'التصميم المدمج ذو الوجهين' : 'Integrated Dual-View Architecture'}</h4>
+                <p>${isAr ? 'الجانب الخلفي يضم كاميرا الفحص البصري وحجرة الطاقة، بينما يضم الجانب الأمامي الشاشة الدائرية ومستشعر PIR ومؤشرات الحالة ومجس التربة.' : 'Back view houses the optical pathology camera and power unit; front houses circular HUD, PIR sentinel, diagnostic LEDs, and dual moisture prongs.'}</p>
+              </div>
+            </div>
+
+            <div class="hardware-photo-card">
+              <div class="photo-frame">
+                <img src="/assets/prototype/proto_soil_test.jpg" alt="Soil Calibration Chamber" class="hardware-img">
+                <div class="photo-caption-pill">
+                  ${isAr ? 'المعايرة المعملية الحية مع عينات تربة متباينة الرطوبة' : 'Live Laboratory Calibration in Multi-Chamber Soil Samples'}
+                </div>
+              </div>
+              <div class="photo-info-box">
+                <h4>${isAr ? 'معايرة مجسات التربة الحية' : 'Empirical Soil Moisture Calibration'}</h4>
+                <p>${isAr ? 'اختبار دقيق لقراءات المجس الثنائي في عينات تربة مختلفة لمقارنة مستويات الرطوبة والتأكد من سرعة استجابة الشاشة واللوحة السحابية.' : 'Rigorous laboratory testing comparing soil moisture thresholds across calibrated sample beds with instant validation on the HUD display.'}</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Component Technical Breakdown Grid -->
+          <div class="component-specs-grid">
+            <div class="component-spec-item">
+              <div class="spec-icon-box mcu">${Icons.cpu || Icons.devices}</div>
+              <div>
+                <h5>${isAr ? 'معالج Arduino المدمج' : 'Arduino Processing Core'}</h5>
+                <p>${isAr ? 'لوحة تحكم دقيقة منخفضة الاستهلاك لإدارة استشعار البيانات ومعالجة إشارات الحساسات.' : 'Low-power microcontroller handling real-time sensor polling and edge actuation logic.'}</p>
+              </div>
+            </div>
+
+            <div class="component-spec-item">
+              <div class="spec-icon-box camera">${Icons.camera}</div>
+              <div>
+                <h5>${isAr ? 'كاميرا فحص الأوراق (Keyestudio)' : 'Keyestudio Optical Camera'}</h5>
+                <p>${isAr ? 'كاميرا بصرية مدمجة لالتقاط صور دقيقة لأوراق المحاصيل وتحليلها عبر الذكاء الاصطناعي.' : 'Compact optical camera capturing high-resolution foliar pathology images for AI.'}</p>
+              </div>
+            </div>
+
+            <div class="component-spec-item">
+              <div class="spec-icon-box soil">${Icons.soil}</div>
+              <div>
+                <h5>${isAr ? 'مجس رطوبة التربة ثنائي الأقطاب' : 'Dual-Prong Soil Probe'}</h5>
+                <p>${isAr ? 'أقطاب مقاومة للتآكل تقيس النسبة المئوية لرطوبة التربة بدقة متناهية.' : 'Corrosion-resistant dual prongs measuring dielectric soil permittivity and moisture percentage.'}</p>
+              </div>
+            </div>
+
+            <div class="component-spec-item">
+              <div class="spec-icon-box pir">${Icons.activity}</div>
+              <div>
+                <h5>${isAr ? 'مستشعر الحركة بالأشعة تحت الحمراء (PIR)' : 'PIR Motion Sentinel'}</h5>
+                <p>${isAr ? 'رصد اقتراب الحيوانات والآفات الليلية ضمن زاوية تغطية واسعة في الحقل.' : 'Passive infrared motion detector monitoring crop perimeter for wildlife and nocturnal pests.'}</p>
+              </div>
+            </div>
+
+            <div class="component-spec-item">
+              <div class="spec-icon-box buzzer">${Icons.speaker}</div>
+              <div>
+                <h5>${isAr ? 'الرادع الصوتي الذكي (Acoustic Buzzer)' : 'Acoustic Pest Deterrent'}</h5>
+                <p>${isAr ? 'مكبر صوتي ينبعث منه ترددات ذبذبية تشتت الآفات وتمنع تلف المحاصيل بدون مواد سامة.' : 'Emits targeted acoustic frequencies to safely deter destructive pests without chemicals.'}</p>
+              </div>
+            </div>
+
+            <div class="component-spec-item">
+              <div class="spec-icon-box display">${Icons.sparkles}</div>
+              <div>
+                <h5>${isAr ? 'شاشة العرض الدائرية ومؤشرات LED' : 'Circular Field HUD & LEDs'}</h5>
+                <p>${isAr ? 'شاشة رقمية دائرية مع مؤشرات ضوئية (أحمر/أخضر) لعرض حالة المحصول فورياً للمزارع.' : 'On-board circular display and dual status LEDs providing instant local diagnostics.'}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 3: Academic Affiliation & Supervision -->
+        <div class="about-card academic-card">
+          <div class="academic-grid">
+            <div class="academic-badge-col">
+              <div class="univ-logo-placeholder">
+                <span style="font-size: 2.2rem;">🎓</span>
+                <strong>${isAr ? 'جامعة جازان' : 'Jazan University'}</strong>
+              </div>
+            </div>
+            <div class="academic-details-col">
+              <span class="proto-tag jada-tag">${isAr ? 'الاعتماد الأكاديمي' : 'Academic Credentials'}</span>
+              <h3 style="font-size: 1.4rem; font-weight: 800; margin-top: 6px; margin-bottom: 8px;">
+                ${isAr ? 'كلية علوم الحاسب وتقنية المعلومات – قسم تقنية المعلومات' : 'College of Computer Science & Information Technology – Dept of IT'}
+              </h3>
+              <p class="about-p" style="margin-bottom: 16px;">
+                ${isAr 
+                  ? 'مشروع تخرج رقم 2486 للعام الجامعي 1446-1447هـ (2025-2026م)، بإشراف الأستاذ المشارك الدكتور علاء إبراهيم السوري، ضمن مبادرات الذكاء الاصطناعي وإنترنت الأشياء لدعم القطاع الزراعي في المملكة العربية السعودية.' 
+                  : 'Graduation Project 2486 (Academic Year 2025–2026), supervised by Dr. Ala Ibrahim Alsuri, developing cutting-edge AI and IoT technologies for precision agriculture in Saudi Arabia.'}
+              </p>
+              <div class="credits-meta-row">
+                <div class="meta-item">
+                  <span class="meta-label">${isAr ? 'المشرف الأكاديمي:' : 'Supervisor:'}</span>
+                  <strong class="meta-val">${isAr ? 'د. علاء إبراهيم السوري' : 'Dr. Ala Ibrahim Alsuri'}</strong>
+                </div>
+                <div class="meta-item">
+                  <span class="meta-label">${isAr ? 'فريق العمل:' : 'Project Team:'}</span>
+                  <strong class="meta-val">${isAr ? 'فريق مشروع التخرج 2486' : 'Graduation Team 2486'}</strong>
+                </div>
+                <div class="meta-item">
+                  <span class="meta-label">${isAr ? 'المسرعة والحاضنة:' : 'Incubator & Pitch:'}</span>
+                  <strong class="meta-val">${isAr ? 'جادة 30 – بنك التنمية الاجتماعية' : 'Jada 30 – Social Dev Bank'}</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Academic Footer -->
+      <footer class="landing-footer">
+        <div>© 2025–2026 PlantIQ – Jazan University • College of Engineering & Computer Sciences • Dept of Information Technology</div>
+        <div style="margin-top: 6px;">Supervised by Dr. Ala Ibrahim Alsuri • Graduation Project Team 2486</div>
+      </footer>
+    </div>
+    `;
+  },
+
+  // -------------------------------------------------------------
   // SCREEN 2: LOGIN PAGE (Report Figure 6-9)
   // -------------------------------------------------------------
   renderLogin(container) {
+    const isAr = I18N.currentLang === 'ar';
     container.innerHTML = `
       <div class="auth-page-container">
         <!-- Form Side -->
         <div class="auth-form-side">
-          <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 32px;">
+          <div class="auth-top-nav">
+            <a href="#/landing" class="auth-back-link" onclick="event.preventDefault(); App.navigate('landing');">
+              ← <span>${isAr ? 'العودة للرئيسية' : 'Back to Home'}</span>
+            </a>
+            <button class="landing-theme-btn" onclick="App.toggleTheme(); App.renderLogin(document.getElementById('app-viewport'));" style="padding: 6px 10px; border-radius: 8px;" title="Toggle Theme">
+              ${document.body.classList.contains('dark-mode') ? Icons.sun : Icons.moon}
+            </button>
+          </div>
+
+          <div class="auth-brand-badge">
             <div class="brand-icon-wrapper">${Icons.leaf}</div>
             <strong style="font-size: 1.4rem;">Plant<span style="color: var(--primary);">IQ</span></strong>
           </div>
 
-          <h2 style="font-size: 2rem; font-weight: 800; margin-bottom: 8px;" data-i18n="welcome_back">${I18N.t('welcome_back')}</h2>
-          <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 28px;" data-i18n="login_sub">${I18N.t('login_sub')}</p>
+          <h2 class="auth-heading" data-i18n="welcome_back">${I18N.t('welcome_back')}</h2>
+          <p class="auth-sub" data-i18n="login_sub">${I18N.t('login_sub')}</p>
+
+          <!-- Quick Demo Account Fill -->
+          <div class="demo-quick-box">
+            <span class="demo-quick-label">${isAr ? 'تجربة سريعة:' : 'Demo Fill:'}</span>
+            <button type="button" class="btn-demo-pill" onclick="document.getElementById('login-identifier').value='admin'; document.getElementById('login-password').value='Admin@1234';">
+              🛡️ Admin
+            </button>
+            <button type="button" class="btn-demo-pill" onclick="document.getElementById('login-identifier').value='farmer_salem'; document.getElementById('login-password').value='Farmer@1234';">
+              🌾 Farmer
+            </button>
+          </div>
 
           <form id="login-form">
             <div class="form-group">
@@ -871,15 +1220,15 @@ const App = {
           </div>
         </div>
 
-        <!-- Scenery Image Side -->
+        <!-- Clean High-Res Showcase Side -->
         <div class="auth-image-side">
-          <img src="/assets/scenery/farm_login.jpg" alt="Agricultural Field">
-          <div class="auth-overlay-text">
-            <div style="display: flex; align-items: center; gap: 8px; color: var(--primary); font-weight: 700; margin-bottom: 12px;">
-              ${Icons.leaf} PlantIQ Smart System
+          <div class="auth-visual-showcase">
+            <div class="auth-visual-frame">
+              <img src="/assets/website_images/PlantIQ-laptop-dashboard.jpg" alt="PlantIQ Field Analytics" class="auth-featured-img">
             </div>
-            <h3 style="font-size: 2.2rem; font-weight: 800; line-height: 1.2; margin-bottom: 12px;" data-i18n="smart_agri_starts">${I18N.t('smart_agri_starts')}</h3>
-            <p style="color: #E2E8F0; font-size: 1rem; max-width: 480px;" data-i18n="smart_agri_sub">${I18N.t('smart_agri_sub')}</p>
+            <div class="auth-image-caption">
+              <span class="auth-caption-pill">🌱 ${isAr ? 'منظومة مراقبة الحقول الزراعية الذكية' : 'PlantIQ Real-Time Precision Farming'}</span>
+            </div>
           </div>
         </div>
       </div>
@@ -921,16 +1270,26 @@ const App = {
   // SCREEN 3: REGISTER PAGE (Report Figure 6-10)
   // -------------------------------------------------------------
   renderRegister(container) {
+    const isAr = I18N.currentLang === 'ar';
     container.innerHTML = `
       <div class="auth-page-container">
         <div class="auth-form-side">
-          <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 24px;">
+          <div class="auth-top-nav">
+            <a href="#/landing" class="auth-back-link" onclick="event.preventDefault(); App.navigate('landing');">
+              ← <span>${isAr ? 'العودة للرئيسية' : 'Back to Home'}</span>
+            </a>
+            <button class="landing-theme-btn" onclick="App.toggleTheme(); App.renderRegister(document.getElementById('app-viewport'));" style="padding: 6px 10px; border-radius: 8px;" title="Toggle Theme">
+              ${document.body.classList.contains('dark-mode') ? Icons.sun : Icons.moon}
+            </button>
+          </div>
+
+          <div class="auth-brand-badge">
             <div class="brand-icon-wrapper">${Icons.leaf}</div>
             <strong style="font-size: 1.4rem;">Plant<span style="color: var(--primary);">IQ</span></strong>
           </div>
 
-          <h2 style="font-size: 2rem; font-weight: 800; margin-bottom: 6px;" data-i18n="create_account">${I18N.t('create_account')}</h2>
-          <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 24px;" data-i18n="register_sub">${I18N.t('register_sub')}</p>
+          <h2 class="auth-heading" data-i18n="create_account">${I18N.t('create_account')}</h2>
+          <p class="auth-sub" data-i18n="register_sub">${I18N.t('register_sub')}</p>
 
           <form id="register-form">
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
@@ -980,10 +1339,13 @@ const App = {
         </div>
 
         <div class="auth-image-side">
-          <img src="/assets/scenery/farm_register.jpg" alt="Crops">
-          <div class="auth-overlay-text">
-            <h3 style="font-size: 2.2rem; font-weight: 800; line-height: 1.2; margin-bottom: 12px;">Protect Your Crops With Intelligence</h3>
-            <p style="color: #E2E8F0; font-size: 1rem; max-width: 480px;">Real-time monitoring and AI-powered disease detection at your fingertips.</p>
+          <div class="auth-visual-showcase">
+            <div class="auth-visual-frame">
+              <img src="/assets/website_images/PlantIQ-data-platform.jpg" alt="PlantIQ Cloud Data Platform" class="auth-featured-img">
+            </div>
+            <div class="auth-image-caption">
+              <span class="auth-caption-pill">📊 ${isAr ? 'منصة البيانات المتكاملة والذكاء الاصطناعي' : 'Cloud Data Platform & AI Diagnostics'}</span>
+            </div>
           </div>
         </div>
       </div>
@@ -1065,10 +1427,13 @@ const App = {
         </div>
 
         <div class="auth-image-side">
-          <img src="/assets/scenery/farm_login.jpg" alt="Field Verification">
-          <div class="auth-overlay-text">
-            <h3 style="font-size: 2.2rem; font-weight: 800; line-height: 1.2; margin-bottom: 12px;">Verified Agricultural Security</h3>
-            <p style="color: #E2E8F0; font-size: 1rem; max-width: 480px;">Protecting your farm data with authenticated zero-trust access controls.</p>
+          <div class="auth-visual-showcase">
+            <div class="auth-visual-frame">
+              <img src="/assets/website_images/PlantIQ-field-monitor.jpg" alt="Field Verification" class="auth-featured-img">
+            </div>
+            <div class="auth-image-caption">
+              <span class="auth-caption-pill">📡 ${I18N.currentLang === 'ar' ? 'حماية موثقة للبيانات الزراعية' : 'Verified Precision Agriculture Security'}</span>
+            </div>
           </div>
         </div>
       </div>
@@ -1190,10 +1555,13 @@ const App = {
         </div>
 
         <div class="auth-image-side">
-          <img src="/assets/scenery/farm_register.jpg" alt="Farm Security">
-          <div class="auth-overlay-text">
-            <h3 style="font-size: 2.2rem; font-weight: 800; line-height: 1.2; margin-bottom: 12px;">Instant Password Recovery</h3>
-            <p style="color: #E2E8F0; font-size: 1rem; max-width: 480px;">Fast and secure identity verification delivered straight to your mailbox.</p>
+          <div class="auth-visual-showcase">
+            <div class="auth-visual-frame">
+              <img src="/assets/website_images/PlantIQ-sensor-analytics.jpg" alt="Farm Sensor Analytics" class="auth-featured-img">
+            </div>
+            <div class="auth-image-caption">
+              <span class="auth-caption-pill">🔒 ${I18N.currentLang === 'ar' ? 'استعادة فورية وآمنة للحساب' : 'Instant & Secure Account Recovery'}</span>
+            </div>
           </div>
         </div>
       </div>
