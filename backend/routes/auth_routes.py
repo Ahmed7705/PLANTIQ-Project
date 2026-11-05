@@ -93,11 +93,11 @@ def register():
 
     last_id, _ = execute_db("""
         INSERT INTO users (username, name, email, password_hash, role, status, preferred_language, preferred_theme, is_verified, verification_code, verification_expires_at)
-        VALUES (%s, %s, %s, %s, %s, 'ACTIVE', 'en', 'dark', 0, %s, NOW() + INTERVAL 15 MINUTE)
+        VALUES (%s, %s, %s, %s, %s, 'ACTIVE', 'en', 'light', 0, %s, NOW() + INTERVAL 15 MINUTE)
     """, (username, name, email, pwd_hash, role, otp_code))
 
-    # Send verification email via Resend
-    email_res = EmailService.send_verification_email(email, username, otp_code)
+    # Send bilingual Welcome and verification email via Resend
+    email_res = EmailService.send_welcome_email(email, name or username, otp_code)
     log_audit_event('USER_REGISTERED', 'USER', last_id, {'email': email, 'email_sent': email_res.get('success', False)})
 
     return jsonify({
@@ -140,6 +140,12 @@ def verify_email():
     """, (user['user_id'],))
 
     log_audit_event('EMAIL_VERIFIED', 'USER', user['user_id'], {'email': email})
+
+    # Send account activation confirmation email
+    try:
+        EmailService.send_account_activated_email(user['email'], user.get('name') or user.get('username'))
+    except Exception as em_err:
+        print(f"[Auth] Activation email dispatch error: {em_err}")
 
     token = create_token(user['user_id'], user['role'], user['username'])
     safe_user = {

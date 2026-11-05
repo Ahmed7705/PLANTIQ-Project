@@ -21,7 +21,7 @@ class Config:
 
     # Resend Email Configuration
     RESEND_API_KEY = os.getenv('RESEND_API_KEY', '')
-    SMTP_FROM = os.getenv('SMTP_FROM', 'Cancv <notifications@cancv.com>')
+    SMTP_FROM = os.getenv('SMTP_FROM', 'PLANTIQ <notifications@cancv.com>')
     SMTP_HOST = os.getenv('SMTP_HOST', 'smtp.resend.com')
     SMTP_PORT = int(os.getenv('SMTP_PORT', 465))
     SMTP_USER = os.getenv('SMTP_USER', 'resend')

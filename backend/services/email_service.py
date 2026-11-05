@@ -1,3 +1,12 @@
+# -*- coding: utf-8 -*-
+"""
+Enterprise Email Service for PLANTIQ Smart Agriculture Platform.
+Utilizes Resend REST API (primary) with SMTP SSL port 465 fallback.
+All emails are styled in the Lavender Botanical Light Mode theme (#A8B59A)
+and branded exclusively under PLANTIQ.
+Emails are concise, elegant, and free of fluff.
+"""
+
 import smtplib
 import requests
 from email.mime.multipart import MIMEMultipart
@@ -5,21 +14,18 @@ from email.mime.text import MIMEText
 from backend.config import Config
 
 class EmailService:
-    """
-    Enterprise Email Service for PLANTIQ Smart Agriculture Platform.
-    Utilizes Resend REST API (primary) with SMTP SSL port 465 fallback.
-    """
+    """Enterprise Email Dispatcher for PLANTIQ."""
 
     @classmethod
     def send_email(cls, to_email, subject, html_content, text_content=None, attachments=None):
         """
-        Sends email via Resend REST API with optional base64 attachments. Falls back to SMTP SSL if HTTP fails.
+        Sends email via Resend REST API with optional attachments. Falls back to SMTP SSL if HTTP fails.
         Returns {'success': True, 'id': message_id} or {'success': False, 'error': ...}
         """
         if not to_email:
             return {'success': False, 'error': 'Recipient email is required.'}
 
-        # 1. Primary: Resend REST API (fastest, JSON HTTP)
+        # 1. Primary: Resend REST API
         try:
             url = 'https://api.resend.com/emails'
             headers = {
@@ -31,7 +37,7 @@ class EmailService:
                 'to': [to_email] if isinstance(to_email, str) else to_email,
                 'subject': subject,
                 'html': html_content,
-                'text': text_content or 'Please view this message in an HTML-capable email client.'
+                'text': text_content or 'PLANTIQ Smart Agriculture System'
             }
             if attachments:
                 payload['attachments'] = attachments
@@ -80,121 +86,184 @@ class EmailService:
             return {'success': False, 'error': str(smtp_err)}
 
     @classmethod
-    def send_verification_email(cls, to_email, username, otp_code):
-        """Sends a bilingual HTML email with a 6-digit verification code styled in the Lavender Plant theme."""
-        subject = f"PlantIQ - Email Verification Code: {otp_code} | رمز التحقق"
+    def send_welcome_email(cls, to_email, name, otp_code=None):
+        """
+        Concise, elegant Welcome & Activation Email for newly registered accounts.
+        """
+        subject = f"PLANTIQ | مرحباً بك في بلانت آي كيو"
+        if otp_code:
+            subject += f" (رمز التحقق: {otp_code})"
+
+        otp_html = ""
+        if otp_code:
+            otp_html = f"""
+            <div style="background-color: #F4F7F4; border: 1.5px dashed #A8B59A; border-radius: 12px; padding: 18px; text-align: center; margin: 20px 0;">
+              <div style="font-size: 12px; font-weight: 700; color: #4A6350; letter-spacing: 0.5px;">رمز تفعيل الحساب (OTP)</div>
+              <div style="font-family: 'Courier New', Courier, monospace; font-size: 34px; font-weight: 800; letter-spacing: 8px; color: #1E3324; margin: 8px 0;">{otp_code}</div>
+              <div style="font-size: 11.5px; color: #6B7C6E;">ينتهي الرمز خلال 15 دقيقة • Valid for 15 minutes</div>
+            </div>
+            """
+
         html = f"""
         <!DOCTYPE html>
-        <html>
+        <html lang="ar" dir="rtl">
         <head>
           <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1.0">
           <style>
-            body {{ font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #120F1A; margin: 0; padding: 24px; color: #F7F5F0; }}
-            .container {{ max-width: 580px; margin: 0 auto; background: #1B1626; border: 1px solid rgba(168, 181, 154, 0.4); border-radius: 16px; overflow: hidden; box-shadow: 0 10px 40px rgba(0,0,0,0.6); }}
-            .header {{ background: linear-gradient(135deg, #252033 0%, #1B1626 100%); padding: 32px 24px; text-align: center; border-bottom: 2px solid #A8B59A; }}
-            .brand {{ font-size: 28px; font-weight: 800; color: #F7F5F0; letter-spacing: -0.5px; }}
+            body {{ font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #F8FAF8; margin: 0; padding: 24px 12px; color: #1F2937; }}
+            .card {{ max-width: 520px; margin: 0 auto; background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 16px rgba(0,0,0,0.04); }}
+            .header {{ background: #24382B; padding: 24px 20px; text-align: center; color: #FFFFFF; }}
+            .brand {{ font-size: 26px; font-weight: 800; letter-spacing: 0.5px; margin: 0; }}
             .brand span {{ color: #A8B59A; }}
-            .tagline {{ font-size: 13px; color: #C8B6E2; margin-top: 6px; letter-spacing: 0.5px; }}
-            .content {{ padding: 36px 32px; }}
-            .greeting {{ font-size: 18px; font-weight: 700; color: #F7F5F0; margin-bottom: 12px; }}
-            .message {{ font-size: 14px; line-height: 1.6; color: #C8B6E2; margin-bottom: 24px; }}
-            .otp-box {{ background: #120F1A; border: 2px dashed #A8B59A; border-radius: 12px; padding: 20px; text-align: center; margin: 24px 0; }}
-            .otp-code {{ font-family: 'Courier New', Courier, monospace; font-size: 36px; font-weight: 800; letter-spacing: 8px; color: #A8B59A; }}
-            .otp-note {{ font-size: 12px; color: #85709F; margin-top: 8px; }}
-            .arabic-section {{ margin-top: 24px; padding-top: 20px; border-top: 1px solid rgba(166, 139, 199, 0.2); direction: rtl; text-align: right; }}
-            .arabic-title {{ font-size: 16px; font-weight: 700; color: #F7F5F0; margin-bottom: 8px; }}
-            .arabic-text {{ font-size: 13px; color: #C8B6E2; line-height: 1.7; }}
-            .footer {{ background: #120F1A; padding: 20px; text-align: center; font-size: 11px; color: #85709F; border-top: 1px solid rgba(168, 181, 154, 0.2); }}
+            .sub {{ font-size: 12px; color: #D1DCD3; margin-top: 4px; }}
+            .body {{ padding: 28px 24px; direction: rtl; text-align: right; }}
+            .title {{ font-size: 18px; font-weight: 700; color: #1F2937; margin-bottom: 10px; }}
+            .text {{ font-size: 14px; line-height: 1.6; color: #4B5563; margin: 0 0 16px 0; }}
+            .pills {{ display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0; background: #FAFCFA; padding: 12px; border-radius: 10px; border: 1px solid #EDF2EE; font-size: 12px; color: #374151; }}
+            .pill {{ background: #FFFFFF; border: 1px solid #D5E0D7; padding: 4px 10px; border-radius: 20px; }}
+            .footer {{ background: #F9FAFB; padding: 18px 20px; text-align: center; font-size: 11px; color: #6B7280; border-top: 1px solid #E5E7EB; line-height: 1.6; }}
           </style>
         </head>
         <body>
-          <div class="container">
+          <div class="card">
             <div class="header">
-              <div class="brand">Plant<span>IQ</span></div>
-              <div class="tagline">Next-Generation AI System for Intelligent Agriculture • Lavender Edition</div>
+              <div class="brand">PLANT<span>IQ</span></div>
+              <div class="sub">منصة الزراعة الذكية وإنترنت الأشياء • Smart Agriculture</div>
             </div>
-            <div class="content">
-              <div class="greeting">Welcome to PlantIQ, {username}!</div>
-              <p class="message">
-                Thank you for joining our smart farming platform. To complete your registration and activate your account, please enter the following 6-digit verification code:
-              </p>
-              
-              <div class="otp-box">
-                <div class="otp-code">{otp_code}</div>
-                <div class="otp-note">Valid for 15 minutes. Do not share this code with anyone.</div>
-              </div>
 
-              <div class="arabic-section">
-                <div class="arabic-title">أهلاً بك في منصة بلانت آي كيو (PlantIQ)</div>
-                <p class="arabic-text">
-                  شكراً لتسجيلك في منصتنا الزراعية الذكية. لإكمال تفعيل حسابك، يُرجى استخدام رمز التحقق المكوّن من 6 أرقام أعلاه. ينتهي رمز التحقق خلال 15 دقيقة.
-                </p>
+            <div class="body">
+              <div class="title">أهلاً بك في PLANTIQ، {name}! 🌱</div>
+              <p class="text">
+                يسعدنا انضمامك. تم إنشاء حسابك بنجاح، ويمكنك الآن الاستفادة من حلول الذكاء الاصطناعي وإنترنت الأشياء لمراقبة محاصيلك وإدارة مزرعتك الذكية.
+              </p>
+
+              {otp_html}
+
+              <div class="pills">
+                <span class="pill">🌱 رطوبة وحرارة التربة</span>
+                <span class="pill">🔬 فحص أمراض الأوراق</span>
+                <span class="pill">🛡️ المكافحة الصوتية للآفات</span>
+                <span class="pill">💧 الري الآلي الذكي</span>
               </div>
             </div>
+
             <div class="footer">
-              © 2026 PlantIQ – Jazan University • College of Engineering & Computer Sciences<br>
-              Supervised by Dr. Ala Ibrahim Alsuri
+              <strong>مشروع PLANTIQ</strong> • جامعة جازان • كلية علوم الحاسب وتقنية المعلومات<br>
+              إشراف: أ.د. علاء إبراهيم السوري • © 2026
             </div>
           </div>
         </body>
         </html>
         """
         return cls.send_email(to_email, subject, html)
+
+    @classmethod
+    def send_verification_email(cls, to_email, username, otp_code):
+        """Concise OTP verification email."""
+        subject = f"PLANTIQ | رمز التحقق: {otp_code}"
+        html = f"""
+        <!DOCTYPE html>
+        <html lang="ar" dir="rtl">
+        <head>
+          <meta charset="utf-8">
+          <style>
+            body {{ font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: #F8FAF8; margin: 0; padding: 24px 12px; color: #1F2937; }}
+            .card {{ max-width: 480px; margin: 0 auto; background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 16px; overflow: hidden; }}
+            .header {{ background: #24382B; padding: 20px; text-align: center; color: #FFFFFF; font-size: 24px; font-weight: 800; }}
+            .header span {{ color: #A8B59A; }}
+            .body {{ padding: 24px 20px; direction: rtl; text-align: right; }}
+            .otp-box {{ background-color: #F4F7F4; border: 1.5px dashed #A8B59A; border-radius: 12px; padding: 16px; text-align: center; margin: 18px 0; }}
+            .code {{ font-family: 'Courier New', monospace; font-size: 32px; font-weight: 800; letter-spacing: 8px; color: #1E3324; }}
+            .footer {{ background: #F9FAFB; padding: 14px; text-align: center; font-size: 11px; color: #6B7280; border-top: 1px solid #E5E7EB; }}
+          </style>
+        </head>
+        <body>
+          <div class="card">
+            <div class="header">PLANT<span>IQ</span></div>
+            <div class="body">
+              <div style="font-size: 16px; font-weight: 700; margin-bottom: 8px;">مرحباً {username}،</div>
+              <p style="font-size: 13.5px; color: #4B5563; margin: 0;">رمز التحقق لتفعيل حسابك في منصة <strong>PLANTIQ</strong> هو:</p>
+              <div class="otp-box">
+                <div class="code">{otp_code}</div>
+                <div style="font-size: 11px; color: #6B7C6E; margin-top: 6px;">ينتهي الرمز خلال 15 دقيقة</div>
+              </div>
+            </div>
+            <div class="footer">PLANTIQ • جامعة جازان • كلية علوم الحاسب وتقنية المعلومات</div>
+          </div>
+        </body>
+        </html>
+        """
+        return cls.send_email(to_email, subject, html)
+
+    @classmethod
+    def send_account_activated_email(cls, to_email, username):
+        """Concise account activation confirmation email."""
+        subject = f"PLANTIQ | تم تفعيل حسابك بنجاح ✓"
+        html = f"""
+        <!DOCTYPE html>
+        <html lang="ar" dir="rtl">
+        <head>
+          <meta charset="utf-8">
+          <style>
+            body {{ font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: #F8FAF8; margin: 0; padding: 24px 12px; color: #1F2937; }}
+            .card {{ max-width: 480px; margin: 0 auto; background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 16px; overflow: hidden; }}
+            .header {{ background: #24382B; padding: 20px; text-align: center; color: #FFFFFF; font-size: 24px; font-weight: 800; }}
+            .header span {{ color: #A8B59A; }}
+            .body {{ padding: 24px 20px; direction: rtl; text-align: right; }}
+            .badge {{ display: inline-block; background: #DEF7EC; color: #03543F; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 9999px; margin-bottom: 12px; }}
+            .footer {{ background: #F9FAFB; padding: 14px; text-align: center; font-size: 11px; color: #6B7280; border-top: 1px solid #E5E7EB; }}
+          </style>
+        </head>
+        <body>
+          <div class="card">
+            <div class="header">PLANT<span>IQ</span></div>
+            <div class="body">
+              <span class="badge">✓ تم تفعيل الحساب</span>
+              <div style="font-size: 17px; font-weight: 700; margin-bottom: 8px;">مرحباً {username}،</div>
+              <p style="font-size: 13.5px; line-height: 1.6; color: #4B5563; margin: 0 0 16px 0;">
+                تم تفعيل حسابك في منصة <strong>PLANTIQ</strong> بنجاح. يمكنك الآن تسجيل الدخول والبدء في متابعة القراءات الحية وإدارة مزرعتك.
+              </p>
+            </div>
+            <div class="footer">PLANTIQ • جامعة جازان • كلية علوم الحاسب وتقنية المعلومات</div>
+          </div>
+        </body>
+        </html>
+        """
         return cls.send_email(to_email, subject, html)
 
     @classmethod
     def send_password_reset_email(cls, to_email, username, reset_code):
-        """Sends a secure password reset email with 6-digit OTP code styled in Lavender security theme."""
-        subject = f"PlantIQ - Password Reset Code: {reset_code} | استعادة كلمة المرور"
+        """Concise password reset OTP email."""
+        subject = f"PLANTIQ Security | رمز استعادة كلمة المرور: {reset_code}"
         html = f"""
         <!DOCTYPE html>
-        <html>
+        <html lang="ar" dir="rtl">
         <head>
           <meta charset="utf-8">
           <style>
-            body {{ font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #120F1A; margin: 0; padding: 24px; color: #F7F5F0; }}
-            .container {{ max-width: 580px; margin: 0 auto; background: #1B1626; border: 1px solid rgba(166, 139, 199, 0.4); border-radius: 16px; overflow: hidden; box-shadow: 0 10px 40px rgba(0,0,0,0.6); }}
-            .header {{ background: linear-gradient(135deg, #2D1E3A 0%, #1B1626 100%); padding: 32px 24px; text-align: center; border-bottom: 2px solid #A68BC7; }}
-            .brand {{ font-size: 28px; font-weight: 800; color: #F7F5F0; letter-spacing: -0.5px; }}
-            .brand span {{ color: #C8B6E2; }}
-            .content {{ padding: 36px 32px; }}
-            .greeting {{ font-size: 18px; font-weight: 700; color: #F7F5F0; margin-bottom: 12px; }}
-            .message {{ font-size: 14px; line-height: 1.6; color: #C8B6E2; margin-bottom: 24px; }}
-            .otp-box {{ background: #120F1A; border: 2px dashed #A68BC7; border-radius: 12px; padding: 20px; text-align: center; margin: 24px 0; }}
-            .otp-code {{ font-family: 'Courier New', Courier, monospace; font-size: 36px; font-weight: 800; letter-spacing: 8px; color: #C8B6E2; }}
-            .otp-note {{ font-size: 12px; color: #85709F; margin-top: 8px; }}
-            .arabic-section {{ margin-top: 24px; padding-top: 20px; border-top: 1px solid rgba(166, 139, 199, 0.2); direction: rtl; text-align: right; }}
-            .arabic-title {{ font-size: 16px; font-weight: 700; color: #F7F5F0; margin-bottom: 8px; }}
-            .arabic-text {{ font-size: 13px; color: #C8B6E2; line-height: 1.7; }}
-            .footer {{ background: #120F1A; padding: 20px; text-align: center; font-size: 11px; color: #85709F; border-top: 1px solid rgba(168, 181, 154, 0.2); }}
+            body {{ font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: #F8FAF8; margin: 0; padding: 24px 12px; color: #1F2937; }}
+            .card {{ max-width: 480px; margin: 0 auto; background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 16px; overflow: hidden; }}
+            .header {{ background: #1F2937; padding: 20px; text-align: center; color: #FFFFFF; font-size: 22px; font-weight: 800; }}
+            .header span {{ color: #A8B59A; }}
+            .body {{ padding: 24px 20px; direction: rtl; text-align: right; }}
+            .otp-box {{ background-color: #F8FAFC; border: 1.5px dashed #94A3B8; border-radius: 12px; padding: 16px; text-align: center; margin: 18px 0; }}
+            .code {{ font-family: 'Courier New', monospace; font-size: 32px; font-weight: 800; letter-spacing: 8px; color: #0F172A; }}
+            .footer {{ background: #F9FAFB; padding: 14px; text-align: center; font-size: 11px; color: #6B7280; border-top: 1px solid #E5E7EB; }}
           </style>
         </head>
         <body>
-          <div class="container">
-            <div class="header">
-              <div class="brand">Plant<span>IQ</span> Security</div>
-            </div>
-            <div class="content">
-              <div class="greeting">Hello {username},</div>
-              <p class="message">
-                We received a request to reset the password for your PlantIQ account. Use the verification code below to set a new password:
-              </p>
-              
+          <div class="card">
+            <div class="header">PLANT<span>IQ</span> Security</div>
+            <div class="body">
+              <div style="font-size: 16px; font-weight: 700; margin-bottom: 8px;">مرحباً {username}،</div>
+              <p style="font-size: 13.5px; color: #4B5563; margin: 0;">تلقينا طلباً لإعادة تعيين كلمة المرور لحسابك في <strong>PLANTIQ</strong>. رمز التحقق هو:</p>
               <div class="otp-box">
-                <div class="otp-code">{reset_code}</div>
-                <div class="otp-note">Code expires in 15 minutes. If you did not request this, please ignore this email.</div>
-              </div>
-
-              <div class="arabic-section">
-                <div class="arabic-title">طلب إعادة تعيين كلمة المرور</div>
-                <p class="arabic-text">
-                  تلقينا طلباً لإعادة ضبط كلمة المرور الخاصة بحسابك في بلانت آي كيو. استخدم الرمز أعلاه لتعيين كلمة مرور جديدة. صلاحية الرمز 15 دقيقة فقط. إذا لم تقم بطلب ذلك، يُرجى تجاهل هذه الرسالة.
-                </p>
+                <div class="code">{reset_code}</div>
+                <div style="font-size: 11px; color: #64748B; margin-top: 6px;">ينتهي الرمز خلال 15 دقيقة • إذا لم تطلب ذلك، يُرجى تجاهل الرسالة</div>
               </div>
             </div>
-            <div class="footer">
-              © 2026 PlantIQ – Jazan University • College of Engineering & Computer Sciences
-            </div>
+            <div class="footer">PLANTIQ Security • جامعة جازان</div>
           </div>
         </body>
         </html>
@@ -203,41 +272,36 @@ class EmailService:
 
     @classmethod
     def send_critical_alert_email(cls, to_email, alert_title, alert_desc, severity="CRITICAL", location="Zone A"):
-        """Sends an instant urgent farm warning email to operators."""
+        """Concise urgent farm warning alert email."""
         subject = f"[PLANTIQ {severity}] {alert_title} - {location}"
-        color = "#EF4444" if severity == "CRITICAL" else "#F59E0B"
+        color = "#DC2626" if severity == "CRITICAL" else "#D97706"
         html = f"""
         <!DOCTYPE html>
-        <html>
+        <html lang="ar" dir="rtl">
         <head>
           <meta charset="utf-8">
           <style>
-            body {{ font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #120F1A; margin: 0; padding: 24px; color: #F7F5F0; }}
-            .container {{ max-width: 580px; margin: 0 auto; background: #1B1626; border: 1px solid {color}; border-radius: 16px; overflow: hidden; }}
-            .header {{ background: #252033; padding: 24px; border-bottom: 2px solid {color}; display: flex; justify-content: space-between; }}
-            .content {{ padding: 32px 28px; }}
-            .badge {{ display: inline-block; padding: 4px 12px; border-radius: 9999px; background: {color}; color: #FFFFFF; font-size: 12px; font-weight: 800; letter-spacing: 1px; }}
-            .title {{ font-size: 20px; font-weight: 800; color: #F7F5F0; margin: 16px 0 10px 0; }}
-            .desc {{ font-size: 14px; color: #C8B6E2; line-height: 1.6; background: #120F1A; padding: 16px; border-radius: 8px; border-left: 4px solid {color}; }}
-            .footer {{ background: #120F1A; padding: 18px; text-align: center; font-size: 11px; color: #85709F; }}
+            body {{ font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: #F8FAF8; margin: 0; padding: 24px 12px; color: #1F2937; }}
+            .card {{ max-width: 480px; margin: 0 auto; background: #FFFFFF; border: 1.5px solid {color}; border-radius: 16px; overflow: hidden; }}
+            .header {{ background: #1F2937; padding: 16px 20px; color: #FFFFFF; display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid {color}; }}
+            .badge {{ background: {color}; color: #FFFFFF; font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 9999px; }}
+            .body {{ padding: 22px 20px; direction: rtl; text-align: right; }}
+            .desc {{ font-size: 13.5px; color: #374151; line-height: 1.5; background: #F9FAFB; padding: 12px; border-radius: 8px; border-inline-start: 3px solid {color}; margin: 12px 0; }}
+            .footer {{ background: #F9FAFB; padding: 12px; text-align: center; font-size: 11px; color: #6B7280; border-top: 1px solid #E5E7EB; }}
           </style>
         </head>
         <body>
-          <div class="container">
+          <div class="card">
             <div class="header">
-              <span class="badge">{severity} AGRONOMIC ALERT</span>
-              <span style="color: #C8B6E2; font-size: 12px;">Location: {location}</span>
+              <span class="badge">{severity}</span>
+              <span style="font-size: 12px; color: #E5E7EB;">{location} • PLANTIQ</span>
             </div>
-            <div class="content">
-              <div class="title">{alert_title}</div>
+            <div class="body">
+              <div style="font-size: 16px; font-weight: 700; color: #111827;">{alert_title}</div>
               <div class="desc">{alert_desc}</div>
-              <p style="margin-top: 20px; font-size: 13px; color: #C8B6E2;">
-                Please log in to your <a href="http://localhost:5000/#/alerts" style="color: #A8B59A; font-weight: bold; text-decoration: underline;">PlantIQ Dashboard</a> immediately to review active telemetry and take corrective action.
-              </p>
+              <p style="font-size: 12.5px; color: #6B7280; margin: 0;">يُرجى مراجعة لوحة تحكم PLANTIQ لاتخاذ الإجراء اللازم.</p>
             </div>
-            <div class="footer">
-              PLANTIQ Autonomous Agricultural Surveillance System • Real-Time Alert Dispatcher
-            </div>
+            <div class="footer">PLANTIQ Autonomous Sentinel • جامعة جازان</div>
           </div>
         </body>
         </html>
