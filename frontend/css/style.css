@@ -1061,11 +1061,11 @@ body.dark-mode .auth-creative-wrapper {
 /* --- Top Navigation Bar --- */
 .auth-nav-bar {
   width: 100%;
-  max-width: 1080px;
+  max-width: 1060px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 20px;
+  margin-bottom: 18px;
   z-index: 20;
 }
 
@@ -1122,8 +1122,8 @@ body.dark-mode .auth-creative-wrapper {
 .auth-studio-card {
   position: relative;
   width: 100%;
-  max-width: 1080px;
-  border-radius: 28px;
+  max-width: 1060px;
+  border-radius: 26px;
   overflow: hidden;
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1330,12 +1330,16 @@ body.dark-mode .auth-studio-card {
 
 /* --- Form Panel (Precision Workspace) --- */
 .auth-studio-form-panel {
-  padding: 44px 48px;
+  padding: 38px 44px;
   display: flex;
   flex-direction: column;
   justify-content: center;
   position: relative;
   z-index: 10;
+}
+
+.auth-register-card .auth-studio-form-panel {
+  padding: 28px 36px;
 }
 
 .auth-form-inner {
@@ -1562,7 +1566,7 @@ body.rtl-mode .auth-btn-primary-creative:hover .auth-btn-arrow {
 }
 
 .auth-footer-switch {
-  margin-top: 22px;
+  margin-top: 14px;
   text-align: center;
   font-size: 0.88rem;
   color: var(--text-muted);

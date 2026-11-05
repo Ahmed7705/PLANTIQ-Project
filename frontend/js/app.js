@@ -1328,7 +1328,7 @@ const App = {
         </header>
 
         <!-- Central Glass Studio Card -->
-        <div class="auth-studio-card">
+        <div class="auth-studio-card auth-register-card">
           <!-- Form Panel (Interactive Workspace) -->
           <div class="auth-studio-form-panel">
             <div class="auth-form-inner">
@@ -1343,7 +1343,7 @@ const App = {
               </p>
 
               <form id="register-form" class="auth-creative-form">
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px;">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 8px;">
                   <div>
                     <label class="auth-field-label">${isAr ? 'الاسم الأول' : 'First Name'}</label>
                     <input type="text" id="reg-firstname" class="auth-modern-input" style="padding-inline-start: 14px;" required placeholder="Yara">
@@ -1354,7 +1354,7 @@ const App = {
                   </div>
                 </div>
 
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px;">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 8px;">
                   <div>
                     <label class="auth-field-label">${isAr ? 'اسم المستخدم' : 'Username'}</label>
                     <input type="text" id="reg-username" class="auth-modern-input" style="padding-inline-start: 14px;" required placeholder="yara_farmer">
@@ -1366,7 +1366,7 @@ const App = {
                 </div>
 
                 <!-- Interactive Visual Role Selector Cards -->
-                <div class="auth-input-group" style="margin-bottom: 12px;">
+                <div class="auth-input-group" style="margin-bottom: 8px;">
                   <label class="auth-field-label">${isAr ? 'نوع الحساب والدور الميداني' : 'Select Your Operational Role'}</label>
                   <input type="hidden" id="reg-role" value="USER">
                   <div class="auth-role-grid">
@@ -1388,7 +1388,7 @@ const App = {
                   </div>
                 </div>
 
-                <div class="auth-input-group" style="margin-bottom: 14px;">
+                <div class="auth-input-group" style="margin-bottom: 10px;">
                   <label class="auth-field-label">${isAr ? 'كلمة المرور' : 'Password'}</label>
                   <div class="auth-input-wrapper">
                     <span class="auth-input-icon">${Icons.settings}</span>
