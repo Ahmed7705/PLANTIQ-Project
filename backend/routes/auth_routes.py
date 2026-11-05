@@ -93,11 +93,11 @@ def register():
 
     last_id, _ = execute_db("""
         INSERT INTO users (username, name, email, password_hash, role, status, preferred_language, preferred_theme, is_verified, verification_code, verification_expires_at)
-        VALUES (%s, %s, %s, %s, %s, 'ACTIVE', 'en', 'dark', 0, %s, NOW() + INTERVAL 15 MINUTE)
+        VALUES (%s, %s, %s, %s, %s, 'ACTIVE', 'en', 'light', 0, %s, NOW() + INTERVAL 15 MINUTE)
     """, (username, name, email, pwd_hash, role, otp_code))
 
-    # Send verification email via Resend
-    email_res = EmailService.send_verification_email(email, username, otp_code)
+    # Send ultra-concise verification OTP email via Resend
+    email_res = EmailService.send_verification_email(email, name or username, otp_code)
     log_audit_event('USER_REGISTERED', 'USER', last_id, {'email': email, 'email_sent': email_res.get('success', False)})
 
     return jsonify({
@@ -141,6 +141,12 @@ def verify_email():
 
     log_audit_event('EMAIL_VERIFIED', 'USER', user['user_id'], {'email': email})
 
+    # Send arranged, beautiful, concise Welcome Email upon successful verification
+    try:
+        EmailService.send_welcome_email(user['email'], user.get('name') or user.get('username'))
+    except Exception as em_err:
+        print(f"[Auth] Welcome email dispatch error: {em_err}")
+
     token = create_token(user['user_id'], user['role'], user['username'])
     safe_user = {
         'user_id': user['user_id'],
@@ -170,7 +176,7 @@ def resend_verification():
     if not email:
         return jsonify({'success': False, 'error': 'Email is required.'}), 400
 
-    user = query_db("SELECT user_id, username, is_verified FROM users WHERE email = %s", (email,), one=True)
+    user = query_db("SELECT user_id, username, name, is_verified FROM users WHERE email = %s", (email,), one=True)
     if not user:
         return jsonify({'success': False, 'error': 'User not found.'}), 404
 
@@ -184,7 +190,7 @@ def resend_verification():
         WHERE user_id = %s
     """, (otp_code, user['user_id']))
 
-    EmailService.send_verification_email(email, user['username'], otp_code)
+    EmailService.send_verification_email(email, user.get('name') or user['username'], otp_code)
     return jsonify({'success': True, 'message': 'New verification code sent to your email.'})
 
 @auth_bp.route('/forgot-password', methods=['POST'])

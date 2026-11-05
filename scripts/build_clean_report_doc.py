@@ -1,18 +1,17 @@
 # -*- coding: utf-8 -*-
 """
-PLANTIQ - Academic Report Word Document Generator (.docx)
-Strictly adheres to user formatting specifications:
-1. Font family: Times New Roman across all elements.
-2. Font color: 100% Solid Black (RGBColor(0, 0, 0)) for all text.
-3. Font sizes:
-   - 14 pt bold for Main Headings.
-   - 13 pt bold for Subheadings / Screen Titles.
-   - 12 pt for Normal Body Text.
-4. Line spacing: 1.5 lines for all body text paragraphs.
-5. Sequential numbering: 1., 2., 3., ...
-6. Includes the missing About & Physical Prototype screen (#/about).
-7. Pure natural 2-3 line academic narrative description directly under each screen title (no bullets, no purpose/context tags).
-8. Full Light Mode screenshots in Lavender Botanical Theme.
+PLANTIQ - Comprehensive Academic Word Document Generator (.docx)
+1. Screen Order: Jada 30 Innovation is placed directly after About (Screens 3 and 4).
+2. Elimination of All Duplicate Screenshots: Admin Dashboard is represented as one complete unified screen.
+3. Complete Coverage: All Farmer Screens (11 screens), All Admin Screens (7 screens), and All Public/Discovery Screens.
+4. Formatting strictly per user specifications:
+   - Font: Times New Roman across all elements.
+   - Color: 100% Solid Black (RGBColor(0, 0, 0)) for all text.
+   - Sizes: 14 pt bold for Main Heading, 13 pt bold for Subheadings/Screen Titles, 12 pt for Body Text.
+   - Line Spacing: 1.5 lines for all descriptions.
+   - Clean sequential numbering: 1., 2., 3., ...
+   - Natural flowing 2-3 line narrative description directly under each screen title (no bullets, no purpose/context tags).
+   - 100% Light Mode screenshots in Lavender Botanical Theme.
 """
 
 import os
@@ -44,7 +43,7 @@ def set_cell_margins(cell, top=140, bottom=140, left=180, right=180):
 def create_document():
     doc = docx.Document()
 
-    # Page Margins: Standard 1 inch for academic reports
+    # Standard Academic Margins: 1.0 inch
     for section in doc.sections:
         section.top_margin = Inches(1.0)
         section.bottom_margin = Inches(1.0)
@@ -53,7 +52,6 @@ def create_document():
         section.page_width = Inches(8.5)
         section.page_height = Inches(11.0)
 
-    # Pure Black Color Constant
     CLR_BLACK = RGBColor(0, 0, 0)
     FONT_FAMILY = "Times New Roman"
 
@@ -85,7 +83,7 @@ def create_document():
     r_sub.font.size = Pt(12)
     r_sub.font.color.rgb = CLR_BLACK
 
-    # Academic Project Meta Box
+    # Meta Overview Box
     meta_table = doc.add_table(rows=1, cols=1)
     meta_table.alignment = WD_TABLE_ALIGNMENT.CENTER
     cell = meta_table.cell(0, 0)
@@ -110,17 +108,13 @@ def create_document():
 
     add_meta_line("Project Title: ", "PLANTIQ – Autonomous AI-Powered Smart Agriculture System")
     add_meta_line("Academic Institution: ", "Jazan University • College of Computer Science & Information Technology")
-    add_meta_line("Academic Supervision: ", "Dr. Ala Ibrahim Alsuri (Graduation Project Team 2486)")
-    add_meta_line("Visual Design Identity: ", "Lavender Botanical Theme (#A8B59A Leaf Green dominant, Light Mode)")
-    add_meta_line("System Coverage: ", "30 Complete Operational Screens • Multi-Device Architecture (Computer, iPad, Phone)")
+    add_meta_line("Supervised By: ", "Dr. Ala Ibrahim Alsuri (Graduation Project Team 2486)")
+    add_meta_line("Design System: ", "Lavender Botanical Theme (#A8B59A Leaf Green dominant, Light Mode)")
+    add_meta_line("Coverage: ", "29 Unique Operational Screens • Complete Role Verification (Public, Farmer, Admin)")
 
     doc.add_paragraph().paragraph_format.space_after = Pt(12)
 
-    # Helper: Add Screen Entry strictly with user formatting
-    # - Subheading: 13 pt, bold, black, Times New Roman
-    # - Description: 12 pt, black, Times New Roman, line spacing 1.5, exactly 2-3 lines of pure natural text
-    # - Screenshot image centered
-    # - Caption: 10 pt, italic, black, Times New Roman
+    # Helper: Add Screen Entry
     def add_screen_entry(number, title, route, description, image_filename):
         # 1. Screen Title (13 pt, Bold, Black)
         p_head = doc.add_paragraph()
@@ -180,10 +174,11 @@ def create_document():
         r_cap.font.color.rgb = CLR_BLACK
 
     # =========================================================================
-    # COMPLETE LIST OF 30 SCREENS (1..30, Natural Flowing Descriptions)
+    # COMPLETE LIST OF 29 UNIQUE SCREENS (Jada 30 right after About)
     # =========================================================================
 
     SCREENS = [
+        # --- PART 1: PUBLIC & PLATFORM DISCOVERY ---
         (
             1, "Public Landing Page", "#/landing",
             "The Public Landing Page serves as the primary visual gateway to the PlantIQ platform, showcasing real-time agricultural telemetry, weather conditions, and autonomous field station capabilities. It provides visitors with interactive service overviews, live sensor previews, and direct onboarding pathways for farmers and agronomists.",
@@ -200,104 +195,108 @@ def create_document():
             "03_about_prototype.png"
         ),
         (
-            4, "User Authentication & Sign In", "#/login",
+            4, "Jada 30 Agritech Innovation & Milestone Presentation", "#/about#prototype",
+            "This screen documents the physical hardware demonstration and system testing presentation delivered before academic evaluators at Jada 30 in Jazan. It highlights field trials of the autonomous agricultural robot, telemetry sensor accuracy, and deep-learning pathology detection on regional crops.",
+            "29_about_project_prototype.png"
+        ),
+        (
+            5, "User Authentication & Sign In", "#/login",
             "The Secure Sign In portal provides zero-trust identity verification using encrypted credentials and JSON Web Token (JWT) session issuance. The interface features botanical artwork, instant password visibility controls, and seamless role-based routing to designated operational workspaces.",
             "03_login.png"
         ),
         (
-            5, "Account Provisioning & Registration", "#/register",
+            6, "Account Provisioning & Registration", "#/register",
             "The Account Registration interface allows prospective farm operators and agronomists to self-provision platform accounts with tailored operational roles. Upon submission, credentials are cryptographically hashed and an automated one-time passcode sequence is triggered for identity verification.",
             "04_register.png"
         ),
         (
-            6, "Email OTP Verification Portal", "#/verify-email",
+            7, "Email OTP Verification Portal", "#/verify-email",
             "The Email OTP Verification screen enforces account security by requiring newly registered users to enter a six-digit verification code sent directly to their email. It features a live 60-second resend countdown timer and automatically activates verified accounts upon validation.",
             "05_verify_email.png"
         ),
         (
-            7, "Password Recovery Portal", "#/forgot-password",
+            8, "Password Recovery Portal", "#/forgot-password",
             "The Password Recovery portal provides self-service credential restoration through time-limited reset codes delivered to registered user email addresses. It preserves user privacy while securely guiding operators through password renewal and account reactivation.",
             "06_forgot_password.png"
         ),
+
+        # --- PART 2: FARMER & AGRONOMIST OPERATIONAL ROLE (11 SCREENS) ---
         (
-            8, "Field Operations Dashboard", "#/dashboard",
+            9, "Field Operations Dashboard", "#/dashboard",
             "The Field Operations Dashboard delivers a real-time operational overview of farm microclimates, active IoT sensors, and live telemetry cards. Operators can monitor ambient temperature, solar radiation, humidity, and immediate pump status indicators at a single glance.",
             "07_farmer_dashboard_top.png"
         ),
         (
-            9, "Live Telemetry & Field Status Charts", "#/dashboard",
+            10, "Live Telemetry & Field Status Charts", "#/dashboard",
             "The lower section of the dashboard displays dynamic telemetry trend charts for soil moisture, conductivity, and diurnal temperature fluctuations. It enables farm managers to spot agronomic anomalies and observe environmental trends across designated cultivation zones.",
             "08_farmer_dashboard_bottom.png"
         ),
         (
-            10, "Soil Intelligence & Telemetry Gauges", "#/soil",
+            11, "Soil Intelligence & Telemetry Gauges", "#/soil",
             "The Soil Intelligence screen provides radial telemetry gauges monitoring multi-depth soil moisture, ambient temperature, electrical conductivity, and nitrogen-phosphorus-potassium (NPK) ratios. It delivers automated agronomic prescriptions and optimal irrigation window recommendations.",
             "09_soil_gauges.png"
         ),
         (
-            11, "Soil Sensor Registry & Calibration Data", "#/soil",
+            12, "Soil Sensor Registry & Calibration Data", "#/soil",
             "The soil telemetry data table tracks granular sensor readings across specific soil depths and field coordinates with timestamped historical records. Agronomists can evaluate salinity levels, organic matter content, and soil pH variations across active farm sectors.",
             "10_soil_table.png"
         ),
         (
-            12, "Field IoT Devices & Hardware Nodes", "#/devices",
+            13, "Field IoT Devices & Hardware Nodes", "#/devices",
             "The Device Registry interface manages connected IoT edge nodes, LoRaWAN gateways, and solar field stations deployed throughout the farm. It monitors hardware battery levels, telemetry signal strengths, transmission intervals, and real-time connectivity status.",
             "11_farmer_devices.png"
         ),
         (
-            13, "Real-Time Field Alerts Center", "#/alerts",
+            14, "Real-Time Field Alerts Center", "#/alerts",
             "The Alerts Center monitors operational emergencies and environmental threshold violations including severe drought stress, critical frost, and system battery alerts. Operators can review warning severity levels, filter by zone, and acknowledge resolved alerts directly.",
             "12_farmer_alerts.png"
         ),
         (
-            14, "Telemetry Historical Trends & Analysis", "#/history",
+            15, "Telemetry Historical Trends & Analysis", "#/history",
             "The Historical Telemetry module provides multi-variable environmental logs with dynamic date filtering and trend visualization over time. It allows researchers and farm operators to analyze sensor cycles, irrigation efficiency, and climate records over daily, weekly, or seasonal ranges.",
             "13_history_trends.png"
         ),
         (
-            15, "Agronomic Analytical Reports & Export", "#/reports",
+            16, "Agronomic Analytical Reports & Export", "#/reports",
             "The Agronomic Reports engine compiles comprehensive operational summaries covering crop water usage, nutrient depletion indices, and disease frequency. It enables one-click document generation and data export in standardized CSV, PDF, and spreadsheet formats.",
             "14_agronomic_reports.png"
         ),
         (
-            16, "Plant Pathology & Leaf AI Diagnostics", "#/plant-health",
+            17, "Plant Pathology & Leaf AI Diagnostics", "#/plant-health",
             "The Plant Health diagnostic screen leverages deep-learning computer vision models to identify foliar diseases from uploaded crop photographs. The model computes diagnostic confidence percentages and suggests targeted chemical and organic treatment protocols.",
             "15_plant_health_diagnostic.png"
         ),
         (
-            17, "Pathology Inspection History & Logs", "#/plant-health",
+            18, "Pathology Inspection History & Logs", "#/plant-health",
             "The historical pathology log archives previous foliar diagnostic scans with thumbnail previews, classification tags, and pathogen severity ratings. Agronomists can track disease progression patterns across specific greenhouse sectors and crop varieties.",
             "16_plant_health_history.png"
         ),
         (
-            18, "Acoustic Pest Deterrence & Radar Sentinel", "#/pest",
+            19, "Acoustic Pest Deterrence & Radar Sentinel", "#/pest",
             "The Pest Sentinel module interfaces with millimeter-wave radar and ultrasonic frequency emitters to detect and deter crop-damaging wildlife autonomously. It displays real-time intrusion radars, active deterrent cycles, and historical threat logs without chemical pesticides.",
             "17_pest_sentinel.png"
         ),
         (
-            19, "Virtual Agronomist AI Chat Assistant", "#/ai-chat",
+            20, "Virtual Agronomist AI Chat Assistant", "#/ai-chat",
             "The AI Agronomist Chat screen provides an intelligent conversational assistant tailored for localized crop guidance, pest remediation, and soil diagnostics. Farmers can interact in English or Arabic to receive immediate scientific recommendations based on live field conditions.",
             "18_ai_agronomist_chat.png"
         ),
         (
-            20, "Farmer Profile & Farm Entity Details", "#/profile",
+            21, "Farmer Profile & Farm Entity Details", "#/profile",
             "The User Profile interface manages operator credentials, farm location coordinates, contact details, and account security settings. It allows users to update personal data, review administrative permissions, and configure localized timezones.",
             "19_user_profile.png"
         ),
         (
-            21, "User Account Preferences & Settings", "#/settings",
+            22, "User Account Preferences & Settings", "#/settings",
             "The System Settings panel allows operators to configure personal interface preferences including language selection, metric unit toggles, and notification channels. It supports email and SMS telemetry threshold alerts for field management.",
             "20_user_settings.png"
         ),
+
+        # --- PART 3: SYSTEM ADMINISTRATOR GOVERNANCE ROLE (7 SCREENS - NO DUPLICATES) ---
         (
-            22, "System Administration Dashboard", "#/admin-dashboard",
+            23, "System Administration Dashboard", "#/admin-dashboard",
             "The Administrative Dashboard provides superusers with platform-wide oversight encompassing total registered accounts, active edge nodes, and server health telemetry. It presents system throughput charts, error rates, and real-time database storage statistics.",
             "21_admin_dashboard_top.png"
-        ),
-        (
-            23, "Platform Performance & Server Health", "#/admin-dashboard",
-            "The lower administration section monitors infrastructure performance metrics including API response latencies, memory utilization, and background worker queues. It ensures continuous platform reliability and high availability across distributed deployments.",
-            "22_admin_dashboard_bottom.png"
         ),
         (
             24, "User & Tenant Account Management", "#/admin-users",
@@ -328,11 +327,6 @@ def create_document():
             29, "Platform Global Configuration & Maintenance", "#/admin-settings",
             "The Global System Configuration screen manages platform-wide operational thresholds, automated database backup schedules, and API rate limiting parameters. Administrators can trigger instant system snapshots and toggle maintenance modes.",
             "28_admin_settings.png"
-        ),
-        (
-            30, "Jada 30 Innovation & Live Prototype Validation", "#/about#prototype",
-            "This section documents the physical hardware prototype presentation and validation pitch conducted at Jada 30 in Jazan. It highlights the cyber-physical agricultural robotics development under Dr. Ala Ibrahim Alsuri and confirms field testing on regional crops.",
-            "29_about_project_prototype.png"
         )
     ]
 

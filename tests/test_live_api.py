@@ -106,7 +106,7 @@ def run_tests():
     print(f"✓ Live Sensor CRUD API: SUCCESS (Sensor #{s_id} Created -> Verified in MySQL -> Deleted)")
 
     # 12. Email OTP Flow (Forgot Password Code Generation & Resend Dispatch)
-    forgot_res = post_json("http://localhost:5000/api/auth/forgot-password", {"email": "farmer@cancv.com"})
+    forgot_res = post_json("http://localhost:5000/api/auth/forgot-password", {"email": "farmer@plantiq.sa"})
     assert forgot_res.get("success") == True, "Forgot password endpoint failed"
     print(f"✓ Resend Email Service: SUCCESS ({forgot_res.get('message')})")
 

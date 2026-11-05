@@ -455,12 +455,46 @@ const App = {
 
   showToast(msg, type = 'info') {
     const c = document.getElementById('toast-container');
+    if (!c) return;
+
+    // Bilingual mapping for common backend API validation messages
+    const isAr = (localStorage.getItem('plantiq_lang') || 'en') === 'ar';
+    let displayMsg = msg;
+    if (isAr) {
+      const errMap = {
+        'Invalid verification code.': 'رمز التحقق غير صحيح، يُرجى التأكد وإعادة المحاولة.',
+        'Invalid verification code': 'رمز التحقق غير صحيح، يُرجى التأكد وإعادة المحاولة.',
+        'Verification code has expired. Please request a new one.': 'انتهت صلاحية رمز التحقق، يُرجى طلب رمز جديد.',
+        'Invalid username or password.': 'اسم المستخدم أو كلمة المرور غير صحيحة.',
+        'Invalid username or password': 'اسم المستخدم أو كلمة المرور غير صحيحة.',
+        'Username or Email is already registered.': 'اسم المستخدم أو البريد الإلكتروني مسجل مسبقاً.',
+        'Account not found.': 'الحساب غير موجود.',
+        'Please enter the 6-digit verification code.': 'يُرجى إدخال رمز التحقق المكوّن من 6 أرقام.',
+        'Please enter your email address first.': 'يُرجى إدخال عنوان البريد الإلكتروني أولاً.',
+        'Passwords do not match.': 'كلمتا المرور غير متطابقتين.',
+        'Password must be at least 6 characters long.': 'يجب أن تتكون كلمة المرور من 6 أحرف على الأقل.',
+        'New verification code sent to your email.': 'تم إرسال رمز تحقق جديد إلى بريدك الإلكتروني.',
+        'Email verified successfully! Welcome to PlantIQ.': 'تم تفعيل الحساب بنجاح! مرحباً بك في بلانت آي كيو.',
+        'Failed to resend verification code.': 'تعذر إعادة إرسال رمز التحقق، يُرجى المحاولة لاحقاً.'
+      };
+      if (errMap[msg]) {
+        displayMsg = errMap[msg];
+      }
+    }
+
     const toast = document.createElement('div');
-    toast.className = 'toast';
+    toast.className = `toast toast-${type}`;
     const icon = type === 'critical' ? Icons.alertTriangle : (type === 'warning' ? Icons.alertTriangle : Icons.check);
-    toast.innerHTML = `<span style="color: var(--status-${type === 'critical' ? 'critical' : (type === 'warning' ? 'warning' : 'optimal')})">${icon}</span><span>${msg}</span>`;
+    toast.innerHTML = `
+      <span class="toast-icon" style="flex-shrink:0; display:flex; align-items:center;">${icon}</span>
+      <span class="toast-text" style="flex:1;">${displayMsg}</span>
+      <button type="button" class="toast-close" style="background:none; border:none; cursor:pointer; color:inherit; opacity:0.6; font-size:15px; padding:0 4px; line-height:1;" onclick="this.parentElement.remove()" title="Dismiss">✕</button>
+    `;
     c.appendChild(toast);
-    setTimeout(() => toast.remove(), 4000);
+    setTimeout(() => {
+      toast.classList.add('toast-fadeout');
+      setTimeout(() => toast.remove(), 350);
+    }, 4500);
   },
 
   async handleLogout() {
@@ -2545,7 +2579,7 @@ const App = {
               ${history.map(h => `
                 <tr>
                   <td>
-                    <img src="${h.image_url}" alt="Leaf" style="width: 40px; height: 40px; border-radius: var(--radius-sm); object-fit: cover;">
+                    <img src="${h.image_url}" alt="Leaf" style="width: 40px; height: 40px; border-radius: var(--radius-sm); object-fit: cover;" onerror="this.onerror=null;this.src='/assets/leaves/early_blight_sample.jpg';">
                   </td>
                   <td>
                     <strong>${I18N.translateDisease(h.disease_name)}</strong>
