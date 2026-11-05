@@ -1401,22 +1401,22 @@ const App = {
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 8px;">
                   <div>
                     <label class="auth-field-label">${isAr ? 'الاسم الأول' : 'First Name'}</label>
-                    <input type="text" id="reg-firstname" class="auth-modern-input" style="padding-inline-start: 14px;" required placeholder="Yara">
+                    <input type="text" id="reg-firstname" class="auth-modern-input" style="padding-inline-start: 14px;" required placeholder="${isAr ? 'المستخدم' : 'User'}">
                   </div>
                   <div>
                     <label class="auth-field-label">${isAr ? 'اسم العائلة' : 'Last Name'}</label>
-                    <input type="text" id="reg-lastname" class="auth-modern-input" style="padding-inline-start: 14px;" required placeholder="Ghazi">
+                    <input type="text" id="reg-lastname" class="auth-modern-input" style="padding-inline-start: 14px;" required placeholder="${isAr ? 'الزراعي' : 'Farmer'}">
                   </div>
                 </div>
 
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 8px;">
                   <div>
                     <label class="auth-field-label">${isAr ? 'اسم المستخدم' : 'Username'}</label>
-                    <input type="text" id="reg-username" class="auth-modern-input" style="padding-inline-start: 14px;" required placeholder="yara_farmer">
+                    <input type="text" id="reg-username" class="auth-modern-input" style="padding-inline-start: 14px;" required placeholder="user_farmer">
                   </div>
                   <div>
                     <label class="auth-field-label">${isAr ? 'البريد الإلكتروني' : 'Email'}</label>
-                    <input type="email" id="reg-email" class="auth-modern-input" style="padding-inline-start: 14px;" required placeholder="farmer@plantiq.sa">
+                    <input type="email" id="reg-email" class="auth-modern-input" style="padding-inline-start: 14px;" required placeholder="user@plantiq.sa">
                   </div>
                 </div>
 
@@ -2130,7 +2130,7 @@ const App = {
       <!-- Subheader with Export Button -->
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
         <div>
-          <h2 style="font-size: 1.75rem; font-weight: 800;">${I18N.t('welcome_user')}, ${this.currentUser ? this.currentUser.name : 'Yara'}</h2>
+          <h2 style="font-size: 1.75rem; font-weight: 800;">${I18N.t('welcome_user')}, ${this.currentUser ? this.currentUser.name : (I18N.currentLang === 'ar' ? 'المزارع' : 'User')}</h2>
           <p style="color: var(--text-muted); font-size: 0.9rem;" data-i18n="dash_sub">${I18N.t('dash_sub')}</p>
         </div>
         <button class="btn btn-primary" onclick="App.navigate('reports')" data-i18n="export_report">
@@ -3143,7 +3143,7 @@ const App = {
   // SCREEN 12: USER PROFILE & SETTINGS
   // -------------------------------------------------------------
   async renderProfile(container) {
-    const u = this.currentUser || { name: 'Yara Ghazi', email: 'farmer@plantiq.com', role: 'USER' };
+    const u = this.currentUser || { name: 'Smart Farmer', email: 'user@plantiq.sa', role: 'USER' };
 
     container.innerHTML = `
       <div style="margin-bottom: 24px;">
