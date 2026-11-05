@@ -1107,6 +1107,24 @@ body.dark-mode .auth-creative-wrapper {
   z-index: 20;
 }
 
+.auth-brand-header {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: 0 auto 16px auto;
+  cursor: pointer;
+  width: fit-content;
+  text-decoration: none;
+}
+.auth-brand-header .site-brand-logo {
+  height: 42px;
+  width: auto;
+  transition: transform 0.25s ease;
+}
+.auth-brand-header:hover .site-brand-logo {
+  transform: scale(1.04);
+}
+
 .auth-nav-brand {
   display: flex;
   align-items: center;
@@ -4483,12 +4501,20 @@ body.rtl-mode .hud-bottom-right {
     box-sizing: border-box !important;
     overflow: hidden !important;
   }
-  .showcase-frame {
-    height: 250px !important;
+  .hero-split-visual {
     width: 100% !important;
-    max-width: 100% !important;
+    max-width: 360px !important;
+    margin: 14px auto 0 auto !important;
+    box-sizing: border-box !important;
+  }
+  .showcase-frame {
+    height: 180px !important;
+    width: 100% !important;
+    max-width: 360px !important;
+    margin: 0 auto !important;
     box-sizing: border-box !important;
     border-radius: 16px !important;
+    box-shadow: 0 8px 24px rgba(16, 185, 129, 0.12) !important;
   }
   .showcase-nav-pills {
     width: auto !important;
@@ -4571,8 +4597,8 @@ body.rtl-mode .hud-bottom-right {
     justify-content: center !important;
   }
   .showcase-frame {
-    height: 220px !important;
-    border-radius: 16px !important;
+    height: 175px !important;
+    border-radius: 14px !important;
   }
   .hud-bottom-left, .hud-bottom-right {
     display: none !important;
@@ -5977,7 +6003,25 @@ body.rtl-mode .auth-single-card .auth-creative-form {
     justify-content: space-between !important;
   }
   /* Hide the navbar logo on mobile so the top utility bar is clean and uncluttered */
-  .auth-nav-brand {
+  .auth-brand-header {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: 0 auto 16px auto;
+  cursor: pointer;
+  width: fit-content;
+  text-decoration: none;
+}
+.auth-brand-header .site-brand-logo {
+  height: 42px;
+  width: auto;
+  transition: transform 0.25s ease;
+}
+.auth-brand-header:hover .site-brand-logo {
+  transform: scale(1.04);
+}
+
+.auth-nav-brand {
     display: none !important;
   }
   .auth-nav-link {

@@ -1292,19 +1292,7 @@ const App = {
         <div class="auth-ambient-glow glow-emerald" style="width: 480px; height: 480px; bottom: -60px; right: -60px; background: rgba(16, 185, 129, 0.15);"></div>
         <div class="auth-ambient-glow glow-lavender" style="width: 520px; height: 520px; top: -80px; left: -80px; background: rgba(200, 182, 226, 0.22);"></div>
 
-        <!-- Top Creative Nav -->
-        <header class="auth-nav-bar">
-          <div class="auth-nav-brand" style="cursor: pointer;" onclick="App.navigate('landing')">
-            <img src="/assets/branding/plantiq-logo-light.png" alt="PlantIQ" class="site-brand-logo light-only">
-            <img src="/assets/branding/plantiq-logo-dark.png" alt="PlantIQ" class="site-brand-logo dark-only">
-          </div>
-          <div class="auth-nav-actions">
-            <button class="auth-nav-link" onclick="App.navigate('landing')">
-              <span>${isAr ? '← العودة للرئيسية' : '← Back to Home'}</span>
-            </button>
-            <button class="landing-lang-btn" onclick="App.toggleLandingLanguage()" style="border-radius: 9999px; padding: 6px 14px;" title="Switch Language">${langLabel}</button>
-          </div>
-        </header>
+
 
         <!-- Central Glass Studio Card -->
         <div class="auth-studio-card">
@@ -1312,7 +1300,7 @@ const App = {
           <div class="auth-studio-form-panel">
             <div class="auth-form-inner">
               <!-- Mobile-Only Centered Brand Header -->
-              <div class="auth-mobile-brand">
+              <div class="auth-brand-header">
                 <img src="/assets/branding/plantiq-logo-light.png" alt="PlantIQ" class="site-brand-logo light-only">
                 <img src="/assets/branding/plantiq-logo-dark.png" alt="PlantIQ" class="site-brand-logo dark-only">
               </div>
@@ -1424,22 +1412,7 @@ const App = {
         <div class="auth-ambient-glow glow-emerald" style="width: 480px; height: 480px; bottom: -60px; right: -60px; background: rgba(16, 185, 129, 0.15);"></div>
         <div class="auth-ambient-glow glow-lavender" style="width: 520px; height: 520px; top: -80px; left: -80px; background: rgba(200, 182, 226, 0.22);"></div>
 
-        <!-- Top Creative Nav -->
-        <header class="auth-nav-bar">
-          <div class="auth-nav-brand" style="cursor: pointer;" onclick="App.navigate('landing')">
-            <img src="/assets/branding/plantiq-logo-light.png" alt="PlantIQ" class="site-brand-logo light-only">
-            <img src="/assets/branding/plantiq-logo-dark.png" alt="PlantIQ" class="site-brand-logo dark-only">
-          </div>
-          <div class="auth-nav-actions">
-            <button class="auth-nav-link" onclick="App.navigate('landing')">
-              <span>${isAr ? '← العودة للرئيسية' : '← Back to Home'}</span>
-            </button>
-            <button class="landing-theme-btn" onclick="App.toggleTheme(); App.renderRegister(document.getElementById('app-viewport'));" style="padding: 6px 10px; border-radius: 9999px;" title="Toggle Theme">
-              ${document.body.classList.contains('dark-mode') ? Icons.sun : Icons.moon}
-            </button>
-            <button class="landing-lang-btn" onclick="App.toggleLandingLanguage()" style="border-radius: 9999px; padding: 6px 14px;" title="Switch Language">${langLabel}</button>
-          </div>
-        </header>
+
 
         <!-- Central Glass Studio Card -->
         <div class="auth-studio-card auth-register-card">
@@ -1447,7 +1420,7 @@ const App = {
           <div class="auth-studio-form-panel">
             <div class="auth-form-inner">
               <!-- Mobile-Only Centered Brand Header -->
-              <div class="auth-mobile-brand">
+              <div class="auth-brand-header">
                 <img src="/assets/branding/plantiq-logo-light.png" alt="PlantIQ" class="site-brand-logo light-only">
                 <img src="/assets/branding/plantiq-logo-dark.png" alt="PlantIQ" class="site-brand-logo dark-only">
               </div>
@@ -1600,27 +1573,12 @@ const App = {
         <div class="auth-ambient-glow glow-emerald" style="width: 440px; height: 440px; bottom: -50px; right: -50px; background: rgba(16, 185, 129, 0.14);"></div>
         <div class="auth-ambient-glow glow-lavender" style="width: 460px; height: 460px; top: -60px; left: -60px; background: rgba(200, 182, 226, 0.20);"></div>
 
-        <!-- Top Creative Nav -->
-        <header class="auth-nav-bar" style="max-width: 500px;">
-          <div class="auth-nav-brand" style="cursor: pointer;" onclick="App.navigate('landing')">
-            <img src="/assets/branding/plantiq-logo-light.png" alt="PlantIQ" class="site-brand-logo light-only">
-            <img src="/assets/branding/plantiq-logo-dark.png" alt="PlantIQ" class="site-brand-logo dark-only">
-          </div>
-          <div class="auth-nav-actions">
-            <button class="auth-nav-link" onclick="App.navigate('login')">
-              <span>${isAr ? '← تسجيل الدخول' : '← Sign In'}</span>
-            </button>
-            <button class="landing-theme-btn" onclick="App.toggleTheme(); App.renderVerifyEmail(document.getElementById('app-viewport'));" style="padding: 6px 10px; border-radius: 9999px;" title="Toggle Theme">
-              ${document.body.classList.contains('dark-mode') ? Icons.sun : Icons.moon}
-            </button>
-            <button class="landing-lang-btn" onclick="App.toggleLandingLanguage()" style="border-radius: 9999px; padding: 6px 14px;" title="Switch Language">${langLabel}</button>
-          </div>
-        </header>
+
 
         <!-- Centered Modern Studio Card (No chopped images) -->
         <div class="auth-single-card">
           <!-- Mobile-Only Centered Brand Header -->
-          <div class="auth-mobile-brand">
+          <div class="auth-brand-header">
             <img src="/assets/branding/plantiq-logo-light.png" alt="PlantIQ" class="site-brand-logo light-only">
             <img src="/assets/branding/plantiq-logo-dark.png" alt="PlantIQ" class="site-brand-logo dark-only">
           </div>
@@ -1733,27 +1691,12 @@ const App = {
         <div class="auth-ambient-glow glow-emerald" style="width: 440px; height: 440px; bottom: -50px; right: -50px; background: rgba(16, 185, 129, 0.14);"></div>
         <div class="auth-ambient-glow glow-lavender" style="width: 460px; height: 460px; top: -60px; left: -60px; background: rgba(200, 182, 226, 0.20);"></div>
 
-        <!-- Top Creative Nav -->
-        <header class="auth-nav-bar" style="max-width: 500px;">
-          <div class="auth-nav-brand" style="cursor: pointer;" onclick="App.navigate('landing')">
-            <img src="/assets/branding/plantiq-logo-light.png" alt="PlantIQ" class="site-brand-logo light-only">
-            <img src="/assets/branding/plantiq-logo-dark.png" alt="PlantIQ" class="site-brand-logo dark-only">
-          </div>
-          <div class="auth-nav-actions">
-            <button class="auth-nav-link" onclick="App.navigate('login')">
-              <span>${isAr ? '← تسجيل الدخول' : '← Sign In'}</span>
-            </button>
-            <button class="landing-theme-btn" onclick="App.toggleTheme(); App.renderForgotPassword(document.getElementById('app-viewport'));" style="padding: 6px 10px; border-radius: 9999px;" title="Toggle Theme">
-              ${document.body.classList.contains('dark-mode') ? Icons.sun : Icons.moon}
-            </button>
-            <button class="landing-lang-btn" onclick="App.toggleLandingLanguage()" style="border-radius: 9999px; padding: 6px 14px;" title="Switch Language">${langLabel}</button>
-          </div>
-        </header>
+
 
         <!-- Centered Modern Studio Card (No chopped images) -->
         <div class="auth-single-card">
           <!-- Mobile-Only Centered Brand Header -->
-          <div class="auth-mobile-brand">
+          <div class="auth-brand-header">
             <img src="/assets/branding/plantiq-logo-light.png" alt="PlantIQ" class="site-brand-logo light-only">
             <img src="/assets/branding/plantiq-logo-dark.png" alt="PlantIQ" class="site-brand-logo dark-only">
           </div>
