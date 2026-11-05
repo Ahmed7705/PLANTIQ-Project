@@ -1807,28 +1807,60 @@ const App = {
   // PLANTIQ AI AGRONOMIST CHAT (Gemini 3.8-Flash + Telemetry)
   // -------------------------------------------------------------
   async renderAIChat(container) {
+    const isAr = I18N.currentLang === 'ar';
     container.innerHTML = `
       <div class="ai-chat-wrapper">
-        <!-- Header -->
+        <!-- Header (Luminous Botanical Lavender-Mint, Zero Gray) -->
         <div class="ai-chat-header">
           <div class="ai-header-left">
             <div class="ai-avatar-glow">
               ${Icons.bot}
             </div>
             <div>
-              <div style="display: flex; align-items: center; gap: 8px;">
-                <h2 style="font-size: 1.15rem; font-weight: 800; margin: 0;" data-i18n="ai_agronomist_title">${I18N.t('ai_agronomist_title')}</h2>
-                <span class="badge badge-optimal" style="font-size: 0.68rem; font-weight: 800;" data-i18n="ai_agronomist_badge">${I18N.t('ai_agronomist_badge')}</span>
+              <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                <h2 class="ai-chat-main-title" data-i18n="ai_agronomist_title">${I18N.t('ai_agronomist_title')}</h2>
+                <div class="ai-model-badge">
+                  <span class="ai-pulse-dot"></span>
+                  <span class="ai-model-tag">GEMINI 3.8-FLASH</span>
+                </div>
               </div>
-              <p style="font-size: 0.8rem; color: var(--text-muted); margin: 2px 0 0 0;" data-i18n="ai_agronomist_sub">${I18N.t('ai_agronomist_sub')}</p>
+              <p class="ai-chat-subtitle" data-i18n="ai_agronomist_sub">${I18N.t('ai_agronomist_sub')}</p>
             </div>
           </div>
 
-          <div class="ai-telemetry-strip" id="ai-telemetry-bar">
-            <span>${Icons.soil} Moisture: <strong id="ai-tel-moist">--%</strong></span>
-            <span>${Icons.thermometer} Temp: <strong id="ai-tel-temp">--°C</strong></span>
-            <span>pH: <strong id="ai-tel-ph">--</strong></span>
-            <span class="badge badge-optimal" style="font-size: 0.65rem;">TELEMETRY ACTIVE</span>
+          <div class="ai-telemetry-hud" id="ai-telemetry-bar">
+            <div class="ai-hud-metric">
+              <span class="ai-hud-icon icon-moist">${Icons.droplet}</span>
+              <div class="ai-hud-info">
+                <span class="ai-hud-kpi-label">${isAr ? 'الرطوبة' : 'Moisture'}</span>
+                <strong class="ai-hud-kpi-val" id="ai-tel-moist">--%</strong>
+              </div>
+            </div>
+
+            <div class="ai-hud-divider"></div>
+
+            <div class="ai-hud-metric">
+              <span class="ai-hud-icon icon-temp">${Icons.thermometer}</span>
+              <div class="ai-hud-info">
+                <span class="ai-hud-kpi-label">${isAr ? 'الحرارة' : 'Temp'}</span>
+                <strong class="ai-hud-kpi-val" id="ai-tel-temp">--°C</strong>
+              </div>
+            </div>
+
+            <div class="ai-hud-divider"></div>
+
+            <div class="ai-hud-metric">
+              <span class="ai-hud-icon icon-ph">${Icons.soil}</span>
+              <div class="ai-hud-info">
+                <span class="ai-hud-kpi-label">pH</span>
+                <strong class="ai-hud-kpi-val" id="ai-tel-ph">--</strong>
+              </div>
+            </div>
+
+            <div class="ai-hud-live-tag">
+              <span class="ai-hud-live-dot"></span>
+              <span>${isAr ? 'حساسات حية' : 'LIVE TELEMETRY'}</span>
+            </div>
           </div>
         </div>
 
@@ -1837,32 +1869,46 @@ const App = {
           <div class="ai-message bot">
             <div class="ai-msg-avatar bot-avatar">${Icons.bot}</div>
             <div class="ai-msg-bubble">
-              ${I18N.currentLang === 'ar' 
-                ? 'أهلاً بك! أنا مستشارك الزراعي الذكي من بلانت آي كيو، مدعوم بأحدث نموذج ذكاء اصطناعي Google Gemini 3.8 ومربوط مباشرة بحساسات مزرعتك في الوقت الفعلي. يمكنك استشارتي في أي وقت بخصوص جداول الري، توازن العناصر الغذائية (NPK)، تشخيص أعراض النباتات، أو مكافحة الآفات.' 
-                : 'Hello! I am your PlantIQ AI Agronomist, powered by Google Gemini 3.8 and linked directly to your live field sensor readings. Ask me anything about irrigation optimization, NPK nutrient balance, leaf symptoms, or pest deterrence!'}
+              <div class="ai-welcome-badge">
+                ${Icons.sparkles} <span>${isAr ? 'استشارة زراعية ذكية وفورية' : 'Instant AI Agronomic Consultation'}</span>
+              </div>
+              <p class="ai-welcome-text">
+                ${isAr 
+                  ? 'أهلاً بك! أنا مستشارك الزراعي الذكي من بلانت آي كيو، مدعوم بأحدث نموذج ذكاء اصطناعي Google Gemini 3.8 ومربوط مباشرة بحساسات مزرعتك في الوقت الفعلي. يمكنك استشارتي في أي وقت بخصوص جداول الري، توازن العناصر الغذائية (NPK)، تشخيص أعراض النباتات، أو مكافحة الآفات.' 
+                  : 'Hello! I am your PlantIQ AI Agronomist, powered by Google Gemini 3.8 and linked directly to your live field sensor readings. Ask me anything about irrigation optimization, NPK nutrient balance, leaf symptoms, or pest deterrence!'}
+              </p>
             </div>
           </div>
         </div>
 
-        <!-- Quick Prompts -->
-        <div class="ai-quick-prompts">
-          <button class="ai-quick-pill" onclick="App.sendAIQuickPrompt('${I18N.t('ai_quick_prompt_1')}')">
-            ${Icons.sparkles} ${I18N.t('ai_quick_prompt_1')}
-          </button>
-          <button class="ai-quick-pill" onclick="App.sendAIQuickPrompt('${I18N.t('ai_quick_prompt_2')}')">
-            ${Icons.sparkles} ${I18N.t('ai_quick_prompt_2')}
-          </button>
-          <button class="ai-quick-pill" onclick="App.sendAIQuickPrompt('${I18N.t('ai_quick_prompt_3')}')">
-            ${Icons.sparkles} ${I18N.t('ai_quick_prompt_3')}
-          </button>
+        <!-- Quick Prompts Bar -->
+        <div class="ai-quick-prompts-bar">
+          <div class="ai-quick-prompts-label">
+            ${Icons.sparkles} <span>${isAr ? 'استفسارات زراعية مقترحة بنقرة واحدة:' : 'Suggested agronomic prompts:'}</span>
+          </div>
+          <div class="ai-quick-prompts">
+            <button type="button" class="ai-quick-pill" onclick="App.sendAIQuickPrompt('${I18N.t('ai_quick_prompt_1')}')">
+              ${Icons.droplet} <span>${I18N.t('ai_quick_prompt_1')}</span>
+            </button>
+            <button type="button" class="ai-quick-pill" onclick="App.sendAIQuickPrompt('${I18N.t('ai_quick_prompt_2')}')">
+              ${Icons.leaf} <span>${I18N.t('ai_quick_prompt_2')}</span>
+            </button>
+            <button type="button" class="ai-quick-pill" onclick="App.sendAIQuickPrompt('${I18N.t('ai_quick_prompt_3')}')">
+              ${Icons.pest} <span>${I18N.t('ai_quick_prompt_3')}</span>
+            </button>
+          </div>
         </div>
 
         <!-- Input Bar -->
         <form class="ai-chat-input-bar" id="ai-chat-form">
-          <input type="text" id="ai-user-input" class="ai-input-field" placeholder="${I18N.t('ai_chat_placeholder')}" required autocomplete="off">
-          <button type="submit" class="btn btn-primary" id="ai-submit-btn" style="display: flex; align-items: center; gap: 8px;">
-            ${Icons.send} <span data-i18n="ai_send_btn">${I18N.t('ai_send_btn')}</span>
-          </button>
+          <div class="ai-input-pill-wrapper">
+            <span class="ai-input-sparkle-icon">${Icons.sparkles}</span>
+            <input type="text" id="ai-user-input" class="ai-input-field" placeholder="${isAr ? 'اسأل مستشارك الزراعي عن التربة، جداول الري، أعراض الآفات، أو نصائح التسميد...' : I18N.t('ai_chat_placeholder')}" required autocomplete="off">
+            <button type="submit" class="ai-send-btn" id="ai-submit-btn" title="${I18N.t('ai_send_btn')}">
+              <span>${I18N.t('ai_send_btn')}</span>
+              ${Icons.send}
+            </button>
+          </div>
         </form>
       </div>
     `;
