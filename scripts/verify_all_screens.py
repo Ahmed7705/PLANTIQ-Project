@@ -71,12 +71,26 @@ async def run_verification():
             ("forgot_en", "http://127.0.0.1:5000/?v=v35#/forgot-password", "en", "auth_forgot_verified_en.png", None),
             ("landing_ar", "http://127.0.0.1:5000/?v=v35#/landing", "ar", "landing_verified_ar_1280.png", "01_landing.png"),
             ("landing_en", "http://127.0.0.1:5000/?v=v35#/landing", "en", "landing_verified_en_1280.png", None),
+            ("about_ar", "http://127.0.0.1:5000/?v=v35#/about", "ar", "about_verified_ar.png", "13_about.png"),
         ]
 
         for name, url, lang, out_name, doc_name in targets:
             print(f"Navigating to {name} ({url}) with lang={lang}...")
             await send("Page.navigate", {"url": url})
             await asyncio.sleep(1.8)
+
+            # Dismiss preloader immediately if present so page content is captured
+            dismiss_js = """
+            (() => {
+                const p = document.getElementById('app-preloader');
+                if (p) {
+                    p.style.display = 'none';
+                    p.remove();
+                }
+            })()
+            """
+            await send("Runtime.evaluate", {"expression": dismiss_js})
+            await asyncio.sleep(0.6)
 
             # Set language if needed
             if lang == "ar":

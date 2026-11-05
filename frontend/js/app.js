@@ -648,8 +648,8 @@ const App = {
         <!-- Top Nav -->
         <header class="landing-header">
           <div class="landing-header-brand" style="cursor: pointer;" onclick="App.navigate('landing')">
-            <div class="brand-icon-wrapper">${Icons.leaf}</div>
-            <strong class="landing-brand-title">Plant<span style="color: var(--primary);">IQ</span></strong>
+            <img src="/assets/branding/plantiq-logo-light.png" alt="PlantIQ" class="site-brand-logo light-only">
+            <img src="/assets/branding/plantiq-logo-dark.png" alt="PlantIQ" class="site-brand-logo dark-only">
           </div>
           <div class="landing-header-actions">
             <button class="landing-nav-link active" onclick="App.navigate('landing')">${I18N.currentLang === 'ar' ? 'الرئيسية' : 'Home'}</button>
@@ -922,8 +922,8 @@ const App = {
         <!-- Top Nav -->
         <header class="landing-header">
           <div class="landing-header-brand" style="cursor: pointer;" onclick="App.navigate('landing')">
-            <div class="brand-icon-wrapper">${Icons.leaf}</div>
-            <strong class="landing-brand-title">Plant<span style="color: var(--primary);">IQ</span></strong>
+            <img src="/assets/branding/plantiq-logo-light.png" alt="PlantIQ" class="site-brand-logo light-only">
+            <img src="/assets/branding/plantiq-logo-dark.png" alt="PlantIQ" class="site-brand-logo dark-only">
           </div>
           <div class="landing-header-actions">
             <button class="landing-nav-link" onclick="App.navigate('landing')">${isAr ? 'الرئيسية' : 'Home'}</button>
@@ -1181,8 +1181,8 @@ const App = {
         <!-- Top Creative Nav -->
         <header class="auth-nav-bar">
           <div class="auth-nav-brand" style="cursor: pointer;" onclick="App.navigate('landing')">
-            <div class="brand-icon-wrapper">${Icons.leaf}</div>
-            <strong class="auth-brand-name">Plant<span>IQ</span></strong>
+            <img src="/assets/branding/plantiq-logo-light.png" alt="PlantIQ" class="site-brand-logo light-only">
+            <img src="/assets/branding/plantiq-logo-dark.png" alt="PlantIQ" class="site-brand-logo dark-only">
           </div>
           <div class="auth-nav-actions">
             <button class="auth-nav-link" onclick="App.navigate('landing')">
@@ -1307,8 +1307,8 @@ const App = {
         <!-- Top Creative Nav -->
         <header class="auth-nav-bar">
           <div class="auth-nav-brand" style="cursor: pointer;" onclick="App.navigate('landing')">
-            <div class="brand-icon-wrapper">${Icons.leaf}</div>
-            <strong class="auth-brand-name">Plant<span>IQ</span></strong>
+            <img src="/assets/branding/plantiq-logo-light.png" alt="PlantIQ" class="site-brand-logo light-only">
+            <img src="/assets/branding/plantiq-logo-dark.png" alt="PlantIQ" class="site-brand-logo dark-only">
           </div>
           <div class="auth-nav-actions">
             <button class="auth-nav-link" onclick="App.navigate('landing')">
@@ -1476,8 +1476,8 @@ const App = {
         <!-- Top Creative Nav -->
         <header class="auth-nav-bar" style="max-width: 500px;">
           <div class="auth-nav-brand" style="cursor: pointer;" onclick="App.navigate('landing')">
-            <div class="brand-icon-wrapper">${Icons.leaf}</div>
-            <strong class="auth-brand-name">Plant<span>IQ</span></strong>
+            <img src="/assets/branding/plantiq-logo-light.png" alt="PlantIQ" class="site-brand-logo light-only">
+            <img src="/assets/branding/plantiq-logo-dark.png" alt="PlantIQ" class="site-brand-logo dark-only">
           </div>
           <div class="auth-nav-actions">
             <button class="auth-nav-link" onclick="App.navigate('login')">
@@ -1600,8 +1600,8 @@ const App = {
         <!-- Top Creative Nav -->
         <header class="auth-nav-bar" style="max-width: 500px;">
           <div class="auth-nav-brand" style="cursor: pointer;" onclick="App.navigate('landing')">
-            <div class="brand-icon-wrapper">${Icons.leaf}</div>
-            <strong class="auth-brand-name">Plant<span>IQ</span></strong>
+            <img src="/assets/branding/plantiq-logo-light.png" alt="PlantIQ" class="site-brand-logo light-only">
+            <img src="/assets/branding/plantiq-logo-dark.png" alt="PlantIQ" class="site-brand-logo dark-only">
           </div>
           <div class="auth-nav-actions">
             <button class="auth-nav-link" onclick="App.navigate('login')">
