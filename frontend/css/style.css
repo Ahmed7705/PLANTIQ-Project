@@ -2887,34 +2887,62 @@ body.light-mode .landing-theme-btn:hover {
     grid-template-columns: repeat(2, 1fr) !important;
     gap: 10px !important;
   }
+  /* Feature Cards in Mobile Light Mode: Crisp, Elegant Botanical Lavender Cards */
   .landing-feature-card {
-    padding: 14px 10px !important;
-    border-radius: 14px !important;
-    background: rgba(15, 23, 42, 0.65) !important;
-    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    padding: 15px 12px !important;
+    border-radius: 16px !important;
     min-height: 100% !important;
     box-sizing: border-box !important;
+    transition: transform 0.2s ease, box-shadow 0.2s ease !important;
   }
-  .landing-feature-card .kpi-icon-pill {
-    width: 34px !important;
-    height: 34px !important;
-    margin-bottom: 8px !important;
-    border-radius: 9px !important;
+  body.light-mode .landing-feature-card,
+  body:not(.dark-mode) .landing-feature-card {
+    background: #FFFFFF !important;
+    border: 1.5px solid rgba(200, 182, 226, 0.75) !important;
+    box-shadow: 0 4px 16px rgba(133, 112, 159, 0.08), 0 1px 3px rgba(0, 0, 0, 0.02) !important;
   }
-  .landing-feature-card .kpi-icon-pill svg {
-    width: 17px !important;
-    height: 17px !important;
-  }
-  .feature-card-title {
-    font-size: 0.86rem !important;
-    font-weight: 700 !important;
+  body.light-mode .landing-feature-card .feature-card-title,
+  body:not(.dark-mode) .landing-feature-card .feature-card-title {
+    color: #0F172A !important;
+    font-size: 0.88rem !important;
+    font-weight: 800 !important;
     margin-bottom: 4px !important;
     line-height: 1.25 !important;
   }
-  .feature-card-desc {
-    font-size: 0.74rem !important;
-    line-height: 1.35 !important;
-    color: #94A3B8 !important;
+  body.light-mode .landing-feature-card .feature-card-desc,
+  body:not(.dark-mode) .landing-feature-card .feature-card-desc {
+    color: #475569 !important;
+    font-size: 0.75rem !important;
+    line-height: 1.45 !important;
+    font-weight: 500 !important;
+  }
+
+  body.dark-mode .landing-feature-card {
+    background: rgba(30, 41, 59, 0.75) !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  }
+  body.dark-mode .landing-feature-card .feature-card-title {
+    color: #FFFFFF !important;
+    font-size: 0.88rem !important;
+    font-weight: 700 !important;
+  }
+  body.dark-mode .landing-feature-card .feature-card-desc {
+    color: #CBD5E1 !important;
+    font-size: 0.75rem !important;
+  }
+
+  .landing-feature-card .kpi-icon-pill {
+    width: 36px !important;
+    height: 36px !important;
+    margin-bottom: 8px !important;
+    border-radius: 10px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+  .landing-feature-card .kpi-icon-pill svg {
+    width: 18px !important;
+    height: 18px !important;
   }
 
   /* Architecture 3-Layer Workflow on Mobile: 2 PER ROW with 3rd spanning across! */
@@ -2928,35 +2956,94 @@ body.light-mode .landing-theme-btn:hover {
     text-align: start !important;
   }
   .landing-how-card {
-    padding: 14px 10px !important;
-    border-radius: 14px !important;
-    background: rgba(15, 23, 42, 0.65) !important;
-    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    padding: 15px 12px !important;
+    border-radius: 16px !important;
     box-sizing: border-box !important;
+    transition: transform 0.2s ease, box-shadow 0.2s ease !important;
   }
+  body.light-mode .landing-how-card,
+  body:not(.dark-mode) .landing-how-card {
+    background: #FFFFFF !important;
+    border: 1.5px solid rgba(168, 181, 154, 0.75) !important;
+    box-shadow: 0 4px 16px rgba(168, 181, 154, 0.10), 0 1px 3px rgba(0, 0, 0, 0.02) !important;
+  }
+  body.light-mode .landing-how-card .how-card-title,
+  body:not(.dark-mode) .landing-how-card .how-card-title {
+    color: #0F172A !important;
+    font-size: 0.88rem !important;
+    font-weight: 800 !important;
+    margin-bottom: 4px !important;
+    line-height: 1.25 !important;
+  }
+  body.light-mode .landing-how-card .how-card-desc,
+  body:not(.dark-mode) .landing-how-card .how-card-desc {
+    color: #475569 !important;
+    font-size: 0.75rem !important;
+    line-height: 1.45 !important;
+    font-weight: 500 !important;
+  }
+
+  body.dark-mode .landing-how-card {
+    background: rgba(30, 41, 59, 0.75) !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  }
+  body.dark-mode .landing-how-card .how-card-title {
+    color: #FFFFFF !important;
+    font-size: 0.88rem !important;
+    font-weight: 700 !important;
+  }
+  body.dark-mode .landing-how-card .how-card-desc {
+    color: #CBD5E1 !important;
+    font-size: 0.75rem !important;
+  }
+
   .landing-how-card-wide {
     grid-column: span 2 !important;
   }
   .landing-how-card .kpi-icon-pill {
-    width: 34px !important;
-    height: 34px !important;
+    width: 36px !important;
+    height: 36px !important;
     margin-bottom: 8px !important;
-    border-radius: 9px !important;
+    border-radius: 10px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
   }
   .landing-how-card .kpi-icon-pill svg {
-    width: 17px !important;
-    height: 17px !important;
+    width: 18px !important;
+    height: 18px !important;
   }
-  .how-card-title {
-    font-size: 0.86rem !important;
-    font-weight: 700 !important;
-    margin-bottom: 4px !important;
-    line-height: 1.25 !important;
+
+  /* Vibrant Icon Pills in Mobile Light Mode */
+  body.light-mode .kpi-icon-pill.green,
+  body:not(.dark-mode) .kpi-icon-pill.green {
+    background: rgba(16, 185, 129, 0.14) !important;
+    color: #059669 !important;
+    border: 1px solid rgba(16, 185, 129, 0.35) !important;
   }
-  .how-card-desc {
-    font-size: 0.74rem !important;
-    line-height: 1.35 !important;
-    color: #94A3B8 !important;
+  body.light-mode .kpi-icon-pill.purple,
+  body:not(.dark-mode) .kpi-icon-pill.purple {
+    background: rgba(133, 112, 159, 0.16) !important;
+    color: #6D5688 !important;
+    border: 1px solid rgba(133, 112, 159, 0.35) !important;
+  }
+  body.light-mode .kpi-icon-pill.red,
+  body:not(.dark-mode) .kpi-icon-pill.red {
+    background: rgba(239, 68, 68, 0.12) !important;
+    color: #DC2626 !important;
+    border: 1px solid rgba(239, 68, 68, 0.30) !important;
+  }
+  body.light-mode .kpi-icon-pill.blue,
+  body:not(.dark-mode) .kpi-icon-pill.blue {
+    background: rgba(14, 165, 233, 0.12) !important;
+    color: #0284C7 !important;
+    border: 1px solid rgba(14, 165, 233, 0.30) !important;
+  }
+  body.light-mode .kpi-icon-pill.amber,
+  body:not(.dark-mode) .kpi-icon-pill.amber {
+    background: rgba(245, 158, 11, 0.15) !important;
+    color: #D97706 !important;
+    border: 1px solid rgba(245, 158, 11, 0.35) !important;
   }
 
   .landing-footer {
@@ -5921,5 +6008,37 @@ body.rtl-mode .auth-single-card .auth-creative-form {
     bottom: 0 !important;
     inset-inline-start: 0 !important;
     inset-inline-end: 0 !important;
+  }
+}
+
+
+.btn-landing-prototype-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 12px 30px;
+  font-size: 1rem;
+  font-weight: 700;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+  color: #FFFFFF !important;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  box-shadow: 0 4px 18px rgba(16, 185, 129, 0.35);
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+@media (max-width: 768px) {
+  .btn-landing-prototype-cta {
+    width: 100% !important;
+    max-width: 360px !important;
+    box-sizing: border-box !important;
+    padding: 12px 14px !important;
+    font-size: 0.84rem !important;
+    border-radius: 14px !important;
+    line-height: 1.35 !important;
+    text-align: center !important;
+    margin: 0 auto !important;
   }
 }

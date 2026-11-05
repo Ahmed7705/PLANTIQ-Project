@@ -20,49 +20,53 @@ const App = {
   },
 
   init() {
-    this.currentUser = API.getCurrentUser();
+    try {
+      this.currentUser = API.getCurrentUser();
 
-    // 1. Establish and apply active language BEFORE any routing or screen rendering
-    let activeLang = localStorage.getItem('plantiq_lang');
-    if (!activeLang && this.currentUser && this.currentUser.preferred_language) {
-      activeLang = this.currentUser.preferred_language;
-    }
-    if (!activeLang) {
-      activeLang = 'en';
-    }
-    I18N.setLanguage(activeLang, false);
-
-    this.setupTheme();
-    this.setupHeaderIcons();
-    this.setupEventListeners();
-    
-    // 2. Check initial route or auth state
-    const cleanHash = window.location.hash.replace(/^#\/?/, '');
-    const publicPages = ['landing', 'login', 'register', 'verify-email', 'forgot-password', 'about'];
-    if (!this.currentUser && !publicPages.includes(cleanHash)) {
-      this.navigate('landing');
-    } else if (cleanHash) {
-      this.navigate(cleanHash);
-    } else {
-      this.navigate(this.currentUser ? 'dashboard' : 'landing');
-    }
-
-    // 3. Initialize notification polling if logged in
-    if (this.currentUser) {
-      this.fetchNotifications();
-      this.pollTimer = setInterval(() => this.fetchNotifications(), 20000);
-    }
-
-    // 4. Dismiss preloader smoothly
-    setTimeout(() => {
-      const preloader = document.getElementById('app-preloader');
-      if (preloader) {
-        preloader.classList.add('preloader-hidden');
-        setTimeout(() => {
-          preloader.style.display = 'none';
-        }, 500);
+      // 1. Establish and apply active language BEFORE any routing or screen rendering
+      let activeLang = localStorage.getItem('plantiq_lang');
+      if (!activeLang && this.currentUser && this.currentUser.preferred_language) {
+        activeLang = this.currentUser.preferred_language;
       }
-    }, 280);
+      if (!activeLang) {
+        activeLang = 'en';
+      }
+      I18N.setLanguage(activeLang, false);
+
+      this.setupTheme();
+      this.setupHeaderIcons();
+      this.setupEventListeners();
+      
+      // 2. Check initial route or auth state
+      const cleanHash = window.location.hash.replace(/^#\/?/, '');
+      const publicPages = ['landing', 'login', 'register', 'verify-email', 'forgot-password', 'about'];
+      if (!this.currentUser && !publicPages.includes(cleanHash)) {
+        this.navigate('landing');
+      } else if (cleanHash) {
+        this.navigate(cleanHash);
+      } else {
+        this.navigate(this.currentUser ? 'dashboard' : 'landing');
+      }
+
+      // 3. Initialize notification polling if logged in
+      if (this.currentUser) {
+        this.fetchNotifications();
+        this.pollTimer = setInterval(() => this.fetchNotifications(), 20000);
+      }
+    } catch (e) {
+      console.error('PlantIQ App.init error handled:', e);
+    } finally {
+      // 4. Dismiss preloader smoothly
+      setTimeout(() => {
+        const preloader = document.getElementById('app-preloader');
+        if (preloader) {
+          preloader.classList.add('preloader-hidden');
+          setTimeout(() => {
+            preloader.style.display = 'none';
+          }, 500);
+        }
+      }, 280);
+    }
   },
 
   setupTheme() {
@@ -978,7 +982,7 @@ const App = {
           </div>
 
           <div style="text-align: center; margin-top: 36px;">
-            <button class="btn btn-primary" onclick="App.navigate('about')" style="padding: 12px 30px; font-size: 1rem; border-radius: 9999px; box-shadow: 0 4px 18px rgba(16, 185, 129, 0.35);">
+            <button class="btn-landing-prototype-cta" onclick="App.navigate('about')">
               ${Icons.award} <span style="margin-inline: 8px;">${I18N.currentLang === 'ar' ? 'استعراض التفاصيل الهندسية والأكاديمية للمشروع' : 'Explore Complete Hardware Specs & Story'}</span> →
             </button>
           </div>

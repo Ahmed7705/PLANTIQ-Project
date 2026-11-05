@@ -82,6 +82,27 @@
     </div>
   </div>
 
+  <script>
+    /* PLANTIQ Fail-Safe Preloader Dismissal (guarantees preloader never hangs indefinitely) */
+    (function() {
+      function dismissAppPreloader() {
+        try {
+          var p = document.getElementById('app-preloader');
+          if (p && !p.classList.contains('preloader-hidden')) {
+            p.classList.add('preloader-hidden');
+            setTimeout(function() {
+              if (p) p.style.display = 'none';
+            }, 500);
+          }
+        } catch (e) {}
+      }
+      window.addEventListener('load', function() {
+        setTimeout(dismissAppPreloader, 600);
+      });
+      setTimeout(dismissAppPreloader, 2500);
+    })();
+  </script>
+
   <div id="app-root">
     <!-- Sidebar Navigation (Hidden by default on public/auth/landing pages) -->
     <aside id="app-sidebar" class="app-sidebar" style="display: none;">

@@ -23,7 +23,7 @@ def get_db_connection():
     if Config.DB_SSL_CA:
         options["ssl"] = {"ca": Config.DB_SSL_CA}
 
-    if not Config.DB_PASSWORD:
+    if Config.DB_HOST not in ('localhost', '127.0.0.1') and not Config.DB_PASSWORD:
         raise RuntimeError(
             "DB_PASSWORD is not configured. Add it as an encrypted "
             "environment variable before calling the database."
