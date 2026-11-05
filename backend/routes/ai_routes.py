@@ -15,6 +15,7 @@ def agronomist_chat():
     """
     data = request.get_json() or {}
     message = data.get('message', '').strip()
+    lang = data.get('lang', 'ar')
     if not message:
         return jsonify({'success': False, 'error': 'Message content is required.'}), 400
 
@@ -40,11 +41,42 @@ def agronomist_chat():
         hum = latest_sensor.get('humidity', 62) if latest_sensor else 62
         ec = latest_sensor.get('ec', 1.85) if latest_sensor else 1.85
         ph = latest_sensor.get('ph', 6.5) if latest_sensor else 6.5
-        fallback_reply = (
-            f"Based on real-time field telemetry (Soil Moisture: {moist}%, Temp: {temp}°C, Humidity: {hum}%, EC Salinity: {ec} mS/cm, pH: {ph}), "
-            f"the current irrigation and microclimate levels are well-balanced for cultivation. "
-            f"Regarding your query: ensure consistent moisture monitoring and adjust drip irrigation intervals during peak sun hours."
-        )
+
+        # Bilingual intelligent fallback based on message language
+        is_ar = any('\u0600' <= c <= '\u06FF' for c in message) or (lang == 'ar')
+        is_greeting = any(w in message.lower() or w in message for w in ['سلام', 'مرحبا', 'أهلا', 'مساء', 'صباح', 'hello', 'hi'])
+
+        if is_ar:
+            if is_greeting:
+                greeting_text = "وعليكم السلام ورحمة الله وبركاته! أهلاً بك في منصة PlantIQ. " if 'سلام' in message else "أهلاً وسهلاً بك في منصة PlantIQ. "
+                fallback_reply = (
+                    f"{greeting_text}أنا مستشارك الزراعي الذكي. "
+                    f"بناءً على قراءات الحساسات المباشرة لمزرعتك في الوقت الفعلي "
+                    f"(رطوبة التربة: {moist}%, درجة الحرارة: {temp}°م, الرطوبة النسبية: {hum}%, الملوحة EC: {ec} mS/cm, والحموضة pH: {ph})، "
+                    f"فإن البيئة الزراعية الحالية مستقرة ومناسبة لنمو المحاصيل. "
+                    f"أنا جاهز دائماً لمساعدتك في خطط الري والتسميد ومكافحة الآفات. تفضل بطرح أي سؤال وسأجيبك فوراً."
+                )
+            else:
+                fallback_reply = (
+                    f"بناءً على قراءات الحساسات المباشرة لمزرعتك في الوقت الفعلي "
+                    f"(رطوبة التربة: {moist}%, درجة الحرارة: {temp}°م, الرطوبة النسبية: {hum}%, الملوحة EC: {ec} mS/cm, والحموضة pH: {ph})، "
+                    f"فإن المؤشرات الحالية متوازنة وجيدة لنمو المحصول. "
+                    f"بخصوص استفسارك: نوصي بمراقبة مستمرة لمستويات الرطوبة وضبط فترات الري بالتنقيط خلال ساعات ذروة الشمس، مع الحفاظ على توازن العناصر الغذائية (NPK). كيف يمكنني مساعدتك أكثر بخصوص محصولك؟"
+                )
+        else:
+            if is_greeting:
+                fallback_reply = (
+                    f"Hello and welcome to PlantIQ! I am your AI Agronomist. "
+                    f"Based on real-time field telemetry (Soil Moisture: {moist}%, Temp: {temp}°C, Humidity: {hum}%, EC Salinity: {ec} mS/cm, pH: {ph}), "
+                    f"your field microclimate is currently well-balanced. How can I assist you with your crops today?"
+                )
+            else:
+                fallback_reply = (
+                    f"Based on real-time field telemetry (Soil Moisture: {moist}%, Temp: {temp}°C, Humidity: {hum}%, EC Salinity: {ec} mS/cm, pH: {ph}), "
+                    f"the current irrigation and microclimate levels are well-balanced for cultivation. "
+                    f"Regarding your query: ensure consistent moisture monitoring and adjust drip irrigation intervals during peak sun hours."
+                )
+
         return jsonify({
             'success': True,
             'reply': fallback_reply,

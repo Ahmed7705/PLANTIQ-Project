@@ -1982,7 +1982,7 @@ const App = {
     if (sendBtn) sendBtn.disabled = true;
 
     // Call API
-    const res = await API.ai.chat(messageText);
+    const res = await API.ai.chat(messageText, I18N.currentLang);
 
     if (sendBtn) sendBtn.disabled = false;
     thinkingEl.remove();

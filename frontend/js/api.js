@@ -172,10 +172,10 @@ const API = {
 
   // --- AI Intelligence Endpoints (Gemini 3.8-Flash) ---
   ai: {
-    async chat(message) {
+    async chat(message, lang) {
       return await API.request('/ai/chat', {
         method: 'POST',
-        body: JSON.stringify({ message })
+        body: JSON.stringify({ message, lang: lang || (typeof I18N !== 'undefined' ? I18N.currentLang : 'ar') })
       });
     },
     async prescribe(cropName = 'Tomato') {
