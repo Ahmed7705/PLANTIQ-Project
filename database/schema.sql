@@ -33,6 +33,8 @@ CREATE TABLE users (
     is_verified TINYINT(1) NOT NULL DEFAULT 1,
     verification_code VARCHAR(10) NULL,
     verification_expires_at DATETIME NULL,
+    reset_code VARCHAR(10) NULL,
+    reset_expires_at DATETIME NULL,
     last_login_at DATETIME NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
