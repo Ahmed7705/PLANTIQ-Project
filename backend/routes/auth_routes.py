@@ -1,3 +1,4 @@
+import json
 import random
 from datetime import datetime, timedelta
 from flask import Blueprint, request, jsonify, g, make_response
@@ -52,6 +53,7 @@ def login():
         'username': user['username'],
         'name': user['name'],
         'email': user['email'],
+        'phone': user.get('phone') or '',
         'role': user['role'],
         'preferred_language': user['preferred_language'],
         'preferred_theme': user['preferred_theme'],
@@ -153,6 +155,7 @@ def verify_email():
         'username': user['username'],
         'name': user['name'],
         'email': user['email'],
+        'phone': user.get('phone') or '',
         'role': user['role'],
         'preferred_language': user['preferred_language'],
         'preferred_theme': user['preferred_theme'],
@@ -274,21 +277,32 @@ def get_current_user():
 def update_profile():
     data = request.get_json() or {}
     name = data.get('name', '').strip()
-    email = data.get('email', '').strip()
     phone = data.get('phone', '').strip()
     lang = data.get('preferred_language', 'en')
-    theme = data.get('preferred_theme', 'dark')
+    theme = data.get('preferred_theme', 'light')
 
-    if not name or not email:
-        return jsonify({'success': False, 'error': 'Name and Email are required.'}), 400
+    if not name:
+        return jsonify({'success': False, 'error': 'Name is required.'}), 400
 
+    # Email and username are permanent account identifiers and cannot be altered by users
     execute_db("""
         UPDATE users 
-        SET name = %s, email = %s, phone = %s, preferred_language = %s, preferred_theme = %s
+        SET name = %s, phone = %s, preferred_language = %s, preferred_theme = %s
         WHERE user_id = %s
-    """, (name, email, phone, lang, theme, g.current_user['user_id']))
+    """, (name, phone if phone else None, lang, theme, g.current_user['user_id']))
 
-    return jsonify({'success': True, 'message': 'Profile updated successfully.'})
+    updated_user = query_db("""
+        SELECT user_id, username, name, email, role, phone, preferred_language, preferred_theme, avatar_url
+        FROM users WHERE user_id = %s
+    """, (g.current_user['user_id'],), one=True)
+
+    log_audit_event('PROFILE_UPDATED', 'USER', g.current_user['user_id'], details=json.dumps({'name': name, 'phone': phone}))
+
+    return jsonify({
+        'success': True,
+        'message': 'Profile updated successfully.',
+        'user': updated_user
+    })
 
 @auth_bp.route('/password', methods=['PUT'])
 @token_required

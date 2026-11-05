@@ -4882,7 +4882,20 @@ const App = {
   // SCREEN 12: USER PROFILE & SETTINGS
   // -------------------------------------------------------------
   async renderProfile(container) {
+    container.innerHTML = this.getLoadingHTML();
+
+    try {
+      const meRes = await API.auth.getMe();
+      if (meRes && meRes.success && meRes.user) {
+        this.currentUser = { ...this.currentUser, ...meRes.user };
+        localStorage.setItem('plantiq_user', JSON.stringify(this.currentUser));
+      }
+    } catch (e) {
+      console.warn('Could not refresh user profile:', e);
+    }
+
     const u = this.currentUser || { name: 'Smart Farmer', email: 'user@plantiq.sa', role: 'USER' };
+    const isAr = I18N.isArabic();
 
     container.innerHTML = `
       <div style="margin-bottom: 24px;">
@@ -4895,20 +4908,42 @@ const App = {
         <div class="card">
           <div class="card-header">
             <div class="card-title">${Icons.user} ${I18N.t("account_details")}</div>
+            <span class="badge ${u.role === 'ADMIN' ? 'badge-warning' : 'badge-optimal'}">${I18N.translateRole ? I18N.translateRole(u.role) : u.role}</span>
           </div>
 
           <form id="profile-edit-form">
+            <!-- Full Name (Editable) -->
             <div class="form-group">
               <label class="form-label" data-i18n="full_name">${I18N.t('full_name')}</label>
-              <input type="text" id="prof-name" class="form-input" value="${u.name || ''}" required>
+              <input type="text" id="prof-name" class="form-input" value="${u.name || ''}" required placeholder="${isAr ? 'الاسم الكامل' : 'Full Name'}">
             </div>
+
+            <!-- Username (Read-Only & Locked) -->
             <div class="form-group">
-              <label class="form-label" data-i18n="email_address">${I18N.t('email_address')}</label>
-              <input type="email" id="prof-email" class="form-input" value="${u.email || ''}" required>
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                <label class="form-label" style="margin-bottom: 0;">${isAr ? 'اسم المستخدم' : 'Username'}</label>
+                <span style="font-size: 0.72rem; color: var(--text-dim); display: inline-flex; align-items: center; gap: 4px;">
+                  ${Icons.shield} ${I18N.t('username_locked_hint')}
+                </span>
+              </div>
+              <input type="text" id="prof-username" class="form-input" value="${u.username || ''}" readonly disabled style="background-color: var(--bg-surface-elevated); opacity: 0.85; cursor: not-allowed; border-color: var(--border-color); color: var(--text-muted);">
             </div>
+
+            <!-- Email Address (Read-Only & Locked) -->
+            <div class="form-group">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                <label class="form-label" style="margin-bottom: 0;" data-i18n="email_address">${I18N.t('email_address')}</label>
+                <span style="font-size: 0.72rem; color: var(--text-dim); display: inline-flex; align-items: center; gap: 4px;">
+                  ${Icons.shield} ${I18N.t('email_locked_hint')}
+                </span>
+              </div>
+              <input type="email" id="prof-email" class="form-input" value="${u.email || ''}" readonly disabled style="background-color: var(--bg-surface-elevated); opacity: 0.85; cursor: not-allowed; border-color: var(--border-color); color: var(--text-muted);">
+            </div>
+
+            <!-- Phone Number (Empty by default until entered by user) -->
             <div class="form-group">
               <label class="form-label" data-i18n="phone">${I18N.t("phone")}</label>
-              <input type="text" id="prof-phone" class="form-input" value="${u.phone || '+966 50 123 4567'}">
+              <input type="tel" id="prof-phone" class="form-input" value="${u.phone || ''}" placeholder="${I18N.t('phone_placeholder')}">
             </div>
 
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
@@ -4958,15 +4993,22 @@ const App = {
       e.preventDefault();
       const res = await API.auth.updateProfile({
         name: document.getElementById('prof-name').value,
-        email: document.getElementById('prof-email').value,
         phone: document.getElementById('prof-phone').value,
         preferred_language: I18N.currentLang,
         preferred_theme: document.body.classList.contains('dark-mode') ? 'dark' : 'light'
       });
       if (res.success) {
-        this.showToast('Profile updated.', 'optimal');
-        this.currentUser.name = document.getElementById('prof-name').value;
+        this.showToast(I18N.t('profile_updated'), 'optimal');
+        if (res.user) {
+          this.currentUser = { ...this.currentUser, ...res.user };
+        } else {
+          this.currentUser.name = document.getElementById('prof-name').value;
+          this.currentUser.phone = document.getElementById('prof-phone').value;
+        }
+        localStorage.setItem('plantiq_user', JSON.stringify(this.currentUser));
         this.updateHeaderUser();
+      } else {
+        this.showToast(res.error || 'Failed to update profile', 'critical');
       }
     });
 

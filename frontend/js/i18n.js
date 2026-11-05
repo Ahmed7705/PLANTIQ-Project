@@ -399,6 +399,10 @@ const I18N = {
       current_password: 'Current Password',
       new_password: 'New Password',
       update_password: 'Update Password',
+      username_locked_hint: 'Permanent account username (Read-only)',
+      email_locked_hint: 'Verified account email (Read-only)',
+      phone_placeholder: '+966 5X XXX XXXX (Optional)',
+      profile_updated: 'Profile updated successfully.',
 
       // Screen 13-22: Admin Screens
       admin_dash_title: 'Administrator Control Center',
@@ -916,6 +920,10 @@ const I18N = {
       current_password: 'كلمة المرور الحالية',
       new_password: 'كلمة المرور الجديدة',
       update_password: 'تحديث كلمة المرور',
+      username_locked_hint: 'معرّف الحساب الدائم (للقراءة فقط)',
+      email_locked_hint: 'البريد الإلكتروني الموثق (للقراءة فقط)',
+      phone_placeholder: '+966 5X XXX XXXX (اختياري)',
+      profile_updated: 'تم تحديث الملف الشخصي بنجاح.',
 
       // Screen 13-22: Admin Screens
       admin_dash_title: 'مركز تحكم المشرف العام',
