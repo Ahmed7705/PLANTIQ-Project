@@ -167,16 +167,33 @@ class HardwareBridge:
             return {
                 'success': False,
                 'device_id': device_id,
+                'device_name': dev.get('device_name', 'Field IoT Station'),
                 'status': 'OFFLINE',
                 'latency_ms': None,
-                'message': 'Device unreachable. Check solar power supply or Wi-Fi antenna.'
+                'packet_loss': 100.0,
+                'battery_level': dev.get('battery_level', 0),
+                'solar_charging': bool(dev.get('solar_charging', 0)),
+                'signal_rssi': -99,
+                'ip_address': dev.get('ip_address', 'Offline'),
+                'microcontroller_type': dev.get('microcontroller_type', 'ESP32'),
+                'firmware_version': dev.get('firmware_version', 'v1.2.0'),
+                'message': 'Device unreachable. Check solar power supply or Wi-Fi antenna.',
+                'message_ar': 'تعذر الوصول إلى العقدة الميدانية. يُرجى فحص مزود الطاقة الشمسية أو هوائي الاتصال اللاسلكي.'
             }
 
         return {
             'success': True,
             'device_id': device_id,
+            'device_name': dev.get('device_name', 'Field IoT Station'),
             'status': dev['status'],
-            'latency_ms': random.randint(18, 45),
-            'signal_rssi': dev['signal_rssi'],
-            'message': 'Pong! Node is responding normally.'
+            'latency_ms': random.randint(14, 38),
+            'signal_rssi': dev.get('signal_rssi', -62),
+            'packet_loss': 0.0,
+            'battery_level': dev.get('battery_level', 95),
+            'solar_charging': bool(dev.get('solar_charging', 1)),
+            'ip_address': dev.get('ip_address') or f"192.168.1.{random.randint(101, 199)}",
+            'microcontroller_type': dev.get('microcontroller_type', 'ESP32-S3'),
+            'firmware_version': dev.get('firmware_version', 'v1.2.0'),
+            'message': 'Pong! Node is responding normally.',
+            'message_ar': 'تم استلام الاستجابة بنجاح! العقدة الميدانية متصلة وتعمل بكفاءة ممتازة.'
         }

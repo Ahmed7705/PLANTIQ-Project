@@ -314,6 +314,19 @@ const I18N = {
       sensor_range_label: 'Safe Threshold Range',
       sensor_status_label: 'Status',
       current_value_label: 'Current Live Value',
+      diagnostics_modal_title: 'Field Node Network & Hardware Diagnostics',
+      diagnostics_running_step: 'Dispatching ICMP & MQTT handshake packet to field microcontroller...',
+      latency_label: 'Round-Trip Latency',
+      signal_rssi_label: 'Signal Strength (RSSI)',
+      packet_loss_label: 'Packet Loss',
+      ip_address_label: 'IP / Network Address',
+      mcu_architecture_label: 'Hardware Core',
+      diagnostics_retest_btn: 'Ping Again',
+      diagnostics_view_sensors: 'Inspect Sensors',
+      signal_excellent: 'Excellent Signal',
+      signal_good: 'Good Signal',
+      signal_weak: 'Weak Signal',
+      signal_none: 'No Signal',
 
       // Screen 9: Alerts
       alerts_title: 'Alerts Center',
@@ -792,6 +805,19 @@ const I18N = {
       sensor_range_label: 'نطاق التشغيل الآمن',
       sensor_status_label: 'الحالة',
       current_value_label: 'القيمة الحالية المباشرة',
+      diagnostics_modal_title: 'فحص الاتصال وتشخيص العقدة الميدانية',
+      diagnostics_running_step: 'جاري إرسال حزم الفحص والتحقق من استجابة المعالج عبر الشبكة...',
+      latency_label: 'زمن استجابة الشبكة',
+      signal_rssi_label: 'قوة الإشارة اللاسلكية',
+      packet_loss_label: 'نسبة فقدان الحزم',
+      ip_address_label: 'عنوان الشبكة والعتاد',
+      mcu_architecture_label: 'معمارية المعالج الميداني',
+      diagnostics_retest_btn: 'إعادة الفحص الآن',
+      diagnostics_view_sensors: 'معاينة الحساسات الموصولة',
+      signal_excellent: 'إشارة ممتازة ومستقرة',
+      signal_good: 'إشارة جيدة',
+      signal_weak: 'إشارة ضعيفة',
+      signal_none: 'لا توجد إشارة',
 
       // Screen 9: Alerts
       alerts_title: 'مركز التنبيهات',
@@ -1003,6 +1029,14 @@ const I18N = {
     if (triggerRender && window.App && typeof window.App.refreshCurrentScreen === 'function') {
       window.App.refreshCurrentScreen();
     }
+  },
+
+  isArabic() {
+    return (this.currentLang === 'ar') ||
+           (localStorage.getItem('plantiq_lang') === 'ar') ||
+           (document.documentElement.lang === 'ar') ||
+           (document.documentElement.dir === 'rtl') ||
+           (document.body && document.body.classList.contains('rtl-mode'));
   },
 
   localizeDocument() {
