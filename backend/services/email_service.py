@@ -3,10 +3,12 @@
 Enterprise Email Service for PLANTIQ Smart Agriculture Platform.
 Utilizes Resend REST API (primary) with SMTP SSL port 465 fallback.
 
-Color Palette Specification:
-- Header: Pure Emerald Green (#059669 / #10B981) — NO purple in header.
-- Body / Accents / Code / Buttons: Lavender Purple (#7C3AED / #A68BC7).
-Emails are ultra-concise, elegant, high-contrast, and free of fluff.
+Harmonious Botanical Color Palette (No Harsh Colors, Zero Purple):
+- Header: Deep Forest Green (#1B4332 -> #2D6A4F)
+- OTP Box: Soft Soothing Mint (#F0FDF4, border #86EFAC, text #166534)
+- Text & Typography: High-readability Charcoal / Slate (#0F172A / #334155)
+- Accents & Pills: Gentle Sage / Natural Green (#E8F5E9, #1B4332)
+- Button: Elegant Deep Forest Green (#1B4332)
 """
 
 import smtplib
@@ -90,9 +92,8 @@ class EmailService:
     @classmethod
     def send_verification_email(cls, to_email, name, otp_code):
         """
-        Ultra-concise OTP verification email:
-        - Header: Pure Emerald Green (#059669 / #10B981)
-        - Body Code Box: Lavender Purple (#7C3AED / #F5F3FF)
+        Ultra-concise OTP verification email with soothing, premium natural green tones.
+        No loud colors, zero purple, high readability.
         """
         subject = f"PLANTIQ | رمز التحقق: {otp_code}"
         html = f"""
@@ -102,20 +103,20 @@ class EmailService:
           <meta charset="utf-8">
           <meta name="viewport" content="width=device-width, initial-scale=1.0">
           <style>
-            body {{ font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #F8FAF8; margin: 0; padding: 24px 12px; color: #0F172A; }}
-            .card {{ max-width: 440px; margin: 0 auto; background: #FFFFFF; border: 1.5px solid #E2E8F0; border-radius: 18px; overflow: hidden; box-shadow: 0 10px 25px -5px rgba(5, 150, 105, 0.12); }}
-            /* Pure Green Header */
-            .header {{ background: #059669; background: linear-gradient(180deg, #10B981 0%, #059669 100%); padding: 24px 20px; text-align: center; color: #FFFFFF; }}
-            .brand {{ font-size: 26px; font-weight: 900; letter-spacing: 0.5px; margin: 0; color: #FFFFFF; }}
-            .sub {{ font-size: 12px; color: #D1FAE5; margin-top: 4px; font-weight: 500; }}
-            .body {{ padding: 26px 22px; direction: rtl; text-align: right; }}
-            .greeting {{ font-size: 16px; font-weight: 800; color: #0F172A; margin-bottom: 6px; }}
-            .text {{ font-size: 13.5px; color: #334155; margin: 0 0 16px 0; }}
-            /* Purple Lavender OTP Box */
-            .otp-box {{ background-color: #F5F3FF; border: 2px dashed #7C3AED; border-radius: 14px; padding: 18px; text-align: center; margin: 18px 0; }}
-            .code {{ font-family: 'Courier New', Courier, monospace; font-size: 36px; font-weight: 900; letter-spacing: 8px; color: #7C3AED; text-shadow: 0 1px 2px rgba(124,58,237,0.15); }}
-            .note {{ font-size: 12px; font-weight: 600; color: #6D28D9; margin-top: 6px; }}
-            .footer {{ background: #F8FAFC; padding: 14px 20px; text-align: center; font-size: 11.5px; color: #64748B; border-top: 1.5px solid #E2E8F0; font-weight: 500; }}
+            body {{ font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #F8FAF8; margin: 0; padding: 28px 12px; color: #1E293B; }}
+            .card {{ max-width: 440px; margin: 0 auto; background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05); }}
+            /* Calm Forest Green Header */
+            .header {{ background: #1B4332; background: linear-gradient(135deg, #1B4332 0%, #2D6A4F 100%); padding: 24px 20px; text-align: center; color: #FFFFFF; }}
+            .brand {{ font-size: 25px; font-weight: 800; letter-spacing: 0.5px; margin: 0; color: #FFFFFF; }}
+            .sub {{ font-size: 12px; color: #D8F3DC; margin-top: 4px; font-weight: 400; }}
+            .body {{ padding: 26px 24px; direction: rtl; text-align: right; }}
+            .greeting {{ font-size: 16px; font-weight: 700; color: #0F172A; margin-bottom: 6px; }}
+            .text {{ font-size: 13.5px; color: #475569; margin: 0 0 16px 0; line-height: 1.5; }}
+            /* Soft Soothing Mint OTP Box */
+            .otp-box {{ background-color: #F0FDF4; border: 1.5px solid #86EFAC; border-radius: 12px; padding: 18px; text-align: center; margin: 18px 0; }}
+            .code {{ font-family: 'Courier New', Courier, monospace; font-size: 35px; font-weight: 800; letter-spacing: 8px; color: #166534; }}
+            .note {{ font-size: 11.5px; font-weight: 500; color: #2D6A4F; margin-top: 6px; }}
+            .footer {{ background: #FAFAFA; padding: 14px 20px; text-align: center; font-size: 11px; color: #64748B; border-top: 1px solid #E2E8F0; }}
           </style>
         </head>
         <body>
@@ -134,7 +135,7 @@ class EmailService:
               </div>
             </div>
             <div class="footer">
-              <strong style="color: #059669;">PLANTIQ</strong> • جامعة جازان • كلية علوم الحاسب وتقنية المعلومات
+              <strong style="color: #2D6A4F;">PLANTIQ</strong> • جامعة جازان • كلية علوم الحاسب وتقنية المعلومات
             </div>
           </div>
         </body>
@@ -145,9 +146,8 @@ class EmailService:
     @classmethod
     def send_welcome_email(cls, to_email, name):
         """
-        Beautiful, arranged Welcome Email sent AFTER successful account verification:
-        - Header: Pure Emerald Green (#059669 / #10B981)
-        - Body Badges & Button: Lavender Purple (#7C3AED / #A68BC7)
+        Beautiful, arranged Welcome Email with soothing natural botanical greens.
+        Zero purple, elegant typography, comfortable for the eyes.
         """
         subject = f"PLANTIQ | مرحباً بك في بلانت آي كيو - تم تفعيل حسابك 🌱"
         html = f"""
@@ -157,22 +157,22 @@ class EmailService:
           <meta charset="utf-8">
           <meta name="viewport" content="width=device-width, initial-scale=1.0">
           <style>
-            body {{ font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #F8FAF8; margin: 0; padding: 24px 12px; color: #0F172A; }}
-            .card {{ max-width: 520px; margin: 0 auto; background: #FFFFFF; border: 1.5px solid #E2E8F0; border-radius: 18px; overflow: hidden; box-shadow: 0 10px 25px -5px rgba(5, 150, 105, 0.12); }}
-            /* Pure Green Header */
-            .header {{ background: #059669; background: linear-gradient(180deg, #10B981 0%, #059669 100%); padding: 28px 24px; text-align: center; color: #FFFFFF; }}
-            .brand {{ font-size: 28px; font-weight: 900; letter-spacing: 0.5px; margin: 0; color: #FFFFFF; }}
-            .sub {{ font-size: 12.5px; color: #D1FAE5; margin-top: 6px; font-weight: 600; }}
-            .body {{ padding: 28px 24px; direction: rtl; text-align: right; }}
-            /* Purple Lavender Badge & Accents */
-            .badge {{ display: inline-block; background: #F5F3FF; color: #6D28D9; border: 1.5px solid #7C3AED; font-size: 12.5px; font-weight: 800; padding: 5px 14px; border-radius: 9999px; margin-bottom: 14px; }}
-            .title {{ font-size: 19px; font-weight: 800; color: #0F172A; margin-bottom: 10px; }}
-            .text {{ font-size: 14px; line-height: 1.65; color: #334155; margin: 0 0 18px 0; }}
-            .pills-grid {{ display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0; }}
-            .pill-purple {{ background: #F5F3FF; border: 1.5px solid #A68BC7; color: #5B21B6; font-size: 12px; font-weight: 700; padding: 6px 12px; border-radius: 20px; }}
-            /* Lavender Purple Button */
-            .btn {{ display: block; width: 100%; box-sizing: border-box; text-align: center; background: #7C3AED; color: #FFFFFF !important; font-size: 14px; font-weight: 800; padding: 13px 20px; border-radius: 12px; text-decoration: none; margin-top: 20px; box-shadow: 0 4px 14px rgba(124, 58, 237, 0.3); }}
-            .footer {{ background: #F8FAFC; padding: 18px 20px; text-align: center; font-size: 11.5px; color: #64748B; border-top: 1.5px solid #E2E8F0; line-height: 1.6; font-weight: 500; }}
+            body {{ font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #F8FAF8; margin: 0; padding: 28px 12px; color: #1E293B; }}
+            .card {{ max-width: 500px; margin: 0 auto; background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05); }}
+            /* Calm Forest Green Header */
+            .header {{ background: #1B4332; background: linear-gradient(135deg, #1B4332 0%, #2D6A4F 100%); padding: 26px 22px; text-align: center; color: #FFFFFF; }}
+            .brand {{ font-size: 26px; font-weight: 800; letter-spacing: 0.5px; margin: 0; color: #FFFFFF; }}
+            .sub {{ font-size: 12px; color: #D8F3DC; margin-top: 4px; font-weight: 400; }}
+            .body {{ padding: 26px 24px; direction: rtl; text-align: right; }}
+            /* Soft Green Activation Badge */
+            .badge {{ display: inline-block; background: #F0FDF4; color: #166534; border: 1px solid #86EFAC; font-size: 12px; font-weight: 700; padding: 4px 12px; border-radius: 20px; margin-bottom: 12px; }}
+            .title {{ font-size: 18px; font-weight: 700; color: #0F172A; margin-bottom: 8px; }}
+            .text {{ font-size: 13.5px; line-height: 1.6; color: #475569; margin: 0 0 16px 0; }}
+            .pills-grid {{ display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }}
+            .pill {{ background: #F8FAF8; border: 1px solid #D1E7DD; color: #1B4332; font-size: 12px; font-weight: 600; padding: 5px 12px; border-radius: 20px; }}
+            /* Forest Green Button */
+            .btn {{ display: block; width: 100%; box-sizing: border-box; text-align: center; background: #1B4332; color: #FFFFFF !important; font-size: 13.5px; font-weight: 700; padding: 12px 20px; border-radius: 10px; text-decoration: none; margin-top: 18px; }}
+            .footer {{ background: #FAFAFA; padding: 16px 20px; text-align: center; font-size: 11px; color: #64748B; border-top: 1px solid #E2E8F0; line-height: 1.6; }}
           </style>
         </head>
         <body>
@@ -190,17 +190,17 @@ class EmailService:
               </p>
 
               <div class="pills-grid">
-                <span class="pill-purple">🌱 رطوبة وحرارة التربة</span>
-                <span class="pill-purple">🔬 فحص أمراض الأوراق</span>
-                <span class="pill-purple">🛡️ المكافحة الصوتية للآفات</span>
-                <span class="pill-purple">💧 الري الآلي الذكي</span>
+                <span class="pill">🌱 رطوبة وحرارة التربة</span>
+                <span class="pill">🔬 فحص أمراض الأوراق</span>
+                <span class="pill">🛡️ المكافحة الصوتية للآفات</span>
+                <span class="pill">💧 الري الآلي الذكي</span>
               </div>
 
               <a href="http://localhost:5000/#/dashboard" class="btn">الانتقال إلى لوحة التحكم ←</a>
             </div>
 
             <div class="footer">
-              <strong style="color: #059669;">مشروع PLANTIQ</strong> • جامعة جازان • كلية علوم الحاسب وتقنية المعلومات<br>
+              <strong style="color: #1B4332;">مشروع PLANTIQ</strong> • جامعة جازان • كلية علوم الحاسب وتقنية المعلومات<br>
               إشراف: أ.د. علاء إبراهيم السوري • © 2026
             </div>
           </div>
@@ -211,7 +211,7 @@ class EmailService:
 
     @classmethod
     def send_password_reset_email(cls, to_email, username, reset_code):
-        """Password reset email: Green Header + Lavender Purple Code Box."""
+        """Password reset email with calm, secure green & slate tones (no purple)."""
         subject = f"PLANTIQ Security | رمز استعادة كلمة المرور: {reset_code}"
         html = f"""
         <!DOCTYPE html>
@@ -219,29 +219,27 @@ class EmailService:
         <head>
           <meta charset="utf-8">
           <style>
-            body {{ font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: #F8FAF8; margin: 0; padding: 24px 12px; color: #0F172A; }}
-            .card {{ max-width: 440px; margin: 0 auto; background: #FFFFFF; border: 1.5px solid #E2E8F0; border-radius: 18px; overflow: hidden; box-shadow: 0 10px 25px -5px rgba(5, 150, 105, 0.12); }}
-            /* Pure Green Header */
-            .header {{ background: linear-gradient(180deg, #10B981 0%, #059669 100%); padding: 22px 20px; text-align: center; color: #FFFFFF; font-size: 22px; font-weight: 900; }}
+            body {{ font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: #F8FAF8; margin: 0; padding: 28px 12px; color: #1E293B; }}
+            .card {{ max-width: 440px; margin: 0 auto; background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05); }}
+            .header {{ background: #1B4332; padding: 22px 20px; text-align: center; color: #FFFFFF; font-size: 20px; font-weight: 800; }}
             .body {{ padding: 24px 20px; direction: rtl; text-align: right; }}
-            /* Lavender Purple OTP Box */
-            .otp-box {{ background: #F5F3FF; border: 2px dashed #7C3AED; border-radius: 14px; padding: 18px; text-align: center; margin: 16px 0; }}
-            .code {{ font-family: 'Courier New', monospace; font-size: 34px; font-weight: 900; letter-spacing: 8px; color: #7C3AED; }}
-            .footer {{ background: #F8FAFC; padding: 14px; text-align: center; font-size: 11.5px; color: #64748B; border-top: 1.5px solid #E2E8F0; }}
+            .otp-box {{ background-color: #F0FDF4; border: 1.5px solid #86EFAC; border-radius: 12px; padding: 16px; text-align: center; margin: 16px 0; }}
+            .code {{ font-family: 'Courier New', monospace; font-size: 34px; font-weight: 800; letter-spacing: 8px; color: #166534; }}
+            .footer {{ background: #FAFAFA; padding: 12px; text-align: center; font-size: 11px; color: #64748B; border-top: 1px solid #E2E8F0; }}
           </style>
         </head>
         <body>
           <div class="card">
             <div class="header">PLANTIQ Security</div>
             <div class="body">
-              <div style="font-size: 15.5px; font-weight: 800; color: #0F172A; margin-bottom: 6px;">مرحباً {username}،</div>
-              <p style="font-size: 13.5px; color: #334155; margin: 0;">رمز التحقق لإعادة تعيين كلمة المرور لحسابك هو:</p>
+              <div style="font-size: 15px; font-weight: 700; color: #0F172A; margin-bottom: 6px;">مرحباً {username}،</div>
+              <p style="font-size: 13px; color: #475569; margin: 0;">رمز التحقق لإعادة تعيين كلمة المرور لحسابك هو:</p>
               <div class="otp-box">
                 <div class="code">{reset_code}</div>
-                <div style="font-size: 11.5px; font-weight: 600; color: #6D28D9; margin-top: 6px;">صالح لمدة 15 دقيقة • إذا لم تطلب ذلك، يُرجى تجاهل الرسالة</div>
+                <div style="font-size: 11px; color: #2D6A4F; margin-top: 6px;">صالح لمدة 15 دقيقة • إذا لم تطلب ذلك، يُرجى تجاهل الرسالة</div>
               </div>
             </div>
-            <div class="footer"><strong style="color: #059669;">PLANTIQ Security</strong> • جامعة جازان</div>
+            <div class="footer"><strong style="color: #1B4332;">PLANTIQ Security</strong> • جامعة جازان</div>
           </div>
         </body>
         </html>
@@ -250,7 +248,7 @@ class EmailService:
 
     @classmethod
     def send_critical_alert_email(cls, to_email, alert_title, alert_desc, severity="CRITICAL", location="Zone A"):
-        """Concise urgent farm warning alert email with high-contrast alert styling."""
+        """Concise urgent farm warning alert email."""
         subject = f"[PLANTIQ {severity}] {alert_title} - {location}"
         color = "#DC2626" if severity == "CRITICAL" else "#D97706"
         html = f"""
@@ -259,25 +257,25 @@ class EmailService:
         <head>
           <meta charset="utf-8">
           <style>
-            body {{ font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: #F8FAF8; margin: 0; padding: 24px 12px; color: #0F172A; }}
-            .card {{ max-width: 460px; margin: 0 auto; background: #FFFFFF; border: 2px solid {color}; border-radius: 18px; overflow: hidden; }}
-            .header {{ background: #0F172A; padding: 16px 20px; color: #FFFFFF; display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid {color}; }}
-            .badge {{ background: {color}; color: #FFFFFF; font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 9999px; }}
-            .body {{ padding: 22px 20px; direction: rtl; text-align: right; }}
-            .desc {{ font-size: 13.5px; color: #1E293B; line-height: 1.55; background: #F8FAFC; padding: 14px; border-radius: 10px; border-inline-start: 4px solid {color}; margin: 12px 0; }}
-            .footer {{ background: #F8FAFC; padding: 12px; text-align: center; font-size: 11px; color: #64748B; border-top: 1.5px solid #E2E8F0; }}
+            body {{ font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: #F8FAF8; margin: 0; padding: 24px 12px; color: #1E293B; }}
+            .card {{ max-width: 460px; margin: 0 auto; background: #FFFFFF; border: 1.5px solid {color}; border-radius: 16px; overflow: hidden; }}
+            .header {{ background: #1B4332; padding: 16px 20px; color: #FFFFFF; display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid {color}; }}
+            .badge {{ background: {color}; color: #FFFFFF; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 9999px; }}
+            .body {{ padding: 20px; direction: rtl; text-align: right; }}
+            .desc {{ font-size: 13px; color: #1E293B; line-height: 1.5; background: #F8FAFC; padding: 12px; border-radius: 8px; border-inline-start: 3px solid {color}; margin: 12px 0; }}
+            .footer {{ background: #FAFAFA; padding: 12px; text-align: center; font-size: 11px; color: #64748B; border-top: 1px solid #E2E8F0; }}
           </style>
         </head>
         <body>
           <div class="card">
             <div class="header">
               <span class="badge">{severity}</span>
-              <span style="font-size: 12.5px; color: #E2E8F0; font-weight: 600;">{location} • PLANTIQ</span>
+              <span style="font-size: 12px; color: #D8F3DC;">{location} • PLANTIQ</span>
             </div>
             <div class="body">
-              <div style="font-size: 16px; font-weight: 800; color: #0F172A;">{alert_title}</div>
+              <div style="font-size: 15px; font-weight: 700; color: #0F172A;">{alert_title}</div>
               <div class="desc">{alert_desc}</div>
-              <p style="font-size: 12.5px; color: #64748B; margin: 0;">يُرجى مراجعة لوحة تحكم PLANTIQ لاتخاذ الإجراء اللازم.</p>
+              <p style="font-size: 12px; color: #64748B; margin: 0;">يُرجى مراجعة لوحة تحكم PLANTIQ لاتخاذ الإجراء اللازم.</p>
             </div>
             <div class="footer">PLANTIQ Autonomous Sentinel • جامعة جازان</div>
           </div>
