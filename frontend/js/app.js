@@ -9,13 +9,34 @@ const App = {
   pollTimer: null,
   isDemoMode: false,
 
+  getLoadingHTML(customMessage) {
+    const text = customMessage || I18N.t('loading');
+    return `
+      <div class="screen-loading-wrap" style="padding: 48px 20px; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;">
+        <div class="loading-spinner-ring" style="width: 38px; height: 38px; border: 3px solid rgba(16, 185, 129, 0.2); border-top-color: var(--primary, #10B981); border-radius: 50%; animation: spinLoader 0.8s linear infinite;"></div>
+        <div style="color: var(--text-muted); font-size: 0.95rem; font-weight: 500;">${text}</div>
+      </div>
+    `;
+  },
+
   init() {
     this.currentUser = API.getCurrentUser();
+
+    // 1. Establish and apply active language BEFORE any routing or screen rendering
+    let activeLang = localStorage.getItem('plantiq_lang');
+    if (!activeLang && this.currentUser && this.currentUser.preferred_language) {
+      activeLang = this.currentUser.preferred_language;
+    }
+    if (!activeLang) {
+      activeLang = 'en';
+    }
+    I18N.setLanguage(activeLang, false);
+
     this.setupTheme();
     this.setupHeaderIcons();
     this.setupEventListeners();
     
-    // Check initial route or auth state
+    // 2. Check initial route or auth state
     const cleanHash = window.location.hash.replace(/^#\/?/, '');
     const publicPages = ['landing', 'login', 'register', 'verify-email', 'forgot-password', 'about'];
     if (!this.currentUser && !publicPages.includes(cleanHash)) {
@@ -26,16 +47,13 @@ const App = {
       this.navigate(this.currentUser ? 'dashboard' : 'landing');
     }
 
-    // Initialize notification polling if logged in
+    // 3. Initialize notification polling if logged in
     if (this.currentUser) {
       this.fetchNotifications();
       this.pollTimer = setInterval(() => this.fetchNotifications(), 20000);
     }
 
-    // Apply language on startup
-    I18N.setLanguage(I18N.currentLang);
-
-    // Dismiss preloader smoothly
+    // 4. Dismiss preloader smoothly
     setTimeout(() => {
       const preloader = document.getElementById('app-preloader');
       if (preloader) {
@@ -458,7 +476,7 @@ const App = {
     if (!c) return;
 
     // Bilingual mapping for common backend API validation messages
-    const isAr = (localStorage.getItem('plantiq_lang') || 'en') === 'ar';
+    const isAr = (I18N && I18N.currentLang) ? (I18N.currentLang === 'ar') : ((localStorage.getItem('plantiq_lang') || 'en') === 'ar');
     let displayMsg = msg;
     if (isAr) {
       const errMap = {
@@ -971,7 +989,7 @@ const App = {
             <button class="landing-theme-btn" onclick="App.toggleTheme(); App.renderAbout(document.getElementById('app-viewport'));" title="Toggle Theme">
               ${document.body.classList.contains('dark-mode') ? Icons.sun : Icons.moon}
             </button>
-            <button class="landing-lang-btn" onclick="App.toggleLandingLanguage(); App.renderAbout(document.getElementById('app-viewport'));" title="Switch Language">${langLabel}</button>
+            <button class="landing-lang-btn" onclick="App.toggleLandingLanguage()" title="Switch Language">${langLabel}</button>
             <button class="btn btn-secondary landing-nav-btn" onclick="App.navigate('login')" data-i18n="sign_in">${I18N.t('sign_in')}</button>
             <button class="btn btn-primary landing-nav-btn" onclick="App.navigate('register')" data-i18n="get_started">${I18N.t('get_started')}</button>
           </div>
@@ -1231,7 +1249,7 @@ const App = {
             <button class="landing-theme-btn" onclick="App.toggleTheme(); App.renderLogin(document.getElementById('app-viewport'));" style="padding: 6px 10px; border-radius: 9999px;" title="Toggle Theme">
               ${document.body.classList.contains('dark-mode') ? Icons.sun : Icons.moon}
             </button>
-            <button class="landing-lang-btn" onclick="App.toggleLandingLanguage(); App.renderLogin(document.getElementById('app-viewport'));" style="border-radius: 9999px; padding: 6px 14px;" title="Switch Language">${langLabel}</button>
+            <button class="landing-lang-btn" onclick="App.toggleLandingLanguage()" style="border-radius: 9999px; padding: 6px 14px;" title="Switch Language">${langLabel}</button>
           </div>
         </header>
 
@@ -1309,7 +1327,7 @@ const App = {
       const btn = document.getElementById('login-submit-btn');
 
       btn.disabled = true;
-      btn.innerHTML = `<span>${I18N.t('loading')}</span>`;
+      btn.innerHTML = `<span>${I18N.t('btn_loading')}</span>`;
 
       const res = await API.auth.login(identifier, password);
       btn.disabled = false;
@@ -1317,6 +1335,9 @@ const App = {
 
       if (res.success) {
         this.currentUser = res.user;
+        if (res.user && res.user.preferred_language) {
+          I18N.setLanguage(res.user.preferred_language, false);
+        }
         this.showToast(`Welcome back, ${res.user.name || res.user.username}!`, 'optimal');
         if (res.user.role === 'ADMIN') {
           this.navigate('admin-dashboard');
@@ -1357,7 +1378,7 @@ const App = {
             <button class="landing-theme-btn" onclick="App.toggleTheme(); App.renderRegister(document.getElementById('app-viewport'));" style="padding: 6px 10px; border-radius: 9999px;" title="Toggle Theme">
               ${document.body.classList.contains('dark-mode') ? Icons.sun : Icons.moon}
             </button>
-            <button class="landing-lang-btn" onclick="App.toggleLandingLanguage(); App.renderRegister(document.getElementById('app-viewport'));" style="border-radius: 9999px; padding: 6px 14px;" title="Switch Language">${langLabel}</button>
+            <button class="landing-lang-btn" onclick="App.toggleLandingLanguage()" style="border-radius: 9999px; padding: 6px 14px;" title="Switch Language">${langLabel}</button>
           </div>
         </header>
 
@@ -1471,14 +1492,15 @@ const App = {
       const btn = document.getElementById('reg-submit-btn');
 
       btn.disabled = true;
-      btn.innerHTML = `<span>${I18N.t('loading')}</span>`;
+      btn.innerHTML = `<span>${I18N.t('btn_loading')}</span>`;
 
       const res = await API.auth.register({
         name: `${first} ${last}`.trim(),
         username,
         email,
         password,
-        role
+        role,
+        preferred_language: I18N.currentLang
       });
 
       btn.disabled = false;
@@ -1526,7 +1548,7 @@ const App = {
             <button class="landing-theme-btn" onclick="App.toggleTheme(); App.renderVerifyEmail(document.getElementById('app-viewport'));" style="padding: 6px 10px; border-radius: 9999px;" title="Toggle Theme">
               ${document.body.classList.contains('dark-mode') ? Icons.sun : Icons.moon}
             </button>
-            <button class="landing-lang-btn" onclick="App.toggleLandingLanguage(); App.renderVerifyEmail(document.getElementById('app-viewport'));" style="border-radius: 9999px; padding: 6px 14px;" title="Switch Language">${langLabel}</button>
+            <button class="landing-lang-btn" onclick="App.toggleLandingLanguage()" style="border-radius: 9999px; padding: 6px 14px;" title="Switch Language">${langLabel}</button>
           </div>
         </header>
 
@@ -1585,7 +1607,7 @@ const App = {
       }
 
       btn.disabled = true;
-      btn.textContent = I18N.t('loading');
+      btn.textContent = I18N.t('btn_loading');
 
       const res = await API.auth.verifyEmail(targetEmail, code);
       btn.disabled = false;
@@ -1593,6 +1615,9 @@ const App = {
 
       if (res.success) {
         this.currentUser = res.user;
+        if (res.user && res.user.preferred_language) {
+          I18N.setLanguage(res.user.preferred_language, false);
+        }
         this.showToast('Email verified successfully! Welcome to PlantIQ.', 'optimal');
         if (res.user && res.user.role === 'ADMIN') {
           this.navigate('admin-dashboard');
@@ -1612,7 +1637,7 @@ const App = {
       }
       const resendBtn = document.getElementById('resend-code-btn');
       resendBtn.disabled = true;
-      resendBtn.textContent = I18N.t('loading');
+      resendBtn.textContent = I18N.t('btn_loading');
 
       const res = await API.auth.resendVerification(targetEmail);
       resendBtn.disabled = false;
@@ -1650,7 +1675,7 @@ const App = {
             <button class="landing-theme-btn" onclick="App.toggleTheme(); App.renderForgotPassword(document.getElementById('app-viewport'));" style="padding: 6px 10px; border-radius: 9999px;" title="Toggle Theme">
               ${document.body.classList.contains('dark-mode') ? Icons.sun : Icons.moon}
             </button>
-            <button class="landing-lang-btn" onclick="App.toggleLandingLanguage(); App.renderForgotPassword(document.getElementById('app-viewport'));" style="border-radius: 9999px; padding: 6px 14px;" title="Switch Language">${langLabel}</button>
+            <button class="landing-lang-btn" onclick="App.toggleLandingLanguage()" style="border-radius: 9999px; padding: 6px 14px;" title="Switch Language">${langLabel}</button>
           </div>
         </header>
 
@@ -1729,7 +1754,7 @@ const App = {
       const btn = document.getElementById('send-reset-btn');
 
       btn.disabled = true;
-      btn.textContent = I18N.t('loading');
+      btn.textContent = I18N.t('btn_loading');
 
       const res = await API.auth.forgotPassword(resetEmail);
       btn.disabled = false;
@@ -1763,7 +1788,7 @@ const App = {
       }
 
       btn.disabled = true;
-      btn.textContent = I18N.t('loading');
+      btn.textContent = I18N.t('btn_loading');
 
       const res = await API.auth.resetPassword(resetEmail, code, newPwd);
       btn.disabled = false;
@@ -2003,7 +2028,7 @@ const App = {
 
     const cropName = cropSelect.value;
     btn.disabled = true;
-    btn.textContent = I18N.t('loading');
+    btn.textContent = I18N.t('btn_loading');
 
     resultArea.innerHTML = `
       <div style="text-align: center; padding: 40px 10px; color: var(--text-muted);">
@@ -2065,7 +2090,7 @@ const App = {
   // SCREEN 4: USER DASHBOARD (Report Figure 6-11)
   // -------------------------------------------------------------
   async renderDashboard(container) {
-    container.innerHTML = `<div style="padding: 40px; text-align: center; color: var(--text-muted);">${I18N.t('loading')}</div>`;
+    container.innerHTML = this.getLoadingHTML();
 
     const [summaryRes, trendsRes, healthRes, alertsRes] = await Promise.all([
       API.dashboard.getSummary(),
@@ -2245,7 +2270,7 @@ const App = {
   // SCREEN 5: SOIL MONITORING (Report Figure 6-12)
   // -------------------------------------------------------------
   async renderSoil(container) {
-    container.innerHTML = `<div style="padding: 40px; text-align: center; color: var(--text-muted);">${I18N.t('loading')}</div>`;
+    container.innerHTML = this.getLoadingHTML();
 
     const [currentRes, nodesRes, trendsRes] = await Promise.all([
       API.soil.getCurrent('all'),
@@ -2467,7 +2492,7 @@ const App = {
   async triggerDeepSoilAnalysis() {
     const btn = document.getElementById('btn-deep-analysis');
     btn.disabled = true;
-    btn.textContent = I18N.t('loading');
+    btn.textContent = I18N.t('btn_loading');
 
     const res = await API.soil.runDeepAnalysis();
     btn.disabled = false;
@@ -2482,7 +2507,7 @@ const App = {
   // SCREEN 6: PLANT HEALTH / DISEASE DETECTION (Figure 6-13)
   // -------------------------------------------------------------
   async renderPlantHealth(container) {
-    container.innerHTML = `<div style="padding: 40px; text-align: center; color: var(--text-muted);">${I18N.t('loading')}</div>`;
+    container.innerHTML = this.getLoadingHTML();
 
     const histRes = await API.plantHealth.getHistory();
     const history = histRes.history || [];
@@ -2612,7 +2637,7 @@ const App = {
 
     const btn = document.getElementById('btn-analyze-leaf');
     btn.disabled = true;
-    btn.textContent = I18N.t('loading');
+    btn.textContent = I18N.t('btn_loading');
 
     const res = await API.plantHealth.analyze(formData);
     btn.disabled = false;
@@ -2632,7 +2657,7 @@ const App = {
     const formData = new FormData();
     const btn = document.getElementById('btn-analyze-leaf');
     btn.disabled = true;
-    btn.textContent = I18N.t('loading');
+    btn.textContent = I18N.t('btn_loading');
 
     const res = await API.plantHealth.analyze(formData);
     btn.disabled = false;
@@ -2651,7 +2676,7 @@ const App = {
   async triggerFieldScan() {
     const btn = document.getElementById('btn-field-scan');
     btn.disabled = true;
-    btn.textContent = I18N.t('loading');
+    btn.textContent = I18N.t('btn_loading');
     const res = await API.plantHealth.triggerFieldScan();
     btn.disabled = false;
     btn.textContent = I18N.t('trigger_field_scan');
@@ -2664,7 +2689,7 @@ const App = {
   // SCREEN 7: PEST DETECTION & ACOUSTIC DETERRENT (Figure 6-14)
   // -------------------------------------------------------------
   async renderPest(container) {
-    container.innerHTML = `<div style="padding: 40px; text-align: center; color: var(--text-muted);">${I18N.t('loading')}</div>`;
+    container.innerHTML = this.getLoadingHTML();
 
     const res = await API.pest.getStatus();
     const st = res.cameras || [];
@@ -2836,7 +2861,7 @@ const App = {
   // SCREEN 8: DEVICES
   // -------------------------------------------------------------
   async renderDevices(container) {
-    container.innerHTML = `<div style="padding: 40px; text-align: center; color: var(--text-muted);">${I18N.t('loading')}</div>`;
+    container.innerHTML = this.getLoadingHTML();
 
     const res = await API.devices.list();
     const devices = res.devices || [];
@@ -2896,12 +2921,13 @@ const App = {
   },
 
   async pingDevice(id) {
-    this.showToast(`Pinging node ${id}...`, 'info');
+    const isAr = I18N.currentLang === 'ar';
+    this.showToast(isAr ? `جاري فحص اتصال العقدة ${id}...` : `Pinging node ${id}...`, 'info');
     const res = await API.devices.ping(id);
     if (res.success) {
-      this.showToast(`Node ${id} Online: ${res.latency_ms}ms round-trip latency.`, 'optimal');
+      this.showToast(isAr ? `العقدة ${id} متصلة: زمن الاستجابة ${res.latency_ms} مللي ثانية.` : `Node ${id} Online: ${res.latency_ms}ms round-trip latency.`, 'optimal');
     } else {
-      this.showToast(`Node ${id} Unreachable: ${res.message}`, 'critical');
+      this.showToast(isAr ? `تعذر الاتصال بالعقدة ${id}: ${res.message}` : `Node ${id} Unreachable: ${res.message}`, 'critical');
     }
   },
 
@@ -2909,7 +2935,7 @@ const App = {
   // SCREEN 9: ALERTS
   // -------------------------------------------------------------
   async renderAlerts(container) {
-    container.innerHTML = `<div style="padding: 40px; text-align: center; color: var(--text-muted);">${I18N.t('loading')}</div>`;
+    container.innerHTML = this.getLoadingHTML();
 
     const res = await API.alerts.list('ALL', 'ALL');
     const alerts = res.alerts || [];
@@ -2978,7 +3004,7 @@ const App = {
   // SCREEN 10: HISTORY & RETROSPECTIVE
   // -------------------------------------------------------------
   async renderHistory(container) {
-    container.innerHTML = `<div style="padding: 40px; text-align: center; color: var(--text-muted);">${I18N.t('loading')}</div>`;
+    container.innerHTML = this.getLoadingHTML();
 
     const res = await API.reports.getHistory('all');
     const records = res.records || [];
@@ -3046,7 +3072,7 @@ const App = {
   // SCREEN 11: REPORTS & PDF GENERATOR
   // -------------------------------------------------------------
   async renderReports(container) {
-    container.innerHTML = `<div style="padding: 40px; text-align: center; color: var(--text-muted);">${I18N.t('loading')}</div>`;
+    container.innerHTML = this.getLoadingHTML();
 
     const res = await API.reports.generate('week', 'all');
     const r = res.report || {};
@@ -3225,7 +3251,7 @@ const App = {
   // SCREEN 13: ADMIN DASHBOARD
   // -------------------------------------------------------------
   async renderAdminDashboard(container) {
-    container.innerHTML = `<div style="padding: 40px; text-align: center; color: var(--text-muted);">${I18N.t('loading')}</div>`;
+    container.innerHTML = this.getLoadingHTML();
 
     const res = await API.admin.getStats();
     const st = res.stats || {};
@@ -3322,7 +3348,7 @@ const App = {
   // SCREEN 14: ADMIN USER MANAGEMENT (CRUD)
   // -------------------------------------------------------------
   async renderAdminUsers(container) {
-    container.innerHTML = `<div style="padding: 40px; text-align: center; color: var(--text-muted);">${I18N.t('loading')}</div>`;
+    container.innerHTML = this.getLoadingHTML();
 
     const res = await API.admin.listUsers();
     const users = res.users || [];
@@ -3519,7 +3545,7 @@ const App = {
   // SCREEN 15: ADMIN DEVICES (CRUD)
   // -------------------------------------------------------------
   async renderAdminDevices(container) {
-    container.innerHTML = `<div style="padding: 40px; text-align: center; color: var(--text-muted);">${I18N.t('loading')}</div>`;
+    container.innerHTML = this.getLoadingHTML();
 
     const res = await API.admin.listDevices();
     const devices = res.devices || [];
@@ -3650,7 +3676,7 @@ const App = {
   // SCREEN 16: ADMIN SENSORS
   // -------------------------------------------------------------
   async renderAdminSensors(container) {
-    container.innerHTML = `<div style="padding: 40px; text-align: center; color: var(--text-muted);">${I18N.t('loading')}</div>`;
+    container.innerHTML = this.getLoadingHTML();
 
     const res = await API.admin.listSensors();
     const sensors = res.sensors || [];
@@ -3810,7 +3836,7 @@ const App = {
   // SCREEN 17: ADMIN PLANTS & CROPS
   // -------------------------------------------------------------
   async renderAdminPlants(container) {
-    container.innerHTML = `<div style="padding: 40px; text-align: center; color: var(--text-muted);">${I18N.t('loading')}</div>`;
+    container.innerHTML = this.getLoadingHTML();
 
     const res = await API.admin.listPlants();
     const crops = res.crops || [];
@@ -3878,7 +3904,7 @@ const App = {
   // SCREEN 21: ADMIN AUDIT LOGS
   // -------------------------------------------------------------
   async renderAdminLogs(container) {
-    container.innerHTML = `<div style="padding: 40px; text-align: center; color: var(--text-muted);">${I18N.t('loading')}</div>`;
+    container.innerHTML = this.getLoadingHTML();
 
     const res = await API.admin.getAuditLogs();
     const logs = res.logs || [];
@@ -3926,7 +3952,7 @@ const App = {
   // SCREEN 22: ADMIN SYSTEM SETTINGS
   // -------------------------------------------------------------
   async renderAdminSettings(container) {
-    container.innerHTML = `<div style="padding: 40px; text-align: center; color: var(--text-muted);">${I18N.t('loading')}</div>`;
+    container.innerHTML = this.getLoadingHTML();
 
     const res = await API.admin.getSettings();
     const settings = res.settings || [];

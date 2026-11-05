@@ -6,6 +6,28 @@
   <title>PLANTIQ – Next-Generation Smart Agriculture System</title>
   <meta name="description" content="PLANTIQ: AI-Powered Smart Agriculture, Soil Sensing, Real-Time Plant Disease Detection, and Autonomous Pest Deterrence Platform.">
   
+  <!-- Early Language & Direction Synchronizer -->
+  <script>
+    (function() {
+      try {
+        var lang = localStorage.getItem('plantiq_lang');
+        if (!lang) {
+          var u = localStorage.getItem('plantiq_user');
+          if (u) {
+            var parsed = JSON.parse(u);
+            if (parsed && parsed.preferred_language) lang = parsed.preferred_language;
+          }
+        }
+        if (!lang) lang = 'en';
+        document.documentElement.lang = lang;
+        document.documentElement.dir = (lang === 'ar') ? 'rtl' : 'ltr';
+        if (lang === 'ar') {
+          document.documentElement.classList.add('rtl-mode');
+        }
+      } catch (e) {}
+    })();
+  </script>
+  
   <!-- Browser Tab Favicon -->
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <link rel="icon" type="image/png" sizes="32x32" href="/assets/branding/favicon.png">
@@ -42,7 +64,18 @@
         <img src="/assets/branding/plantiq-logo-light.png" alt="PlantIQ" class="site-brand-logo-preloader light-only">
         <img src="/assets/branding/plantiq-logo-dark.png" alt="PlantIQ" class="site-brand-logo-preloader dark-only">
       </div>
-      <div class="preloader-sub" id="preloader-sub-text">المنظومة الذكية لإدارة ومراقبة الحقول الزراعية</div>
+      <div class="preloader-sub" id="preloader-sub-text" data-i18n="preloader_sub">Smart Agriculture & Crop Intelligence System</div>
+      <script>
+        (function() {
+          try {
+            var l = document.documentElement.lang || localStorage.getItem('plantiq_lang') || 'en';
+            var el = document.getElementById('preloader-sub-text');
+            if (el) {
+              el.textContent = (l === 'ar') ? 'المنظومة الذكية لإدارة ومراقبة الحقول الزراعية' : 'Smart Agriculture & Crop Intelligence System';
+            }
+          } catch(e) {}
+        })();
+      </script>
       <div class="preloader-track">
         <div class="preloader-indicator"></div>
       </div>

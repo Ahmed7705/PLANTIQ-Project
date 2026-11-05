@@ -4870,6 +4870,11 @@ body.dark-mode .preloader-track {
   100% { left: 100%; }
 }
 
+@keyframes spinLoader {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
 /* ==========================================================================
    FULL-BLEED AUTH VISUAL PANE (User Instruction: Full Size Image, No nested box)
    ========================================================================== */
@@ -5100,6 +5105,11 @@ body.dark-mode .preloader-track {
 @keyframes preloaderIndeterminate {
   0% { left: -45%; }
   100% { left: 100%; }
+}
+
+@keyframes spinLoader {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
 }
 
 /* ==========================================================================

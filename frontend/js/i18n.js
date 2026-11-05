@@ -37,6 +37,8 @@ const I18N = {
       confirm_delete: 'Confirm Deletion',
       delete_warning: 'This action cannot be undone. Are you sure you want to proceed?',
       loading: 'Loading data...',
+      btn_loading: 'Loading...',
+      preloader_sub: 'Smart Agriculture & Crop Intelligence System',
       no_data: 'No data available',
       error_loading: 'Failed to load data',
       success: 'Success',
@@ -483,6 +485,8 @@ const I18N = {
       confirm_delete: 'تأكيد الحذف',
       delete_warning: 'لا يمكن التراجع عن هذا الإجراء. هل أنت متأكد من المتابعة؟',
       loading: 'جاري تحميل البيانات...',
+      btn_loading: 'جاري التحميل...',
+      preloader_sub: 'المنظومة الذكية لإدارة ومراقبة الحقول الزراعية',
       no_data: 'لا توجد بيانات متاحة',
       error_loading: 'فشل في تحميل البيانات',
       success: 'تم بنجاح',
@@ -905,7 +909,7 @@ const I18N = {
     return dict[key] || this.translations['en'][key] || key;
   },
 
-  setLanguage(lang) {
+  setLanguage(lang, triggerRender = true) {
     if (lang !== 'en' && lang !== 'ar') return;
     this.currentLang = lang;
     localStorage.setItem('plantiq_lang', lang);
@@ -920,11 +924,23 @@ const I18N = {
       document.body.classList.remove('rtl-mode');
     }
 
+    // Synchronize global header language switcher button text
+    const langBtn = document.getElementById('lang-switch-btn');
+    if (langBtn) {
+      langBtn.textContent = (lang === 'en') ? 'AR' : 'EN';
+    }
+
+    // Synchronize preloader subtitle if still mounted in DOM
+    const preloaderText = document.getElementById('preloader-sub-text');
+    if (preloaderText) {
+      preloaderText.textContent = this.t('preloader_sub');
+    }
+
     // Trigger update of localized elements
     this.localizeDocument();
 
-    // Re-render current page
-    if (window.App && typeof window.App.refreshCurrentScreen === 'function') {
+    // Re-render current page if requested
+    if (triggerRender && window.App && typeof window.App.refreshCurrentScreen === 'function') {
       window.App.refreshCurrentScreen();
     }
   },
