@@ -2545,7 +2545,7 @@ const App = {
               ${history.map(h => `
                 <tr>
                   <td>
-                    <img src="${h.image_url}" alt="Leaf" style="width: 40px; height: 40px; border-radius: var(--radius-sm); object-fit: cover;">
+                    <img src="${h.image_url}" alt="Leaf" style="width: 40px; height: 40px; border-radius: var(--radius-sm); object-fit: cover;" onerror="this.onerror=null;this.src='/assets/leaves/early_blight_sample.jpg';">
                   </td>
                   <td>
                     <strong>${I18N.translateDisease(h.disease_name)}</strong>
