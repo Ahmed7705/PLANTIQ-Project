@@ -1311,6 +1311,12 @@ const App = {
           <!-- Form Panel (Interactive Workspace) -->
           <div class="auth-studio-form-panel">
             <div class="auth-form-inner">
+              <!-- Mobile-Only Centered Brand Header -->
+              <div class="auth-mobile-brand">
+                <img src="/assets/branding/plantiq-logo-light.png" alt="PlantIQ" class="site-brand-logo light-only">
+                <img src="/assets/branding/plantiq-logo-dark.png" alt="PlantIQ" class="site-brand-logo dark-only">
+              </div>
+
               <div class="auth-header-pill">
                 <span class="hud-pulse-dot"></span>
                 <span>${isAr ? 'بوابة الوصول الآمن للمزارع' : 'Secure Agricultural Access'}</span>
@@ -1440,6 +1446,12 @@ const App = {
           <!-- Form Panel (Interactive Workspace) -->
           <div class="auth-studio-form-panel">
             <div class="auth-form-inner">
+              <!-- Mobile-Only Centered Brand Header -->
+              <div class="auth-mobile-brand">
+                <img src="/assets/branding/plantiq-logo-light.png" alt="PlantIQ" class="site-brand-logo light-only">
+                <img src="/assets/branding/plantiq-logo-dark.png" alt="PlantIQ" class="site-brand-logo dark-only">
+              </div>
+
               <div class="auth-header-pill">
                 <span class="hud-pulse-dot"></span>
                 <span>${isAr ? 'عضوية جديدة في المنظومة' : 'New Member Registration'}</span>
@@ -1451,7 +1463,7 @@ const App = {
               </p>
 
               <form id="register-form" class="auth-creative-form">
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 8px;">
+                <div class="auth-name-row">
                   <div>
                     <label class="auth-field-label">${isAr ? 'الاسم الأول' : 'First Name'}</label>
                     <input type="text" id="reg-firstname" class="auth-modern-input" style="padding-inline-start: 14px;" required placeholder="${isAr ? 'المستخدم' : 'User'}">
@@ -1462,7 +1474,7 @@ const App = {
                   </div>
                 </div>
 
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 8px;">
+                <div class="auth-credentials-row">
                   <div>
                     <label class="auth-field-label">${isAr ? 'اسم المستخدم' : 'Username'}</label>
                     <input type="text" id="reg-username" class="auth-modern-input" style="padding-inline-start: 14px;" required placeholder="user_farmer">
@@ -1607,6 +1619,12 @@ const App = {
 
         <!-- Centered Modern Studio Card (No chopped images) -->
         <div class="auth-single-card">
+          <!-- Mobile-Only Centered Brand Header -->
+          <div class="auth-mobile-brand">
+            <img src="/assets/branding/plantiq-logo-light.png" alt="PlantIQ" class="site-brand-logo light-only">
+            <img src="/assets/branding/plantiq-logo-dark.png" alt="PlantIQ" class="site-brand-logo dark-only">
+          </div>
+
           <div class="auth-icon-badge-round" style="background: rgba(16, 185, 129, 0.12); color: #10B981; border-color: rgba(16, 185, 129, 0.35);">
             ${Icons.mail}
           </div>
@@ -1734,6 +1752,12 @@ const App = {
 
         <!-- Centered Modern Studio Card (No chopped images) -->
         <div class="auth-single-card">
+          <!-- Mobile-Only Centered Brand Header -->
+          <div class="auth-mobile-brand">
+            <img src="/assets/branding/plantiq-logo-light.png" alt="PlantIQ" class="site-brand-logo light-only">
+            <img src="/assets/branding/plantiq-logo-dark.png" alt="PlantIQ" class="site-brand-logo dark-only">
+          </div>
+
           <div class="auth-icon-badge-round">
             ${Icons.key}
           </div>
