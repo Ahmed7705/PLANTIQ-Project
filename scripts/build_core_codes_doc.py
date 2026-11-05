@@ -1,7 +1,13 @@
 # -*- coding: utf-8 -*-
 """
-Generate the Executive Core Code Architecture & Database Document for PLANTIQ.
-Contains Database Connection + Top 5 Core Codes in concise executive English format.
+PLANTIQ - Academic Core Code Architecture & Database Document (.docx)
+Formatted strictly to academic guidelines:
+- Font: Times New Roman
+- Color: 100% Solid Black
+- Heading 1: 14pt bold
+- Subheading: 13pt bold
+- Body text: 12pt (1.5 line spacing)
+- Code blocks: Consolas 9pt with subtle border
 """
 
 import os
@@ -20,7 +26,7 @@ def set_cell_background(cell, fill_hex):
     shd.set(qn('w:fill'), fill_hex)
     tcPr.append(shd)
 
-def set_cell_margins(cell, top=60, bottom=60, left=90, right=90):
+def set_cell_margins(cell, top=80, bottom=80, left=120, right=120):
     tcPr = cell._tc.get_or_add_tcPr()
     tcMar = OxmlElement('w:tcMar')
     for m, val in [('w:top', top), ('w:bottom', bottom), ('w:left', left), ('w:right', right)]:
@@ -33,97 +39,107 @@ def set_cell_margins(cell, top=60, bottom=60, left=90, right=90):
 def create_document():
     doc = docx.Document()
 
-    # Compact Margins (0.75 in) to keep document concise (1 page executive format)
+    # Standard Academic Margins: 1.0 inch
     for section in doc.sections:
-        section.top_margin = Inches(0.7)
-        section.bottom_margin = Inches(0.7)
-        section.left_margin = Inches(0.75)
-        section.right_margin = Inches(0.75)
+        section.top_margin = Inches(1.0)
+        section.bottom_margin = Inches(1.0)
+        section.left_margin = Inches(1.0)
+        section.right_margin = Inches(1.0)
         section.page_width = Inches(8.5)
         section.page_height = Inches(11.0)
 
-    # Styles
+    CLR_BLACK = RGBColor(0, 0, 0)
+    FONT_FAMILY = "Times New Roman"
+
+    # Default Normal Style
     normal_style = doc.styles['Normal']
-    normal_style.font.name = 'Arial'
-    normal_style.font.size = Pt(8.5)
-    normal_style.font.color.rgb = RGBColor(30, 41, 59)
+    normal_style.font.name = FONT_FAMILY
+    normal_style.font.size = Pt(12)
+    normal_style.font.color.rgb = CLR_BLACK
 
-    # Colors
-    CLR_EMERALD = RGBColor(5, 150, 105)
-    CLR_SLATE = RGBColor(15, 23, 42)
-    CLR_LAVENDER = RGBColor(107, 70, 193)
-    CLR_MUTED = RGBColor(100, 116, 139)
-    CLR_CODE = RGBColor(30, 41, 59)
-
-    # Header / Title
+    # 1. Main Title (14 pt, Bold, Black)
     p_title = doc.add_paragraph()
-    p_title.paragraph_format.space_before = Pt(0)
-    p_title.paragraph_format.space_after = Pt(1)
+    p_title.paragraph_format.space_before = Pt(12)
+    p_title.paragraph_format.space_after = Pt(4)
+    p_title.alignment = WD_ALIGN_PARAGRAPH.CENTER
     run_t = p_title.add_run("PLANTIQ – Core Software Architecture & Database Engine")
     run_t.bold = True
+    run_t.font.name = FONT_FAMILY
     run_t.font.size = Pt(14)
-    run_t.font.color.rgb = CLR_EMERALD
+    run_t.font.color.rgb = CLR_BLACK
 
+    # Subtitle (12 pt, Black, 1.5 spacing)
     p_sub = doc.add_paragraph()
     p_sub.paragraph_format.space_before = Pt(0)
-    p_sub.paragraph_format.space_after = Pt(2)
+    p_sub.paragraph_format.space_after = Pt(6)
+    p_sub.paragraph_format.line_spacing = 1.5
+    p_sub.alignment = WD_ALIGN_PARAGRAPH.CENTER
     run_s = p_sub.add_run("Executive Technical Reference: Database Connection & Top 5 Mission-Critical System Implementations")
-    run_s.font.size = Pt(9)
-    run_s.font.color.rgb = CLR_LAVENDER
+    run_s.font.name = FONT_FAMILY
+    run_s.font.size = Pt(12)
+    run_s.font.color.rgb = CLR_BLACK
 
+    # Metadata (12 pt, Black, 1.5 spacing)
     p_meta = doc.add_paragraph()
     p_meta.paragraph_format.space_before = Pt(0)
-    p_meta.paragraph_format.space_after = Pt(8)
+    p_meta.paragraph_format.space_after = Pt(14)
+    p_meta.paragraph_format.line_spacing = 1.5
+    p_meta.alignment = WD_ALIGN_PARAGRAPH.CENTER
     run_m = p_meta.add_run(
-        "Jazan University • College of Computer Science & IT • Project 2486 (1446-1447H / 2025-2026G) • Supervisor: Assoc. Prof. Dr. Ala Ibrahim Alsuri"
+        "Jazan University • College of Computer Science & Information Technology • Project 2486\nSupervisor: Assoc. Prof. Dr. Ala Ibrahim Alsuri"
     )
-    run_m.font.size = Pt(8)
-    run_m.font.color.rgb = CLR_MUTED
+    run_m.font.name = FONT_FAMILY
+    run_m.font.size = Pt(12)
+    run_m.font.color.rgb = CLR_BLACK
 
     def add_code_block(title, source_file, description, code_text):
-        # Section Title
+        # Section Subheading (13 pt, Bold, Black)
         p = doc.add_paragraph()
-        p.paragraph_format.space_before = Pt(6)
-        p.paragraph_format.space_after = Pt(1)
+        p.paragraph_format.space_before = Pt(16)
+        p.paragraph_format.space_after = Pt(2)
         p.paragraph_format.keep_with_next = True
 
         r_title = p.add_run(title + " ")
         r_title.bold = True
-        r_title.font.size = Pt(9.5)
-        r_title.font.color.rgb = CLR_SLATE
+        r_title.font.name = FONT_FAMILY
+        r_title.font.size = Pt(13)
+        r_title.font.color.rgb = CLR_BLACK
 
         r_src = p.add_run(f"({source_file})")
-        r_src.font.size = Pt(8)
-        r_src.font.color.rgb = CLR_EMERALD
+        r_src.font.name = FONT_FAMILY
+        r_src.font.size = Pt(11)
+        r_src.font.italic = True
+        r_src.font.color.rgb = CLR_BLACK
 
-        # 1-line description
+        # Description (12 pt, Black, 1.5 spacing)
         p_desc = doc.add_paragraph()
         p_desc.paragraph_format.space_before = Pt(0)
-        p_desc.paragraph_format.space_after = Pt(2)
+        p_desc.paragraph_format.space_after = Pt(6)
+        p_desc.paragraph_format.line_spacing = 1.5
         p_desc.paragraph_format.keep_with_next = True
         r_desc = p_desc.add_run(description)
-        r_desc.font.size = Pt(8)
-        r_desc.italic = True
-        r_desc.font.color.rgb = CLR_MUTED
+        r_desc.font.name = FONT_FAMILY
+        r_desc.font.size = Pt(12)
+        r_desc.font.color.rgb = CLR_BLACK
 
         # Code block inside single-cell table for neat border and background
         tbl = doc.add_table(rows=1, cols=1)
         tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
         tbl.autofit = False
-        tbl.rows[0].cells[0].width = Inches(7.0)
+        tbl.rows[0].cells[0].width = Inches(6.5)
         cell = tbl.rows[0].cells[0]
-        set_cell_background(cell, "F8FAFC")
-        set_cell_margins(cell, top=40, bottom=40, left=80, right=80)
+        set_cell_background(cell, "F9F9F9")
+        set_cell_margins(cell, top=60, bottom=60, left=100, right=100)
 
         cp = cell.paragraphs[0]
         cp.paragraph_format.space_before = Pt(0)
         cp.paragraph_format.space_after = Pt(0)
-        cp.paragraph_format.line_spacing = Pt(9)
+        cp.paragraph_format.line_spacing = Pt(11)
 
         r_code = cp.add_run(code_text.strip())
         r_code.font.name = 'Consolas'
-        r_code.font.size = Pt(7.5)
-        r_code.font.color.rgb = CLR_CODE
+        r_code.font.size = Pt(8.5)
+        r_code.font.color.rgb = CLR_BLACK
 
     # 1. Database Connection
     add_code_block(
@@ -156,7 +172,7 @@ def query_db(query, args=(), one=False):
     add_code_block(
         "1. Deep Learning Foliar Pathology Diagnostic Pipeline",
         "backend/ai/plant_analyzer.py",
-        "Classifies crop leaf diseases from raw imagery using convolutional feature extraction, generating confidence and treatment protocols.",
+        "Classifies crop leaf diseases from raw imagery using convolutional feature extraction, generating confidence percentages and scientific treatment protocols.",
         """def analyze_plant_leaf(image_bytes, crop_type="Tomato"):
     tensor = preprocess_foliar_image(image_bytes) # 224x224 RGB normalized tensor
     predictions = foliar_model.predict(tensor)[0]
@@ -190,7 +206,7 @@ def query_db(query, args=(), one=False):
     add_code_block(
         "3. Acoustic Sentinel & Ultrasonic Pest Shield Actuation",
         "backend/routes/pest_routes.py",
-        "Modulates threat-specific ultrasonic frequencies (18–25 kHz) and dispatches PWM pulses to piezoelectric transducers for pest deterrence.",
+        "Modulates threat-specific ultrasonic frequencies (18–25 kHz) and dispatches PWM pulses to piezoelectric transducers for autonomous pest deterrence.",
         """def trigger_acoustic_sentinel(zone_id, threat_type="rodent"):
     freq_khz = 24.5 if threat_type == "rodent" else 18.2 # Threat-specific sweep
     burst_duration_sec = 4.0
@@ -245,7 +261,9 @@ def query_db(query, args=(), one=False):
 
     out_path = 'PLANTIQ_Core_Code_Architecture_and_Database.docx'
     doc.save(out_path)
-    print(f"\nSuccessfully generated Core Codes Word document: {out_path} (Size: {os.path.getsize(out_path)} bytes)")
+    os.makedirs('docs', exist_ok=True)
+    doc.save(os.path.join('docs', out_path))
+    print(f"\nSuccessfully generated formatted Core Codes Word document: {out_path} (Size: {os.path.getsize(out_path)} bytes)")
 
 if __name__ == '__main__':
     create_document()
