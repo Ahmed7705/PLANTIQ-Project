@@ -92,7 +92,11 @@ with sync_playwright() as p:
                     localStorage.removeItem('plantiq_user');
                 }
                 localStorage.setItem('plantiq_lang', l);
-                localStorage.setItem('plantiq_theme', 'dark');
+                localStorage.setItem('plantiq_theme', 'light');
+                document.body.classList.remove('dark-mode');
+                document.body.classList.add('light-mode');
+                document.documentElement.lang = l;
+                document.documentElement.dir = l === 'ar' ? 'rtl' : 'ltr';
             }""", [token, user_obj, lang])
             
             # Clear recorded console errors before loading target page
@@ -100,7 +104,12 @@ with sync_playwright() as p:
             
             # Navigate to the exact screen
             page.goto(f"{BASE_URL}/#/{route}")
-            page.wait_for_timeout(1200) # Wait for network API data & render
+            page.wait_for_timeout(1000) # Wait for network API data & render
+            page.evaluate("""() => {
+                document.body.classList.remove('dark-mode');
+                document.body.classList.add('light-mode');
+            }""")
+            page.wait_for_timeout(300)
             
             # Check horizontal overflow (Responsiveness)
             overflow_info = page.evaluate("""() => {
