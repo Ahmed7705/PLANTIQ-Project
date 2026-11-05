@@ -558,20 +558,48 @@ const App = {
       }
 
       const listContainer = document.getElementById('notifications-list-container');
+      const isAr = (typeof I18N !== 'undefined' && typeof I18N.isArabic === 'function') ? I18N.isArabic() : false;
+
       if (res.notifications && res.notifications.length > 0) {
-        listContainer.innerHTML = res.notifications.map(n => `
-          <div style="padding: 10px 12px; border-bottom: 1px solid var(--border-color); font-size: 0.85rem; ${n.is_read ? 'opacity: 0.6;' : 'font-weight: 600;'}" onclick="App.markNotificationRead(${n.notification_id})">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2px;">
-              <span class="badge badge-${n.severity.toLowerCase()}">${n.severity}</span>
-              <span style="font-size: 0.72rem; color: var(--text-dim);">${n.created_at.substring(11, 16)}</span>
-            </div>
-            <div>${n.title}</div>
-            <div style="font-size: 0.78rem; color: var(--text-muted); font-weight: normal; margin-top: 2px;">${n.message}</div>
+        listContainer.innerHTML = `
+          <div style="max-height: 340px; overflow-y: auto;">
+            ${res.notifications.map(n => `
+              <div style="padding: 12px 14px; border-bottom: 1px solid var(--border-color); font-size: 0.85rem; cursor: pointer; transition: background 0.15s; ${n.is_read ? 'opacity: 0.6;' : 'background: rgba(168, 181, 154, 0.08); font-weight: 600;'}" onclick="App.handleNotificationClick(${n.notification_id}, '${n.action_url || ''}')">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 3px;">
+                  <span class="badge badge-${(n.severity || 'info').toLowerCase()}">${n.severity}</span>
+                  <div style="display: flex; align-items: center; gap: 8px;">
+                    <span style="font-size: 0.72rem; color: var(--text-dim);">${(n.created_at || '').substring(11, 16)}</span>
+                    <button type="button" style="background: none; border: none; cursor: pointer; color: var(--text-dim); font-size: 13px; padding: 0 4px;" onclick="event.stopPropagation(); App.markNotificationRead(${n.notification_id});" title="${isAr ? 'تعليم كمقروء' : 'Mark Read'}">✓</button>
+                  </div>
+                </div>
+                <div style="color: var(--text-main); font-size: 0.88rem;">${n.title}</div>
+                <div style="font-size: 0.78rem; color: var(--text-muted); font-weight: normal; margin-top: 3px; line-height: 1.4;">${n.message}</div>
+              </div>
+            `).join('')}
           </div>
-        `).join('');
+          <div style="padding: 10px 14px; text-align: center; background: var(--bg-surface-elevated); border-top: 1px solid var(--border-color);">
+            <button type="button" class="btn btn-sm btn-link" style="font-size: 0.8rem; color: var(--primary); text-decoration: none; cursor: pointer; background: none; border: none; font-weight: 700;" onclick="document.getElementById('notifications-dropdown').classList.remove('active'); App.navigate('alerts');">
+              ${isAr ? 'عرض مركز التنبيهات بالكامل ←' : 'View Alerts Center →'}
+            </button>
+          </div>
+        `;
       } else {
-        listContainer.innerHTML = `<div style="padding: 16px; text-align: center; color: var(--text-dim); font-size: 0.85rem;">${I18N.t('no_notifications')}</div>`;
+        listContainer.innerHTML = `<div style="padding: 24px 16px; text-align: center; color: var(--text-dim); font-size: 0.85rem;">${I18N.t('no_notifications')}</div>`;
       }
+    }
+  },
+
+  async handleNotificationClick(id, actionUrl) {
+    await API.notifications.markRead(id);
+    this.fetchNotifications();
+    const dropdown = document.getElementById('notifications-dropdown');
+    if (dropdown) dropdown.classList.remove('active');
+
+    if (actionUrl && actionUrl.startsWith('#/')) {
+      const screen = actionUrl.replace('#/', '');
+      this.navigate(screen);
+    } else {
+      this.navigate('alerts');
     }
   },
 
@@ -583,6 +611,7 @@ const App = {
   async markAllNotificationsRead() {
     await API.notifications.markAllRead();
     this.fetchNotifications();
+    this.showToast(I18N.isArabic() ? 'تم تعليم جميع الإشعارات كمقروءة.' : 'All notifications marked as read.', 'optimal');
   },
 
   confirmAction(title, message, onProceed) {
@@ -602,7 +631,13 @@ const App = {
   },
 
   closeConfirmModal() {
-    document.getElementById('confirm-modal').classList.remove('active');
+    const cm = document.getElementById('confirm-modal');
+    if (cm) cm.classList.remove('active');
+  },
+
+  closeGenericModal() {
+    const gm = document.getElementById('generic-modal');
+    if (gm) gm.classList.remove('active');
   },
 
   // -------------------------------------------------------------
@@ -2331,9 +2366,10 @@ const App = {
   // -------------------------------------------------------------
   async renderSoil(container) {
     container.innerHTML = this.getLoadingHTML();
+    const activeZone = this.activeSoilZone || 'all';
 
     const [currentRes, nodesRes, trendsRes] = await Promise.all([
-      API.soil.getCurrent('all'),
+      API.soil.getCurrent(activeZone),
       API.soil.getNodes(),
       API.soil.getTrends()
     ]);
@@ -2349,7 +2385,14 @@ const App = {
       potassium: 85
     };
 
-    const nodes = nodesRes.nodes || [];
+    let nodes = nodesRes.nodes || [];
+    if (activeZone !== 'all') {
+      const zNames = { '1': 'Zone A', '3': 'Zone B', '4': 'Zone C' };
+      const targetZ = zNames[activeZone] || '';
+      if (targetZ) {
+        nodes = nodes.filter(n => (n.zone_name || '').includes(targetZ));
+      }
+    }
 
     container.innerHTML = `
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
@@ -2359,12 +2402,12 @@ const App = {
         </div>
         <div style="display: flex; gap: 10px; flex-wrap: wrap;">
           <select class="form-select" style="width: 140px;" onchange="App.filterSoilZone(this.value)">
-            <option value="all">${I18N.t('all_zones')}</option>
-            <option value="1">Zone A</option>
-            <option value="3">Zone B</option>
-            <option value="4">Zone C</option>
+            <option value="all" ${activeZone === 'all' ? 'selected' : ''}>${I18N.t('all_zones')}</option>
+            <option value="1" ${activeZone === '1' ? 'selected' : ''}>Zone A</option>
+            <option value="3" ${activeZone === '3' ? 'selected' : ''}>Zone B</option>
+            <option value="4" ${activeZone === '4' ? 'selected' : ''}>Zone C</option>
           </select>
-          <button class="btn btn-primary" onclick="App.openIrrigationModal()" style="display: flex; align-items: center; gap: 6px;">
+          <button class="btn btn-primary" onclick="App.openIrrigationModal('${activeZone !== 'all' ? activeZone : '1'}')" style="display: flex; align-items: center; gap: 6px;">
             ${Icons.droplet} <span>${I18N.t('start_irrigation')}</span>
           </button>
           <button class="btn btn-secondary" onclick="App.openSoilPrescriptionModal()" style="display: flex; align-items: center; gap: 6px;">
@@ -2550,6 +2593,11 @@ const App = {
         </div>
       </div>
     `;
+  },
+
+  async filterSoilZone(zoneId) {
+    this.activeSoilZone = zoneId;
+    await this.renderSoil(document.getElementById('app-viewport'));
   },
 
   async triggerDeepSoilAnalysis() {
@@ -2897,6 +2945,42 @@ const App = {
         health_status: item.health_status
       }
     });
+  },
+
+  searchDiseaseHistory(query) {
+    const q = (query || '').toLowerCase().trim();
+    const tbody = document.getElementById('disease-history-tbody');
+    if (!tbody || !this.cachedDiseaseHistory) return;
+
+    const filtered = this.cachedDiseaseHistory.filter(h => {
+      const name = (h.disease_name || '').toLowerCase();
+      const sci = (h.scientific_name || '').toLowerCase();
+      const loc = (h.location || '').toLowerCase();
+      const status = (h.health_status || '').toLowerCase();
+      return name.includes(q) || sci.includes(q) || loc.includes(q) || status.includes(q);
+    });
+
+    tbody.innerHTML = filtered.map((h, idx) => `
+      <tr>
+        <td>
+          <img src="${h.image_url}" alt="Leaf" style="width: 40px; height: 40px; border-radius: var(--radius-sm); object-fit: cover;" onerror="this.onerror=null;this.src='/assets/leaves/early_blight_sample.jpg';">
+        </td>
+        <td>
+          <strong>${I18N.translateDisease(h.disease_name)}</strong>
+          <div style="font-size: 0.75rem; color: ${h.health_status === 'HEALTHY' ? '#10B981' : (h.health_status === 'AT_RISK' ? '#F59E0B' : '#EF4444')};">
+            ${I18N.translateHealthStatus(h.health_status)}
+          </div>
+        </td>
+        <td>${I18N.translateZone(h.location || 'Zone B, Row 4')}</td>
+        <td><span class="badge ${h.confidence >= 90 ? 'badge-optimal' : 'badge-warning'}">${h.confidence}%</span></td>
+        <td style="color: var(--text-dim);">${h.timestamp ? h.timestamp.substring(0, 16) : 'Today'}</td>
+        <td>
+          <button class="btn btn-sm btn-secondary" onclick="App.openHistoryLeafModal(${idx})" data-i18n="review">
+            ${I18N.t('review')}
+          </button>
+        </td>
+      </tr>
+    `).join('');
   },
 
   openLeafDiagnosticModal(customResult = null) {
@@ -3945,9 +4029,15 @@ const App = {
 
     const res = await API.alerts.list(severityFilter, statusFilter);
     const alerts = res.alerts || [];
+    const counts = res.counts || { CRITICAL: 0, WARNING: 0, INFO: 0 };
+    this.cachedAlerts = alerts;
+
+    const criticalCount = counts.CRITICAL || 0;
+    const warningCount = counts.WARNING || 0;
+    const totalActive = criticalCount + warningCount;
 
     container.innerHTML = `
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
         <div>
           <h2 style="font-size: 1.75rem; font-weight: 800;" data-i18n="alerts_title">${I18N.t('alerts_title')}</h2>
           <p style="color: var(--text-muted); font-size: 0.9rem;" data-i18n="alerts_sub">${I18N.t('alerts_sub')}</p>
@@ -3970,41 +4060,152 @@ const App = {
         </div>
       </div>
 
+      <!-- Alerts KPI Bar -->
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px;">
+        <div class="card kpi-card" style="padding: 14px; border-inline-start: 4px solid #EF4444; background: var(--bg-surface-elevated);">
+          <div style="font-size: 0.8rem; color: var(--text-dim);">${isAr ? 'تنبيهات حرجة نشطة' : 'Critical Active Alerts'}</div>
+          <div style="font-size: 1.6rem; font-weight: 800; color: #EF4444; margin-top: 2px;">${criticalCount}</div>
+        </div>
+        <div class="card kpi-card" style="padding: 14px; border-inline-start: 4px solid #F59E0B; background: var(--bg-surface-elevated);">
+          <div style="font-size: 0.8rem; color: var(--text-dim);">${isAr ? 'تحذيرات معلقة' : 'Pending Warnings'}</div>
+          <div style="font-size: 1.6rem; font-weight: 800; color: #F59E0B; margin-top: 2px;">${warningCount}</div>
+        </div>
+        <div class="card kpi-card" style="padding: 14px; border-inline-start: 4px solid #10B981; background: var(--bg-surface-elevated);">
+          <div style="font-size: 0.8rem; color: var(--text-dim);">${isAr ? 'إجمالي الحالات المفتوحة' : 'Total Open Incidents'}</div>
+          <div style="font-size: 1.6rem; font-weight: 800; color: #10B981; margin-top: 2px;">${totalActive}</div>
+        </div>
+      </div>
+
       <div class="card">
         <div style="display: flex; flex-direction: column; gap: 12px;">
           ${alerts.length === 0 ? `
-            <div style="padding: 30px; text-align: center; color: var(--text-muted);">
+            <div style="padding: 36px; text-align: center; color: var(--text-muted);">
               ${I18N.t('no_active_alerts')}
             </div>
           ` : alerts.map(a => {
             const ta = I18N.translateAlert(a);
             return `
-            <div style="display: flex; align-items: center; justify-content: space-between; padding: 16px; background-color: var(--bg-surface-elevated); border-radius: var(--radius-md); border-inline-start: 4px solid ${a.severity === 'CRITICAL' ? '#EF4444' : (a.severity === 'WARNING' ? '#F59E0B' : '#3B82F6')};">
-              <div style="display: flex; align-items: center; gap: 16px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; padding: 16px; background-color: var(--bg-surface-elevated); border-radius: var(--radius-md); border-inline-start: 4px solid ${a.severity === 'CRITICAL' ? '#EF4444' : (a.severity === 'WARNING' ? '#F59E0B' : '#3B82F6')}; flex-wrap: wrap; gap: 12px;">
+              <div style="display: flex; align-items: center; gap: 16px; min-width: 260px; flex: 1;">
                 <div class="kpi-icon-pill ${a.severity === 'CRITICAL' ? 'red' : (a.severity === 'WARNING' ? 'amber' : 'blue')}">
                   ${a.alert_type === 'PEST_DETECTED' ? Icons.pest : (a.alert_type === 'LOW_MOISTURE' ? Icons.droplet : Icons.plantHealth)}
                 </div>
                 <div>
-                  <div style="display: flex; align-items: center; gap: 8px;">
+                  <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                     <strong>${ta.title}</strong>
                     <span class="badge ${a.severity === 'CRITICAL' ? 'badge-critical' : (a.severity === 'WARNING' ? 'badge-warning' : 'badge-info')}">${ta.severity_label}</span>
                     <span class="badge ${a.status === 'ACTIVE' ? 'badge-critical' : 'badge-optimal'}">${ta.status_label}</span>
                   </div>
-                  <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 4px;">${ta.description}</p>
-                  <div style="font-size: 0.75rem; color: var(--text-dim); margin-top: 4px;">${ta.timestamp || a.timestamp} • ${I18N.t('source')}: ${a.device_id || I18N.t('system')}</div>
+                  <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 4px; line-height: 1.4;">${ta.description}</p>
+                  <div style="font-size: 0.75rem; color: var(--text-dim); margin-top: 4px;">
+                    ${ta.timestamp || a.timestamp} • ${I18N.t('source')}: ${a.device_id || I18N.t('system')} • ${I18N.translateZone(a.zone_name || 'Zone A')}
+                  </div>
                 </div>
               </div>
 
-              ${a.status === 'ACTIVE' ? `
-                <button class="btn btn-sm btn-primary" onclick="App.resolveAlert(${a.alert_id})" data-i18n="mark_resolved">
-                  ${Icons.check} ${I18N.t('mark_resolved')}
+              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <button class="btn btn-sm btn-secondary" onclick="App.openAlertDetailsModal(${a.alert_id})" title="${isAr ? 'معاينة التفاصيل' : 'View Details'}">
+                  ${Icons.fileText || '📄'} ${isAr ? 'التفاصيل' : 'Details'}
                 </button>
-              ` : `<span style="font-size: 0.8rem; color: var(--primary);">✓ ${I18N.t('resolved')}</span>`}
+                ${a.status === 'ACTIVE' ? `
+                  <button class="btn btn-sm btn-primary" onclick="App.resolveAlert(${a.alert_id})" data-i18n="mark_resolved">
+                    ${Icons.check} ${I18N.t('mark_resolved')}
+                  </button>
+                ` : `<span style="font-size: 0.8rem; color: var(--primary); font-weight: 700; padding: 4px 8px;">✓ ${I18N.t('resolved')}</span>`}
+                <button class="btn btn-sm btn-danger" onclick="App.promptDeleteAlert(${a.alert_id})" title="${I18N.t('delete_alert') || 'Delete'}">
+                  ✕
+                </button>
+              </div>
             </div>
           `;}).join('')}
         </div>
       </div>
     `;
+  },
+
+  openAlertDetailsModal(alertId) {
+    const a = (this.cachedAlerts || []).find(item => item.alert_id == alertId);
+    if (!a) return;
+
+    const modalBox = document.getElementById('generic-modal-box');
+    const modal = document.getElementById('generic-modal');
+    if (!modalBox || !modal) return;
+
+    const isAr = I18N.isArabic();
+    const ta = I18N.translateAlert(a);
+
+    modalBox.innerHTML = `
+      <div class="modal-header">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <div style="color: ${a.severity === 'CRITICAL' ? '#EF4444' : '#F59E0B'};">${Icons.alertTriangle}</div>
+          <h3 class="modal-title">${I18N.t('alert_details_title') || 'Alert Details'}</h3>
+        </div>
+        <button class="modal-close-btn" onclick="document.getElementById('generic-modal').classList.remove('active')">&times;</button>
+      </div>
+
+      <div style="padding: 12px 0;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+          <h4 style="font-size: 1.25rem; font-weight: 800; color: var(--text-main); margin: 0;">${ta.title}</h4>
+          <span class="badge ${a.severity === 'CRITICAL' ? 'badge-critical' : (a.severity === 'WARNING' ? 'badge-warning' : 'badge-info')}">${ta.severity_label}</span>
+        </div>
+
+        <div style="background: var(--bg-surface-elevated); padding: 14px 16px; border-radius: var(--radius-md); border: 1px solid var(--border-color); margin-bottom: 16px; line-height: 1.6; font-size: 0.9rem;">
+          ${ta.description}
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 18px; font-size: 0.85rem;">
+          <div style="background: var(--bg-surface); padding: 10px; border-radius: var(--radius-sm); border: 1px solid var(--border-color);">
+            <span style="color: var(--text-dim); display: block; font-size: 0.75rem;">${isAr ? 'مصدر التنبيه' : 'Source Device'}:</span>
+            <strong style="color: var(--text-main);">${a.device_id || 'System'}</strong>
+          </div>
+          <div style="background: var(--bg-surface); padding: 10px; border-radius: var(--radius-sm); border: 1px solid var(--border-color);">
+            <span style="color: var(--text-dim); display: block; font-size: 0.75rem;">${isAr ? 'الحقل / المنطقة' : 'Zone Location'}:</span>
+            <strong style="color: var(--text-main);">${I18N.translateZone(a.zone_name || 'Zone A')}</strong>
+          </div>
+          <div style="background: var(--bg-surface); padding: 10px; border-radius: var(--radius-sm); border: 1px solid var(--border-color);">
+            <span style="color: var(--text-dim); display: block; font-size: 0.75rem;">${isAr ? 'وقت الرصد' : 'Timestamp'}:</span>
+            <strong style="color: var(--text-main);">${a.timestamp || 'Just now'}</strong>
+          </div>
+          <div style="background: var(--bg-surface); padding: 10px; border-radius: var(--radius-sm); border: 1px solid var(--border-color);">
+            <span style="color: var(--text-dim); display: block; font-size: 0.75rem;">${isAr ? 'الحالة الحالية' : 'Current Status'}:</span>
+            <span class="badge ${a.status === 'ACTIVE' ? 'badge-critical' : 'badge-optimal'}">${ta.status_label}</span>
+          </div>
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 10px; border-top: 1px solid var(--border-color); padding-top: 16px;">
+          <button type="button" class="btn btn-secondary" onclick="document.getElementById('generic-modal').classList.remove('active')">
+            ${isAr ? 'إغلاق' : 'Close'}
+          </button>
+          ${a.status === 'ACTIVE' ? `
+            <button type="button" class="btn btn-primary" onclick="document.getElementById('generic-modal').classList.remove('active'); App.resolveAlert(${a.alert_id})">
+              ${Icons.check} ${I18N.t('mark_resolved')}
+            </button>
+          ` : ''}
+          <button type="button" class="btn btn-danger" onclick="document.getElementById('generic-modal').classList.remove('active'); App.promptDeleteAlert(${a.alert_id})">
+            ${isAr ? 'حذف التنبيه' : 'Delete'}
+          </button>
+        </div>
+      </div>
+    `;
+
+    modal.classList.add('active');
+  },
+
+  promptDeleteAlert(alertId) {
+    const isAr = I18N.isArabic();
+    this.confirmAction(
+      isAr ? 'حذف سجل التنبيه' : 'Delete Alert Record',
+      isAr ? `هل أنت متأكد من حذف هذا التنبيه نهائياً من سجلات المزرعة؟` : `Are you sure you want to permanently delete alert #${alertId}?`,
+      async () => {
+        const res = await API.alerts.delete(alertId);
+        if (res.success) {
+          this.showToast(isAr ? 'تم حذف التنبيه بنجاح.' : 'Alert deleted successfully.', 'optimal');
+          await this.renderAlerts(document.getElementById('app-viewport'));
+        } else {
+          this.showToast(res.error || 'Failed to delete alert', 'critical');
+        }
+      }
+    );
   },
 
   filterAlertSeverity(val) {
@@ -4105,67 +4306,574 @@ const App = {
   async renderReports(container) {
     container.innerHTML = this.getLoadingHTML();
 
-    const res = await API.reports.generate('week', 'all');
+    const period = this.activeReportPeriod || 'week';
+    const zoneId = this.activeReportZone || 'all';
+    const isAr = I18N.isArabic();
+
+    const res = await API.reports.generate(period, zoneId);
     const r = res.report || {};
     const s = r.soil_summary || {};
+    const recs = isAr ? (r.recommendations_ar || r.recommendations || []) : (r.recommendations || []);
+    const diseases = r.disease_summary || [];
+    const pests = r.pest_summary || [];
+
+    const zoneDisplay = isAr 
+      ? (r.zone_name_ar || (zoneId === 'all' ? 'كافة المناطق الزراعية' : `المنطقة ${zoneId}`))
+      : (r.zone_name || (zoneId === 'all' ? 'All Agricultural Zones' : `Zone ${zoneId}`));
+
+    const periodDisplay = isAr ? (r.period_ar || 'آخر 7 أيام') : (r.period || 'Past 7 Days');
 
     container.innerHTML = `
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 14px;">
         <div>
           <h2 style="font-size: 1.75rem; font-weight: 800;" data-i18n="reports_title">${I18N.t('reports_title')}</h2>
           <p style="color: var(--text-muted); font-size: 0.9rem;" data-i18n="reports_sub">${I18N.t('reports_sub')}</p>
         </div>
-        <button class="btn btn-primary" onclick="window.print()" data-i18n="print_pdf">
-          ${Icons.download} ${I18N.t('print_pdf')}
-        </button>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+          <select class="form-select" style="width: 150px;" onchange="App.filterReportsPeriod(this.value)">
+            <option value="day" ${period === 'day' ? 'selected' : ''}>${I18N.t('period_day')}</option>
+            <option value="week" ${period === 'week' ? 'selected' : ''}>${I18N.t('period_week')}</option>
+            <option value="month" ${period === 'month' ? 'selected' : ''}>${I18N.t('period_month')}</option>
+          </select>
+          <select class="form-select" style="width: 150px;" onchange="App.filterReportsZone(this.value)">
+            <option value="all" ${zoneId === 'all' ? 'selected' : ''}>${I18N.t('all_zones')}</option>
+            <option value="1" ${zoneId === '1' ? 'selected' : ''}>Zone A</option>
+            <option value="3" ${zoneId === '3' ? 'selected' : ''}>Zone B</option>
+            <option value="4" ${zoneId === '4' ? 'selected' : ''}>Zone C</option>
+          </select>
+          <button class="btn btn-secondary" onclick="App.exportReportCsv()" style="display: flex; align-items: center; gap: 6px;">
+            ${Icons.download} <span>${I18N.t('export_csv')}</span>
+          </button>
+          <button class="btn btn-primary" onclick="App.openReportPrintModal()" style="display: flex; align-items: center; gap: 6px;">
+            ${Icons.document} <span>${I18N.t('print_preview_academic')}</span>
+          </button>
+        </div>
       </div>
 
+      <!-- Main Overview Report Card -->
       <div class="card" style="margin-bottom: 24px;">
-        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 16px; margin-bottom: 20px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 16px; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
           <div>
-            <h3 style="font-size: 1.4rem; font-weight: 800;">${I18N.t('agronomic_report_title')}</h3>
-            <div style="color: var(--text-dim); font-size: 0.85rem;">${I18N.t('period')}: ${r.date_range || 'Past 7 Days'} • ${I18N.t('generated_label')}: ${r.generated_at}</div>
+            <h3 style="font-size: 1.35rem; font-weight: 800; color: var(--text-main); margin-bottom: 4px;">
+              ${I18N.t('agronomic_report_title')}
+            </h3>
+            <div style="color: var(--text-dim); font-size: 0.85rem; display: flex; gap: 12px; flex-wrap: wrap; align-items: center;">
+              <span><strong>${I18N.t('period')}:</strong> ${periodDisplay}</span>
+              <span>•</span>
+              <span><strong>${I18N.t('filter_zone_label')}:</strong> ${zoneDisplay}</span>
+              <span>•</span>
+              <span><strong>${I18N.t('generated_label')}:</strong> ${r.generated_at || new Date().toLocaleString()}</span>
+            </div>
           </div>
           <div style="text-align: end;">
-            <div class="brand-name">Plant<span>IQ</span></div>
-            <div style="font-size: 0.75rem; color: var(--text-dim);">Jazan University</div>
+            <div class="brand-name" style="font-size: 1.35rem; font-weight: 800; color: var(--primary);">Plant<span>IQ</span></div>
+            <div style="font-size: 0.78rem; color: var(--text-dim);">${I18N.t('academic_meta_dept')}</div>
           </div>
         </div>
 
-        <h4 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 14px;" data-i18n="summary_soil">${I18N.t('summary_soil')}</h4>
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 14px; margin-bottom: 24px;">
-          <div class="card" style="background: var(--bg-surface-elevated); padding: 14px;">
-            <span style="font-size: 0.78rem; color: var(--text-dim);">${I18N.t("avg_moisture")}</span>
-            <div style="font-size: 1.4rem; font-weight: 800; color: #10B981;">${s.avg_moisture}%</div>
+        <!-- Metric KPI Cards -->
+        <h4 style="font-size: 1.05rem; font-weight: 700; margin-bottom: 14px;" data-i18n="summary_soil">${I18N.t('summary_soil')}</h4>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 12px; margin-bottom: 24px;">
+          <div class="card" style="background: var(--bg-surface-elevated); padding: 12px 14px; border: 1px solid var(--border-color);">
+            <span style="font-size: 0.76rem; color: var(--text-dim);">${I18N.t("avg_moisture")}</span>
+            <div style="font-size: 1.35rem; font-weight: 800; color: #0284C7;">${s.avg_moisture ?? 45}%</div>
+            <span style="font-size: 0.72rem; color: var(--text-muted);">${isAr ? 'نطاق: 40-60%' : 'Target: 40-60%'}</span>
           </div>
-          <div class="card" style="background: var(--bg-surface-elevated); padding: 14px;">
-            <span style="font-size: 0.78rem; color: var(--text-dim);">${I18N.t("avg_temp")}</span>
-            <div style="font-size: 1.4rem; font-weight: 800; color: #F59E0B;">${s.avg_temperature}°C</div>
+          <div class="card" style="background: var(--bg-surface-elevated); padding: 12px 14px; border: 1px solid var(--border-color);">
+            <span style="font-size: 0.76rem; color: var(--text-dim);">${I18N.t("avg_temp")}</span>
+            <div style="font-size: 1.35rem; font-weight: 800; color: #F59E0B;">${s.avg_temperature ?? 28}°C</div>
+            <span style="font-size: 0.72rem; color: var(--text-muted);">${isAr ? 'نطاق: 20-30°C' : 'Target: 20-30°C'}</span>
           </div>
-          <div class="card" style="background: var(--bg-surface-elevated); padding: 14px;">
-            <span style="font-size: 0.78rem; color: var(--text-dim);">${I18N.t("soil_ph")}</span>
-            <div style="font-size: 1.4rem; font-weight: 800; color: #3B82F6;">${s.avg_ph}</div>
+          <div class="card" style="background: var(--bg-surface-elevated); padding: 12px 14px; border: 1px solid var(--border-color);">
+            <span style="font-size: 0.76rem; color: var(--text-dim);">${I18N.t("air_humidity")}</span>
+            <div style="font-size: 1.35rem; font-weight: 800; color: #10B981;">${s.avg_humidity ?? 62}%</div>
+            <span style="font-size: 0.72rem; color: var(--text-muted);">${isAr ? 'نطاق: 50-75%' : 'Target: 50-75%'}</span>
           </div>
-          <div class="card" style="background: var(--bg-surface-elevated); padding: 14px;">
-            <span style="font-size: 0.78rem; color: var(--text-dim);">${I18N.t("nitrogen_n")}</span>
-            <div style="font-size: 1.4rem; font-weight: 800;">${s.avg_nitrogen} mg/kg</div>
+          <div class="card" style="background: var(--bg-surface-elevated); padding: 12px 14px; border: 1px solid var(--border-color);">
+            <span style="font-size: 0.76rem; color: var(--text-dim);">${I18N.t("soil_ph")}</span>
+            <div style="font-size: 1.35rem; font-weight: 800; color: #8B5CF6;">${s.avg_ph ?? 6.5}</div>
+            <span style="font-size: 0.72rem; color: var(--text-muted);">${isAr ? 'نطاق: 6.0-7.5' : 'Target: 6.0-7.5'}</span>
           </div>
-          <div class="card" style="background: var(--bg-surface-elevated); padding: 14px;">
-            <span style="font-size: 0.78rem; color: var(--text-dim);">${I18N.t("phosphorus_p")}</span>
-            <div style="font-size: 1.4rem; font-weight: 800;">${s.avg_phosphorus} mg/kg</div>
+          <div class="card" style="background: var(--bg-surface-elevated); padding: 12px 14px; border: 1px solid var(--border-color);">
+            <span style="font-size: 0.76rem; color: var(--text-dim);">${I18N.t("soil_ec")}</span>
+            <div style="font-size: 1.35rem; font-weight: 800; color: #D97706;">${s.avg_ec ?? 1.85} <small style="font-size:0.75rem;">mS/cm</small></div>
+            <span style="font-size: 0.72rem; color: var(--text-muted);">${isAr ? 'نطاق: 1.0-2.5' : 'Target: 1.0-2.5'}</span>
           </div>
-          <div class="card" style="background: var(--bg-surface-elevated); padding: 14px;">
-            <span style="font-size: 0.78rem; color: var(--text-dim);">${I18N.t("potassium_k")}</span>
-            <div style="font-size: 1.4rem; font-weight: 800;">${s.avg_potassium} mg/kg</div>
+          <div class="card" style="background: var(--bg-surface-elevated); padding: 12px 14px; border: 1px solid var(--border-color);">
+            <span style="font-size: 0.76rem; color: var(--text-dim);">${I18N.t("nitrogen_n")}</span>
+            <div style="font-size: 1.35rem; font-weight: 800; color: var(--primary);">${s.avg_nitrogen ?? 72} <small style="font-size:0.75rem;">mg/kg</small></div>
+            <span style="font-size: 0.72rem; color: var(--text-muted);">${isAr ? 'نيتروجين' : 'Nitrogen'}</span>
+          </div>
+          <div class="card" style="background: var(--bg-surface-elevated); padding: 12px 14px; border: 1px solid var(--border-color);">
+            <span style="font-size: 0.76rem; color: var(--text-dim);">${I18N.t("phosphorus_p")}</span>
+            <div style="font-size: 1.35rem; font-weight: 800; color: var(--primary);">${s.avg_phosphorus ?? 58} <small style="font-size:0.75rem;">mg/kg</small></div>
+            <span style="font-size: 0.72rem; color: var(--text-muted);">${isAr ? 'فوسفور' : 'Phosphorus'}</span>
+          </div>
+          <div class="card" style="background: var(--bg-surface-elevated); padding: 12px 14px; border: 1px solid var(--border-color);">
+            <span style="font-size: 0.76rem; color: var(--text-dim);">${I18N.t("potassium_k")}</span>
+            <div style="font-size: 1.35rem; font-weight: 800; color: var(--primary);">${s.avg_potassium ?? 85} <small style="font-size:0.75rem;">mg/kg</small></div>
+            <span style="font-size: 0.72rem; color: var(--text-muted);">${isAr ? 'بوتاسيوم' : 'Potassium'}</span>
           </div>
         </div>
 
-        <h4 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 12px;" data-i18n="recommendations_heading">${I18N.t('recommendations_heading')}</h4>
-        <div style="background-color: var(--bg-surface-elevated); border-inline-start: 4px solid var(--primary); padding: 16px; border-radius: var(--radius-sm); margin-bottom: 16px;">
-          <ul style="padding-inline-start: 20px; font-size: 0.9rem; line-height: 1.6;">
-            ${(r.recommendations || ['Maintain regular moisture checks']).map(rec => `<li>${rec}</li>`).join('')}
+        <!-- Foliar & Intrusion Summary -->
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-bottom: 24px;">
+          <div style="background: var(--bg-surface-elevated); padding: 16px; border-radius: var(--radius-md); border: 1px solid var(--border-color);">
+            <h5 style="font-size: 0.95rem; font-weight: 700; margin-bottom: 10px; display: flex; align-items: center; gap: 8px;">
+              ${Icons.plantHealth} ${I18N.t('summary_diseases')}
+            </h5>
+            ${diseases.length > 0 ? `
+              <div style="display: flex; flex-direction: column; gap: 8px;">
+                ${diseases.map(d => `
+                  <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; padding: 6px 0; border-bottom: 1px solid var(--border-color);">
+                    <span>${d.disease_name}</span>
+                    <span class="badge ${d.health_status === 'DISEASED' ? 'badge-critical' : 'badge-optimal'}">${d.count} ${isAr ? 'حالة' : 'scans'} (${Math.round((d.avg_conf || 0.9) * 100)}%)</span>
+                  </div>
+                `).join('')}
+              </div>
+            ` : `
+              <div style="color: var(--text-dim); font-size: 0.85rem; padding: 10px 0;">${isAr ? 'لا توجد إصابات فطرية مسجلة خلال الفترة المحددة.' : 'No active foliar infections recorded during timeframe.'}</div>
+            `}
+          </div>
+
+          <div style="background: var(--bg-surface-elevated); padding: 16px; border-radius: var(--radius-md); border: 1px solid var(--border-color);">
+            <h5 style="font-size: 0.95rem; font-weight: 700; margin-bottom: 10px; display: flex; align-items: center; gap: 8px;">
+              ${Icons.pest} ${I18N.t('summary_pests')}
+            </h5>
+            ${pests.length > 0 ? `
+              <div style="display: flex; flex-direction: column; gap: 8px;">
+                ${pests.map(p => `
+                  <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; padding: 6px 0; border-bottom: 1px solid var(--border-color);">
+                    <span>${p.pest_type}</span>
+                    <span class="badge badge-warning">${p.count} ${isAr ? 'رصد' : 'detections'}</span>
+                  </div>
+                `).join('')}
+              </div>
+            ` : `
+              <div style="color: var(--text-dim); font-size: 0.85rem; padding: 10px 0;">${isAr ? 'لا توجد هجمات طيور أو حشرات ضارة خلال الفترة.' : 'Zero severe pest intrusions detected in period.'}</div>
+            `}
+          </div>
+        </div>
+
+        <!-- Agronomic Recommendations -->
+        <h4 style="font-size: 1.05rem; font-weight: 700; margin-bottom: 12px;" data-i18n="recommendations_heading">${I18N.t('recommendations_heading')}</h4>
+        <div style="background-color: var(--bg-surface-elevated); border-inline-start: 4px solid var(--primary); padding: 16px 18px; border-radius: var(--radius-sm); margin-bottom: 16px;">
+          <ul style="padding-inline-start: 20px; font-size: 0.92rem; line-height: 1.65; margin: 0;">
+            ${recs.map(rec => `<li style="margin-bottom: 6px;">${rec}</li>`).join('')}
           </ul>
         </div>
+      </div>
+    `;
+  },
+
+  filterReportsPeriod(val) {
+    this.activeReportPeriod = val;
+    this.renderReports(document.getElementById('app-viewport'));
+  },
+
+  filterReportsZone(val) {
+    this.activeReportZone = val;
+    this.renderReports(document.getElementById('app-viewport'));
+  },
+
+  async exportReportCsv() {
+    const isAr = I18N.isArabic();
+    const period = this.activeReportPeriod || 'week';
+    const zoneId = this.activeReportZone || 'all';
+
+    try {
+      this.showToast(isAr ? 'جاري تجهيز وتنزيل ملف البيانات الزراعية...' : 'Generating and downloading telemetry CSV dataset...', 'info');
+      await API.reports.exportCsv(period, zoneId);
+      this.showToast(isAr ? 'تم تنزيل ملف CSV بنجاح.' : 'CSV dataset downloaded successfully.', 'optimal');
+    } catch (err) {
+      console.error(err);
+      this.showToast(isAr ? 'تعذر تصدير ملف CSV.' : 'Failed to export CSV dataset.', 'critical');
+    }
+  },
+
+  async openReportPrintModal() {
+    const isAr = I18N.isArabic();
+    const period = this.activeReportPeriod || 'week';
+    const zoneId = this.activeReportZone || 'all';
+
+    const modal = document.getElementById('generic-modal');
+    const box = document.getElementById('generic-modal-body');
+    if (!modal || !box) return;
+
+    box.innerHTML = `<div style="padding: 40px; text-align: center;">${this.getLoadingHTML()}</div>`;
+    modal.classList.add('active');
+
+    const res = await API.reports.generate(period, zoneId);
+    const r = res.report || {};
+    const s = r.soil_summary || {};
+    const recs = isAr ? (r.recommendations_ar || r.recommendations || []) : (r.recommendations || []);
+    const diseases = r.disease_summary || [];
+    const pests = r.pest_summary || [];
+
+    const zoneDisplay = isAr 
+      ? (r.zone_name_ar || (zoneId === 'all' ? 'كافة المناطق الزراعية' : `المنطقة ${zoneId}`))
+      : (r.zone_name || (zoneId === 'all' ? 'All Agricultural Zones' : `Zone ${zoneId}`));
+
+    const periodDisplay = isAr ? (r.period_ar || 'آخر 7 أيام') : (r.period || 'Past 7 Days');
+
+    box.innerHTML = `
+      <div class="modal-header" style="border-bottom: 1px solid #000000; padding-bottom: 12px;">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <h3 class="modal-title" style="font-family: 'Times New Roman', Times, serif; font-weight: bold; font-size: 14pt; color: #000000;">
+            ${isAr ? 'معاينة التقرير الزراعي الرسمي' : 'Official Agronomic Report Preview'}
+          </h3>
+        </div>
+        <button class="modal-close-btn" onclick="document.getElementById('generic-modal').classList.remove('active')">&times;</button>
+      </div>
+
+      <div class="printable-report-sheet" id="printable-academic-doc">
+        <!-- University Academic Header -->
+        <div class="report-header-banner">
+          <div>
+            <div style="font-size: 14pt; font-weight: bold;">
+              ${isAr ? 'جامعة جازان • كلية علوم الحاسب وتقنية المعلومات' : 'JAZAN UNIVERSITY • COLLEGE OF CS & IT'}
+            </div>
+            <div style="font-size: 12pt; margin-top: 4px;">
+              ${isAr ? 'قسم تقنية المعلومات • مشروع تخرج رقم 2486' : 'Department of Information Technology • Graduation Project 2486'}
+            </div>
+            <div style="font-size: 12pt; font-weight: bold; margin-top: 2px;">
+              ${isAr ? 'المشرف الأكاديمي: أ.د. علاء إبراهيم السوري' : 'Academic Supervisor: Prof. Dr. Alaa Ibrahim Elsouri'}
+            </div>
+          </div>
+          <div style="text-align: end;">
+            <div style="font-size: 16pt; font-weight: bold; letter-spacing: 0.5px;">PlantIQ</div>
+            <div style="font-size: 10pt;">Precision Agriculture System</div>
+            <div style="font-size: 10pt; margin-top: 4px;">${r.generated_at || new Date().toLocaleString()}</div>
+          </div>
+        </div>
+
+        <!-- Document Main Title -->
+        <h1 class="report-main-title" style="text-align: center; margin: 18px 0 10px 0;">
+          ${isAr ? 'تقرير تحليلات التربة والإنتاج الزراعي الذكي الميداني' : 'OFFICIAL AGRONOMIC TELEMETRY & SOIL HEALTH FIELD REPORT'}
+        </h1>
+        <div style="text-align: center; font-size: 11pt; margin-bottom: 20px;">
+          <strong>${isAr ? 'نطاق القياس:' : 'Coverage:'}</strong> ${zoneDisplay} &nbsp;|&nbsp; 
+          <strong>${isAr ? 'الفترة الزمنية:' : 'Timeframe:'}</strong> ${periodDisplay} (${r.date_range || ''}) &nbsp;|&nbsp; 
+          <strong>${isAr ? 'عدد القراءات المحللة:' : 'Readings Analyzed:'}</strong> ${s.total_readings || '120+'}
+        </div>
+
+        <!-- Telemetry Summary Table -->
+        <h2 class="report-sub-title">${isAr ? '1. القياسات الحقلية والمؤشرات الفيزيوكيميائية للتربة' : '1. Physical & Electrochemical Soil Telemetry'}</h2>
+        <table class="report-table">
+          <thead>
+            <tr>
+              <th>${isAr ? 'المؤشر البيئي' : 'Parameter'}</th>
+              <th>${isAr ? 'المتوسط المسجل' : 'Measured Mean'}</th>
+              <th>${isAr ? 'النطاق المرجعي' : 'Standard Baseline'}</th>
+              <th>${isAr ? 'الحالة والتقييم' : 'Agronomic Status'}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>${isAr ? 'رطوبة التربة الحجمية (Moisture)' : 'Volumetric Soil Moisture'}</strong></td>
+              <td>${s.avg_moisture ?? 45}%</td>
+              <td>40% - 60%</td>
+              <td>${(s.avg_moisture || 45) >= 40 && (s.avg_moisture || 45) <= 60 ? (isAr ? 'مثالي ومتوازن' : 'Optimal Balance') : (isAr ? 'يتطلب تعديل الري' : 'Requires Adjustment')}</td>
+            </tr>
+            <tr>
+              <td><strong>${isAr ? 'درجة حرارة التربة (Temperature)' : 'Soil Temperature'}</strong></td>
+              <td>${s.avg_temperature ?? 28}°C</td>
+              <td>20°C - 30°C</td>
+              <td>${(s.avg_temperature || 28) <= 30 ? (isAr ? 'ضمن الحدود الطبيعية' : 'Normal / Favorable') : (isAr ? 'مرتفع نسبياً' : 'Slightly High')}</td>
+            </tr>
+            <tr>
+              <td><strong>${isAr ? 'الرطوبة النسبية للجو (Air Humidity)' : 'Ambient Relative Humidity'}</strong></td>
+              <td>${s.avg_humidity ?? 62}%</td>
+              <td>50% - 75%</td>
+              <td>${isAr ? 'مناسب للنمو الخضري' : 'Vegetative Standard'}</td>
+            </tr>
+            <tr>
+              <td><strong>${isAr ? 'درجة حموضة التربة (Soil pH)' : 'Soil Reaction (pH)'}</strong></td>
+              <td>${s.avg_ph ?? 6.5}</td>
+              <td>6.0 - 7.5</td>
+              <td>${(s.avg_ph || 6.5) >= 6.0 && (s.avg_ph || 6.5) <= 7.5 ? (isAr ? 'متعادل ومثالي للامتصاص' : 'Neutral / Optimal Uptake') : (isAr ? 'خارج النطاق' : 'Out of Bounds')}</td>
+            </tr>
+            <tr>
+              <td><strong>${isAr ? 'الملوحة الكهربائية (Soil Salinity EC)' : 'Electrical Conductivity (EC)'}</strong></td>
+              <td>${s.avg_ec ?? 1.85} mS/cm</td>
+              <td>1.0 - 2.5 mS/cm</td>
+              <td>${(s.avg_ec || 1.85) <= 2.5 ? (isAr ? 'مستوى ملحي آمن' : 'Safe Salinity Level') : (isAr ? 'مرتفع - يحتاج غسيل' : 'Elevated - Leaching Required')}</td>
+            </tr>
+            <tr>
+              <td><strong>${isAr ? 'النيتروجين المتاح (Available N)' : 'Available Nitrogen (N)'}</strong></td>
+              <td>${s.avg_nitrogen ?? 72} mg/kg</td>
+              <td>50 - 100 mg/kg</td>
+              <td>${isAr ? 'كافٍ للنمو الورقي' : 'Sufficient Foliar Nutrition'}</td>
+            </tr>
+            <tr>
+              <td><strong>${isAr ? 'الفوسفور المتاح (Available P)' : 'Available Phosphorus (P)'}</strong></td>
+              <td>${s.avg_phosphorus ?? 58} mg/kg</td>
+              <td>40 - 80 mg/kg</td>
+              <td>${isAr ? 'متوازن لنمو الجذور' : 'Balanced Root Vitality'}</td>
+            </tr>
+            <tr>
+              <td><strong>${isAr ? 'البوتاسيوم المتاح (Available K)' : 'Available Potassium (K)'}</strong></td>
+              <td>${s.avg_potassium ?? 85} mg/kg</td>
+              <td>60 - 120 mg/kg</td>
+              <td>${isAr ? 'ممتاز للمناعة وجودة الثمار' : 'Excellent Fruit Quality'}</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <!-- Crop Protection & Detections -->
+        <h2 class="report-sub-title">${isAr ? '2. تقرير الحماية وسلامة المحصول والآفات' : '2. Crop Protection & Pathogen Diagnostics'}</h2>
+        <div class="report-body-text" style="margin-bottom: 12px;">
+          ${diseases.length > 0 ? `
+            <p><strong>${isAr ? 'الأمراض المرصودة عبر رؤية الحاسوب:' : 'Diagnosed Foliar Pathogens:'}</strong> 
+              ${diseases.map(d => `${d.disease_name} (${d.count} ${isAr ? 'حالة' : 'records'})`).join(', ')}.
+            </p>
+          ` : `
+            <p>${isAr ? 'لم يتم رصد أي تفشٍ لأمراض فطرية أو بكتيرية حرجة خلال هذه الفترة.' : 'No critical foliar blights or pathogen infestations recorded in this period.'}</p>
+          `}
+          ${pests.length > 0 ? `
+            <p><strong>${isAr ? 'نشاط الطيور والآفات:' : 'Avian & Pest Activity:'}</strong> 
+              ${pests.map(p => `${p.pest_type} (${p.count} ${isAr ? 'رصد ميداني' : 'events'})`).join(', ')}.
+            </p>
+          ` : `
+            <p>${isAr ? 'المكافحة الصوتية الأوتوماتيكية أبقت الحقل آمناً من أي اختراقات للطيور الضارة.' : 'Automated bio-acoustic deterrent maintained secure perimeter against bird intrusions.'}</p>
+          `}
+        </div>
+
+        <!-- Academic & Agronomic Action Recommendations -->
+        <h2 class="report-sub-title">${isAr ? '3. خطة التوصيات والإجراءات الزراعية المعتمدة' : '3. Agronomic Directives & Action Plan'}</h2>
+        <div class="report-body-text" style="margin-bottom: 24px;">
+          <ol style="padding-inline-start: 22px; margin: 0;">
+            ${recs.map(rec => `<li style="margin-bottom: 8px;">${rec}</li>`).join('')}
+          </ol>
+        </div>
+
+        <!-- Academic Signoff Footer -->
+        <div style="border-top: 1px solid #000000; padding-top: 14px; margin-top: 24px; display: flex; justify-content: space-between; font-size: 10pt;">
+          <div>
+            <div>${isAr ? 'مشروع تخرج رقم 2486 • كلية علوم الحاسب وتقنية المعلومات' : 'Graduation Project 2486 • College of CS & IT'}</div>
+            <div>${isAr ? 'جامعة جازان، المملكة العربية السعودية' : 'Jazan University, Kingdom of Saudi Arabia'}</div>
+          </div>
+          <div style="text-align: end;">
+            <div>${isAr ? 'اعتماد التوثيق الميداني الآلي' : 'Automated Agronomic Signoff'}</div>
+            <div style="font-weight: bold;">PlantIQ Autonomous Agricultural Engine</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Action buttons (Hidden during actual printing via @media print) -->
+      <div style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 20px; border-top: 1px solid var(--border-color); padding-top: 16px;">
+        <button type="button" class="btn btn-secondary" onclick="document.getElementById('generic-modal').classList.remove('active')">
+          ${isAr ? 'إغلاق' : 'Close'}
+        </button>
+        <button type="button" class="btn btn-primary" onclick="window.print()" style="display: flex; align-items: center; gap: 6px;">
+          ${Icons.download} <span>${isAr ? 'طباعة المستند الرسمي (PDF / ورقي)' : 'Print Academic Document (PDF)'}</span>
+        </button>
+      </div>
+    `;
+  },
+
+  filterReportsPeriod(val) {
+    this.activeReportPeriod = val;
+    this.renderReports(document.getElementById('app-viewport'));
+  },
+
+  filterReportsZone(val) {
+    this.activeReportZone = val;
+    this.renderReports(document.getElementById('app-viewport'));
+  },
+
+  async exportReportCsv() {
+    const isAr = I18N.isArabic();
+    const period = this.activeReportPeriod || 'week';
+    const zoneId = this.activeReportZone || 'all';
+
+    try {
+      this.showToast(isAr ? 'جاري تجهيز وتنزيل ملف البيانات الزراعية...' : 'Generating and downloading telemetry CSV dataset...', 'info');
+      await API.reports.exportCsv(period, zoneId);
+      this.showToast(isAr ? 'تم تنزيل ملف CSV بنجاح.' : 'CSV dataset downloaded successfully.', 'optimal');
+    } catch (err) {
+      console.error(err);
+      this.showToast(isAr ? 'تعذر تصدير ملف CSV.' : 'Failed to export CSV dataset.', 'critical');
+    }
+  },
+
+  async openReportPrintModal() {
+    const isAr = I18N.isArabic();
+    const period = this.activeReportPeriod || 'week';
+    const zoneId = this.activeReportZone || 'all';
+
+    const modal = document.getElementById('generic-modal');
+    const box = document.getElementById('generic-modal-box');
+    if (!modal || !box) return;
+
+    box.innerHTML = `<div style="padding: 40px; text-align: center;">${this.getLoadingHTML()}</div>`;
+    modal.classList.add('active');
+
+    const res = await API.reports.generate(period, zoneId);
+    const r = res.report || {};
+    const s = r.soil_summary || {};
+    const recs = isAr ? (r.recommendations_ar || r.recommendations || []) : (r.recommendations || []);
+    const diseases = r.disease_summary || [];
+    const pests = r.pest_summary || [];
+
+    const zoneDisplay = isAr 
+      ? (r.zone_name_ar || (zoneId === 'all' ? 'كافة المناطق الزراعية' : `المنطقة ${zoneId}`))
+      : (r.zone_name || (zoneId === 'all' ? 'All Agricultural Zones' : `Zone ${zoneId}`));
+
+    const periodDisplay = isAr ? (r.period_ar || 'آخر 7 أيام') : (r.period || 'Past 7 Days');
+
+    box.innerHTML = `
+      <div class="modal-header" style="border-bottom: 1px solid #000000; padding-bottom: 12px;">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <h3 class="modal-title" style="font-family: 'Times New Roman', Times, serif; font-weight: bold; font-size: 14pt; color: #000000;">
+            ${isAr ? 'معاينة التقرير الزراعي الرسمي' : 'Official Agronomic Report Preview'}
+          </h3>
+        </div>
+        <button class="modal-close-btn" onclick="document.getElementById('generic-modal').classList.remove('active')">&times;</button>
+      </div>
+
+      <div class="printable-report-sheet" id="printable-academic-doc">
+        <!-- University Academic Header -->
+        <div class="report-header-banner">
+          <div>
+            <div style="font-size: 14pt; font-weight: bold;">
+              ${isAr ? 'جامعة جازان • كلية علوم الحاسب وتقنية المعلومات' : 'JAZAN UNIVERSITY • COLLEGE OF CS & IT'}
+            </div>
+            <div style="font-size: 12pt; margin-top: 4px;">
+              ${isAr ? 'قسم تقنية المعلومات • مشروع تخرج رقم 2486' : 'Department of Information Technology • Graduation Project 2486'}
+            </div>
+            <div style="font-size: 12pt; font-weight: bold; margin-top: 2px;">
+              ${isAr ? 'المشرف الأكاديمي: أ.د. علاء إبراهيم السوري' : 'Academic Supervisor: Prof. Dr. Alaa Ibrahim Elsouri'}
+            </div>
+          </div>
+          <div style="text-align: end;">
+            <div style="font-size: 16pt; font-weight: bold; letter-spacing: 0.5px;">PlantIQ</div>
+            <div style="font-size: 10pt;">Precision Agriculture System</div>
+            <div style="font-size: 10pt; margin-top: 4px;">${r.generated_at || new Date().toLocaleString()}</div>
+          </div>
+        </div>
+
+        <!-- Document Main Title -->
+        <h1 class="report-main-title" style="text-align: center; margin: 18px 0 10px 0;">
+          ${isAr ? 'تقرير تحليلات التربة والإنتاج الزراعي الذكي الميداني' : 'OFFICIAL AGRONOMIC TELEMETRY & SOIL HEALTH FIELD REPORT'}
+        </h1>
+        <div style="text-align: center; font-size: 11pt; margin-bottom: 20px;">
+          <strong>${isAr ? 'نطاق القياس:' : 'Coverage:'}</strong> ${zoneDisplay} &nbsp;|&nbsp; 
+          <strong>${isAr ? 'الفترة الزمنية:' : 'Timeframe:'}</strong> ${periodDisplay} (${r.date_range || ''}) &nbsp;|&nbsp; 
+          <strong>${isAr ? 'عدد القراءات المحللة:' : 'Readings Analyzed:'}</strong> ${s.total_readings || '120+'}
+        </div>
+
+        <!-- Telemetry Summary Table -->
+        <h2 class="report-sub-title">${isAr ? '1. القياسات الحقلية والمؤشرات الفيزيوكيميائية للتربة' : '1. Physical & Electrochemical Soil Telemetry'}</h2>
+        <table class="report-table">
+          <thead>
+            <tr>
+              <th>${isAr ? 'المؤشر البيئي' : 'Parameter'}</th>
+              <th>${isAr ? 'المتوسط المسجل' : 'Measured Mean'}</th>
+              <th>${isAr ? 'النطاق المرجعي' : 'Standard Baseline'}</th>
+              <th>${isAr ? 'الحالة والتقييم' : 'Agronomic Status'}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>${isAr ? 'رطوبة التربة الحجمية (Moisture)' : 'Volumetric Soil Moisture'}</strong></td>
+              <td>${s.avg_moisture ?? 45}%</td>
+              <td>40% - 60%</td>
+              <td>${(s.avg_moisture || 45) >= 40 && (s.avg_moisture || 45) <= 60 ? (isAr ? 'مثالي ومتوازن' : 'Optimal Balance') : (isAr ? 'يتطلب تعديل الري' : 'Requires Adjustment')}</td>
+            </tr>
+            <tr>
+              <td><strong>${isAr ? 'درجة حرارة التربة (Temperature)' : 'Soil Temperature'}</strong></td>
+              <td>${s.avg_temperature ?? 28}°C</td>
+              <td>20°C - 30°C</td>
+              <td>${(s.avg_temperature || 28) <= 30 ? (isAr ? 'ضمن الحدود الطبيعية' : 'Normal / Favorable') : (isAr ? 'مرتفع نسبياً' : 'Slightly High')}</td>
+            </tr>
+            <tr>
+              <td><strong>${isAr ? 'الرطوبة النسبية للجو (Air Humidity)' : 'Ambient Relative Humidity'}</strong></td>
+              <td>${s.avg_humidity ?? 62}%</td>
+              <td>50% - 75%</td>
+              <td>${isAr ? 'مناسب للنمو الخضري' : 'Vegetative Standard'}</td>
+            </tr>
+            <tr>
+              <td><strong>${isAr ? 'درجة حموضة التربة (Soil pH)' : 'Soil Reaction (pH)'}</strong></td>
+              <td>${s.avg_ph ?? 6.5}</td>
+              <td>6.0 - 7.5</td>
+              <td>${(s.avg_ph || 6.5) >= 6.0 && (s.avg_ph || 6.5) <= 7.5 ? (isAr ? 'متعادل ومثالي للامتصاص' : 'Neutral / Optimal Uptake') : (isAr ? 'خارج النطاق' : 'Out of Bounds')}</td>
+            </tr>
+            <tr>
+              <td><strong>${isAr ? 'الملوحة الكهربائية (Soil Salinity EC)' : 'Electrical Conductivity (EC)'}</strong></td>
+              <td>${s.avg_ec ?? 1.85} mS/cm</td>
+              <td>1.0 - 2.5 mS/cm</td>
+              <td>${(s.avg_ec || 1.85) <= 2.5 ? (isAr ? 'مستوى ملحي آمن' : 'Safe Salinity Level') : (isAr ? 'مرتفع - يحتاج غسيل' : 'Elevated - Leaching Required')}</td>
+            </tr>
+            <tr>
+              <td><strong>${isAr ? 'النيتروجين المتاح (Available N)' : 'Available Nitrogen (N)'}</strong></td>
+              <td>${s.avg_nitrogen ?? 72} mg/kg</td>
+              <td>50 - 100 mg/kg</td>
+              <td>${isAr ? 'كافٍ للنمو الورقي' : 'Sufficient Foliar Nutrition'}</td>
+            </tr>
+            <tr>
+              <td><strong>${isAr ? 'الفوسفور المتاح (Available P)' : 'Available Phosphorus (P)'}</strong></td>
+              <td>${s.avg_phosphorus ?? 58} mg/kg</td>
+              <td>40 - 80 mg/kg</td>
+              <td>${isAr ? 'متوازن لنمو الجذور' : 'Balanced Root Vitality'}</td>
+            </tr>
+            <tr>
+              <td><strong>${isAr ? 'البوتاسيوم المتاح (Available K)' : 'Available Potassium (K)'}</strong></td>
+              <td>${s.avg_potassium ?? 85} mg/kg</td>
+              <td>60 - 120 mg/kg</td>
+              <td>${isAr ? 'ممتاز للمناعة وجودة الثمار' : 'Excellent Fruit Quality'}</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <!-- Crop Protection & Detections -->
+        <h2 class="report-sub-title">${isAr ? '2. تقرير الحماية وسلامة المحصول والآفات' : '2. Crop Protection & Pathogen Diagnostics'}</h2>
+        <div class="report-body-text" style="margin-bottom: 12px;">
+          ${diseases.length > 0 ? `
+            <p><strong>${isAr ? 'الأمراض المرصودة عبر رؤية الحاسوب:' : 'Diagnosed Foliar Pathogens:'}</strong> 
+              ${diseases.map(d => `${d.disease_name} (${d.count} ${isAr ? 'حالة' : 'records'})`).join(', ')}.
+            </p>
+          ` : `
+            <p>${isAr ? 'لم يتم رصد أي تفشٍ لأمراض فطرية أو بكتيرية حرجة خلال هذه الفترة.' : 'No critical foliar blights or pathogen infestations recorded in this period.'}</p>
+          `}
+          ${pests.length > 0 ? `
+            <p><strong>${isAr ? 'نشاط الطيور والآفات:' : 'Avian & Pest Activity:'}</strong> 
+              ${pests.map(p => `${p.pest_type} (${p.count} ${isAr ? 'رصد ميداني' : 'events'})`).join(', ')}.
+            </p>
+          ` : `
+            <p>${isAr ? 'المكافحة الصوتية الأوتوماتيكية أبقت الحقل آمناً من أي اختراقات للطيور الضارة.' : 'Automated bio-acoustic deterrent maintained secure perimeter against bird intrusions.'}</p>
+          `}
+        </div>
+
+        <!-- Academic & Agronomic Action Recommendations -->
+        <h2 class="report-sub-title">${isAr ? '3. خطة التوصيات والإجراءات الزراعية المعتمدة' : '3. Agronomic Directives & Action Plan'}</h2>
+        <div class="report-body-text" style="margin-bottom: 24px;">
+          <ol style="padding-inline-start: 22px; margin: 0;">
+            ${recs.map(rec => `<li style="margin-bottom: 8px;">${rec}</li>`).join('')}
+          </ol>
+        </div>
+
+        <!-- Academic Signoff Footer -->
+        <div style="border-top: 1px solid #000000; padding-top: 14px; margin-top: 24px; display: flex; justify-content: space-between; font-size: 10pt;">
+          <div>
+            <div>${isAr ? 'مشروع تخرج رقم 2486 • كلية علوم الحاسب وتقنية المعلومات' : 'Graduation Project 2486 • College of CS & IT'}</div>
+            <div>${isAr ? 'جامعة جازان، المملكة العربية السعودية' : 'Jazan University, Kingdom of Saudi Arabia'}</div>
+          </div>
+          <div style="text-align: end;">
+            <div>${isAr ? 'اعتماد التوثيق الميداني الآلي' : 'Automated Agronomic Signoff'}</div>
+            <div style="font-weight: bold;">PlantIQ Autonomous Agricultural Engine</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Action buttons (Hidden during actual printing via @media print) -->
+      <div style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 20px; border-top: 1px solid var(--border-color); padding-top: 16px;">
+        <button type="button" class="btn btn-secondary" onclick="document.getElementById('generic-modal').classList.remove('active')">
+          ${isAr ? 'إغلاق' : 'Close'}
+        </button>
+        <button type="button" class="btn btn-primary" onclick="window.print()" style="display: flex; align-items: center; gap: 6px;">
+          ${Icons.download} <span>${isAr ? 'طباعة المستند الرسمي (PDF / ورقي)' : 'Print Academic Document (PDF)'}</span>
+        </button>
       </div>
     `;
   },

@@ -336,6 +336,23 @@ const API = {
     },
     async getHistory(category = 'all', page = 1) {
       return await API.request(`/history?category=${category}&page=${page}`);
+    },
+    async exportCsv(period = 'week', zoneId = 'all') {
+      const token = API.getToken();
+      const res = await fetch(`${API.BASE_URL}/reports/export?period=${period}&zone_id=${zoneId}`, {
+        headers: token ? { 'Authorization': `Bearer ${token}` } : {}
+      });
+      if (!res.ok) throw new Error('Export failed');
+      const blob = await res.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `PlantIQ_Agronomic_Telemetry_${period}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+      return { success: true };
     }
   },
 
