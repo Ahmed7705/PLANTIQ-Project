@@ -273,8 +273,26 @@ const API = {
     async list() {
       return await API.request('/devices');
     },
+    async getZones() {
+      return await API.request('/devices/zones');
+    },
     async getDetail(id) {
       return await API.request(`/devices/${id}`);
+    },
+    async create(data) {
+      return await API.request('/devices', {
+        method: 'POST',
+        body: JSON.stringify(data)
+      });
+    },
+    async update(id, data) {
+      return await API.request(`/devices/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify(data)
+      });
+    },
+    async delete(id) {
+      return await API.request(`/devices/${id}`, { method: 'DELETE' });
     },
     async ping(id) {
       return await API.request(`/devices/${id}/ping`, { method: 'POST' });

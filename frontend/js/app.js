@@ -2909,61 +2909,442 @@ const App = {
   async renderDevices(container) {
     container.innerHTML = this.getLoadingHTML();
 
-    const res = await API.devices.list();
-    const devices = res.devices || [];
+    const [devicesRes, zonesRes] = await Promise.all([
+      API.devices.list(),
+      API.devices.getZones()
+    ]);
+
+    const devices = devicesRes.devices || [];
+    this.farmZones = zonesRes.zones || [];
+
+    const totalDev = devices.length;
+    const onlineDev = devices.filter(d => d.status === 'ONLINE').length;
+    const warnDev = devices.filter(d => d.status === 'WARNING' || d.status === 'OFFLINE').length;
+    const avgBatt = totalDev > 0 ? Math.round(devices.reduce((acc, d) => acc + (d.battery_level || 0), 0) / totalDev) : 100;
+    const isAr = I18N.currentLang === 'ar';
 
     container.innerHTML = `
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; margin-bottom: 24px;">
         <div>
-          <h2 style="font-size: 1.75rem; font-weight: 800;" data-i18n="device_title">${I18N.t('device_title')}</h2>
-          <p style="color: var(--text-muted); font-size: 0.9rem;" data-i18n="device_sub">${I18N.t('device_sub')}</p>
+          <h2 style="font-size: 1.75rem; font-weight: 800; margin-bottom: 4px;" data-i18n="device_management_title">${I18N.t('device_management_title')}</h2>
+          <p style="color: var(--text-muted); font-size: 0.9rem;" data-i18n="device_management_sub">${I18N.t('device_management_sub')}</p>
+        </div>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+          <button class="btn btn-primary" onclick="App.openAddDeviceModal()" style="display: flex; align-items: center; gap: 8px;">
+            ${Icons.plus} <span data-i18n="add_device_btn">${I18N.t('add_device_btn')}</span>
+          </button>
+          <button class="btn btn-secondary" onclick="App.renderScreen('devices')" data-i18n="refresh">
+            ${Icons.refresh} ${I18N.t('refresh')}
+          </button>
         </div>
       </div>
 
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px;">
+      <!-- Quick KPI Stats Row -->
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 24px;">
+        <div class="card" style="padding: 16px 20px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+            <span style="font-size: 0.85rem; color: var(--text-muted); font-weight: 600;">${isAr ? 'إجمالي الأجهزة' : 'Total Devices'}</span>
+            <span style="color: var(--primary);">${Icons.devices}</span>
+          </div>
+          <div style="font-size: 1.8rem; font-weight: 800; color: var(--text-main);">${totalDev}</div>
+        </div>
+
+        <div class="card" style="padding: 16px 20px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+            <span style="font-size: 0.85rem; color: var(--text-muted); font-weight: 600;">${isAr ? 'العقد المتصلة' : 'Online Nodes'}</span>
+            <span style="color: #10B981;">${Icons.check}</span>
+          </div>
+          <div style="font-size: 1.8rem; font-weight: 800; color: #10B981;">${onlineDev}</div>
+        </div>
+
+        <div class="card" style="padding: 16px 20px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+            <span style="font-size: 0.85rem; color: var(--text-muted); font-weight: 600;">${isAr ? 'تحتاج فحص / تنبيه' : 'Attention Needed'}</span>
+            <span style="color: #F59E0B;">${Icons.alertTriangle}</span>
+          </div>
+          <div style="font-size: 1.8rem; font-weight: 800; color: ${warnDev > 0 ? '#F59E0B' : '#10B981'};">${warnDev}</div>
+        </div>
+
+        <div class="card" style="padding: 16px 20px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+            <span style="font-size: 0.85rem; color: var(--text-muted); font-weight: 600;">${isAr ? 'متوسط شحن البطاريات' : 'Average Battery'}</span>
+            <span style="color: #10B981;">${Icons.activity}</span>
+          </div>
+          <div style="font-size: 1.8rem; font-weight: 800; color: #10B981;">${avgBatt}%</div>
+        </div>
+      </div>
+
+      <!-- Devices Grid -->
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 20px;">
         ${devices.map(d => `
-          <div class="card">
-            <div class="card-header">
-              <div>
-                <strong style="font-size: 1.1rem;">${d.device_id}</strong>
-                <div style="font-size: 0.82rem; color: var(--text-muted);">${d.device_name}</div>
+          <div class="card" style="display: flex; flex-direction: column; justify-content: space-between;">
+            <div>
+              <div class="card-header" style="margin-bottom: 12px;">
+                <div>
+                  <div style="display: flex; align-items: center; gap: 8px;">
+                    <strong style="font-size: 1.15rem; color: var(--text-main);">${d.device_id}</strong>
+                    <span class="mode-badge ${d.is_simulated ? 'demo' : 'live'}" style="font-size: 0.7rem; padding: 2px 8px;">
+                      ${d.is_simulated ? I18N.t('simulated_data') : I18N.t('live_hardware')}
+                    </span>
+                  </div>
+                  <div style="font-size: 0.85rem; color: var(--text-muted); margin-top: 2px;">${d.device_name}</div>
+                </div>
+                <span class="badge ${d.status === 'ONLINE' ? 'badge-optimal' : (d.status === 'WARNING' ? 'badge-warning' : 'badge-critical')}">
+                  ${I18N.translateStatus(d.status)}
+                </span>
               </div>
-              <span class="badge ${d.status === 'ONLINE' ? 'badge-optimal' : (d.status === 'WARNING' ? 'badge-warning' : 'badge-critical')}">
-                ${I18N.translateStatus(d.status)}
-              </span>
+
+              <!-- Hardware Specs Grid -->
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-block: 12px; font-size: 0.84rem; background: var(--bg-surface, #F8FAFC); padding: 12px; border-radius: 10px; border: 1px solid var(--border-color);">
+                <div>
+                  <span style="color: var(--text-dim); font-size: 0.75rem; display: block;">${isAr ? 'المنطقة الحقلية' : 'Field Zone'}</span>
+                  <strong style="color: var(--text-main);">${I18N.translateZone(d.zone_name || (isAr ? 'القطاع الرئيسي' : 'Main Sector'))}</strong>
+                </div>
+                <div>
+                  <span style="color: var(--text-dim); font-size: 0.75rem; display: block;">${isAr ? 'البطارية والطاقة' : 'Battery & Power'}</span>
+                  <strong style="color: ${d.battery_level < 25 ? '#EF4444' : '#10B981'};">${d.battery_level}% ${d.solar_charging ? (isAr ? '⚡ شمسي' : '⚡ Solar') : ''}</strong>
+                </div>
+                <div>
+                  <span style="color: var(--text-dim); font-size: 0.75rem; display: block;">${isAr ? 'المعالج' : 'MCU Architecture'}</span>
+                  <span style="color: var(--text-main); font-weight: 500;">${d.microcontroller_type || 'ESP32'}</span>
+                </div>
+                <div>
+                  <span style="color: var(--text-dim); font-size: 0.75rem; display: block;">${isAr ? 'البرنامج الثابت' : 'Firmware'}</span>
+                  <span style="color: var(--text-main); font-weight: 500;">${d.firmware_version || 'v1.2.0'}</span>
+                </div>
+                <div>
+                  <span style="color: var(--text-dim); font-size: 0.75rem; display: block;">${isAr ? 'الحساسات الموصولة' : 'Attached Sensors'}</span>
+                  <strong style="color: var(--primary);">${d.sensors_count || 4} ${I18N.t('sensors_suffix')}</strong>
+                </div>
+                <div>
+                  <span style="color: var(--text-dim); font-size: 0.75rem; display: block;">${isAr ? 'قوة الإشارة' : 'Signal (RSSI)'}</span>
+                  <span style="color: var(--text-main); font-weight: 500;">${d.signal_rssi || -65} dBm</span>
+                </div>
+              </div>
             </div>
 
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-block: 14px; font-size: 0.85rem;">
-              <div>
-                <span style="color: var(--text-dim);" data-i18n="location">${I18N.t('location')}:</span>
-                <div>${I18N.translateZone(d.zone_name || 'Main Sector')}</div>
+            <!-- Operations Actions Bar -->
+            <div style="border-top: 1px solid var(--border-color); padding-top: 12px; margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center;">
+              <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                <button class="btn btn-sm btn-secondary" onclick="App.pingDevice('${d.device_id}')" title="${I18N.t('ping_test')}">
+                  ${Icons.activity} <span>${I18N.t('ping_test')}</span>
+                </button>
+                <button class="btn btn-sm btn-secondary" onclick="App.openDeviceTelemetryModal('${d.device_id}')" title="${isAr ? 'عرض الحساسات والقراءات' : 'View Sensors'}">
+                  ${Icons.check} <span>${isAr ? 'الحساسات' : 'Sensors'}</span>
+                </button>
               </div>
-              <div>
-                <span style="color: var(--text-dim);" data-i18n="battery">${I18N.t('battery')}:</span>
-                <div style="color: ${d.battery_level < 20 ? '#EF4444' : '#10B981'}; font-weight: 700;">${d.battery_level}%</div>
+              <div style="display: flex; gap: 6px;">
+                <button class="btn btn-sm btn-secondary" onclick="App.openEditDeviceModal('${d.device_id}')" title="${isAr ? 'تعديل الجهاز' : 'Edit Device'}" style="padding: 6px 10px;">
+                  ${Icons.settings}
+                </button>
+                <button class="btn btn-sm btn-danger" onclick="App.promptDeleteDevice('${d.device_id}')" title="${isAr ? 'حذف الجهاز' : 'Delete Device'}" style="padding: 6px 10px;">
+                  ${Icons.trash}
+                </button>
               </div>
-              <div>
-                <span style="color: var(--text-dim);" data-i18n="firmware">${I18N.t('firmware')}:</span>
-                <div>${d.firmware_version}</div>
-              </div>
-              <div>
-                <span style="color: var(--text-dim);" data-i18n="sensors_count">${I18N.t('sensors_count')}:</span>
-                <div>${d.sensors_count || 3} ${I18N.t('sensors_suffix')}</div>
-              </div>
-            </div>
-
-            <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border-color); padding-top: 14px; margin-top: 8px;">
-              <span class="mode-badge ${d.is_simulated ? 'demo' : 'live'}" style="font-size: 0.7rem;">
-                ${d.is_simulated ? I18N.t('simulated_data') : I18N.t('live_hardware')}
-              </span>
-              <button class="btn btn-sm btn-secondary" onclick="App.pingDevice('${d.device_id}')" data-i18n="ping_test">
-                ${Icons.activity} ${I18N.t('ping_test')}
-              </button>
             </div>
           </div>
         `).join('')}
       </div>
     `;
+  },
+
+  async openAddDeviceModal() {
+    const isAr = I18N.currentLang === 'ar';
+    if (!this.farmZones || this.farmZones.length === 0) {
+      try {
+        const zRes = await API.devices.getZones();
+        this.farmZones = zRes.zones || [];
+      } catch (e) {
+        this.farmZones = [
+          { zone_id: 1, zone_name: 'Zone A - North', crop_type: 'Tomato' },
+          { zone_id: 2, zone_name: 'Zone A - South', crop_type: 'Tomato' },
+          { zone_id: 3, zone_name: 'Zone B - East', crop_type: 'Cucumber' },
+          { zone_id: 4, zone_name: 'Zone C - West', crop_type: 'Wheat' }
+        ];
+      }
+    }
+
+    const zonesOptions = this.farmZones.map(z => `
+      <option value="${z.zone_id}">${I18N.translateZone(z.zone_name)} (${z.crop_type})</option>
+    `).join('');
+
+    const box = document.getElementById('generic-modal-box');
+    box.innerHTML = `
+      <div class="modal-header">
+        <h3 class="modal-title">${I18N.t('register_node_modal_title')}</h3>
+        <button class="modal-close-btn" onclick="document.getElementById('generic-modal').classList.remove('active')">&times;</button>
+      </div>
+      <form id="add-device-form" style="margin-top: 14px;">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+          <div class="form-group">
+            <label class="form-label">${I18N.t('device_id_field')} *</label>
+            <input type="text" id="new-dev-id" class="form-input" required placeholder="SN-501" value="SN-${Math.floor(400 + Math.random() * 500)}">
+          </div>
+          <div class="form-group">
+            <label class="form-label">${I18N.t('device_name_field')} *</label>
+            <input type="text" id="new-dev-name" class="form-input" required placeholder="${isAr ? 'عقدة استشعار الحقل الجنوبي' : 'South Sector Soil Node'}">
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+          <div class="form-group">
+            <label class="form-label">${I18N.t('device_zone_field')}</label>
+            <select id="new-dev-zone" class="form-select">
+              ${zonesOptions}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">${I18N.t('device_mcu_field')}</label>
+            <select id="new-dev-mcu" class="form-select">
+              <option value="ESP32-S3 Wi-Fi / LoRa">ESP32-S3 Wi-Fi / LoRaWAN</option>
+              <option value="Arduino Mega + Modbus RS485">Arduino Mega + Modbus RS485</option>
+              <option value="STM32 Ultra-Low Power">STM32 Ultra-Low Power</option>
+              <option value="Raspberry Pi 4 Edge Gateway">Raspberry Pi 4 Edge Gateway</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+          <div class="form-group">
+            <label class="form-label">${I18N.t('device_fw_field')}</label>
+            <input type="text" id="new-dev-fw" class="form-input" value="v1.2.0">
+          </div>
+          <div class="form-group">
+            <label class="form-label">${I18N.t('device_mode_field')}</label>
+            <select id="new-dev-sim" class="form-select">
+              <option value="0">${I18N.t('device_live_option')}</option>
+              <option value="1">${I18N.t('device_sim_option')}</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="modal-actions" style="margin-top: 18px; border-top: 1px solid var(--border-color); padding-top: 14px;">
+          <button type="button" class="btn btn-secondary" onclick="document.getElementById('generic-modal').classList.remove('active')">${I18N.t('cancel_btn')}</button>
+          <button type="submit" class="btn btn-primary" id="btn-save-new-device">${I18N.t('add_device_btn')}</button>
+        </div>
+      </form>
+    `;
+
+    document.getElementById('generic-modal').classList.add('active');
+
+    document.getElementById('add-device-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const saveBtn = document.getElementById('btn-save-new-device');
+      if (saveBtn) saveBtn.disabled = true;
+
+      const payload = {
+        device_id: document.getElementById('new-dev-id').value.trim(),
+        device_name: document.getElementById('new-dev-name').value.trim(),
+        zone_id: parseInt(document.getElementById('new-dev-zone').value, 10),
+        microcontroller_type: document.getElementById('new-dev-mcu').value,
+        firmware_version: document.getElementById('new-dev-fw').value.trim(),
+        is_simulated: document.getElementById('new-dev-sim').value === '1',
+        battery_level: 100,
+        solar_charging: true
+      };
+
+      const res = await API.devices.create(payload);
+      if (saveBtn) saveBtn.disabled = false;
+
+      if (res.success) {
+        document.getElementById('generic-modal').classList.remove('active');
+        this.showToast(I18N.t('node_registered_success'), 'optimal');
+        if (this.currentScreen === 'admin-devices') {
+          this.renderScreen('admin-devices');
+        } else {
+          this.renderScreen('devices');
+        }
+      } else {
+        this.showToast(res.error || 'Failed to register node', 'critical');
+      }
+    });
+  },
+
+  async openEditDeviceModal(deviceId) {
+    const isAr = I18N.currentLang === 'ar';
+    const detailRes = await API.devices.getDetail(deviceId);
+    if (!detailRes.success || !detailRes.device) {
+      this.showToast(detailRes.error || 'Failed to load device details', 'critical');
+      return;
+    }
+    const d = detailRes.device;
+
+    if (!this.farmZones || this.farmZones.length === 0) {
+      const zRes = await API.devices.getZones();
+      this.farmZones = zRes.zones || [];
+    }
+
+    const zonesOptions = this.farmZones.map(z => `
+      <option value="${z.zone_id}" ${z.zone_id === d.zone_id ? 'selected' : ''}>${I18N.translateZone(z.zone_name)} (${z.crop_type})</option>
+    `).join('');
+
+    const box = document.getElementById('generic-modal-box');
+    box.innerHTML = `
+      <div class="modal-header">
+        <h3 class="modal-title">${I18N.t('edit_node_modal_title')}: ${d.device_id}</h3>
+        <button class="modal-close-btn" onclick="document.getElementById('generic-modal').classList.remove('active')">&times;</button>
+      </div>
+      <form id="edit-device-form" style="margin-top: 14px;">
+        <div class="form-group">
+          <label class="form-label">${I18N.t('device_name_field')}</label>
+          <input type="text" id="edit-dev-name" class="form-input" required value="${d.device_name}">
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+          <div class="form-group">
+            <label class="form-label">${I18N.t('device_zone_field')}</label>
+            <select id="edit-dev-zone" class="form-select">
+              ${zonesOptions}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">${I18N.t('device_status_label')}</label>
+            <select id="edit-dev-status" class="form-select">
+              <option value="ONLINE" ${d.status === 'ONLINE' ? 'selected' : ''}>ONLINE</option>
+              <option value="WARNING" ${d.status === 'WARNING' ? 'selected' : ''}>WARNING</option>
+              <option value="OFFLINE" ${d.status === 'OFFLINE' ? 'selected' : ''}>OFFLINE</option>
+              <option value="MAINTENANCE" ${d.status === 'MAINTENANCE' ? 'selected' : ''}>MAINTENANCE</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+          <div class="form-group">
+            <label class="form-label">${I18N.t('device_mcu_field')}</label>
+            <input type="text" id="edit-dev-mcu" class="form-input" value="${d.microcontroller_type || ''}">
+          </div>
+          <div class="form-group">
+            <label class="form-label">${I18N.t('device_fw_field')}</label>
+            <input type="text" id="edit-dev-fw" class="form-input" value="${d.firmware_version || ''}">
+          </div>
+        </div>
+
+        <div class="modal-actions" style="margin-top: 18px; border-top: 1px solid var(--border-color); padding-top: 14px;">
+          <button type="button" class="btn btn-secondary" onclick="document.getElementById('generic-modal').classList.remove('active')">${I18N.t('cancel_btn')}</button>
+          <button type="submit" class="btn btn-primary">${I18N.t('save_changes_btn')}</button>
+        </div>
+      </form>
+    `;
+
+    document.getElementById('generic-modal').classList.add('active');
+
+    document.getElementById('edit-device-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        device_name: document.getElementById('edit-dev-name').value.trim(),
+        zone_id: parseInt(document.getElementById('edit-dev-zone').value, 10),
+        status: document.getElementById('edit-dev-status').value,
+        microcontroller_type: document.getElementById('edit-dev-mcu').value.trim(),
+        firmware_version: document.getElementById('edit-dev-fw').value.trim()
+      };
+
+      const res = await API.devices.update(deviceId, payload);
+      if (res.success) {
+        document.getElementById('generic-modal').classList.remove('active');
+        this.showToast(I18N.t('node_updated_success'), 'optimal');
+        if (this.currentScreen === 'admin-devices') {
+          this.renderScreen('admin-devices');
+        } else {
+          this.renderScreen('devices');
+        }
+      } else {
+        this.showToast(res.error || 'Failed to update device', 'critical');
+      }
+    });
+  },
+
+  async openDeviceTelemetryModal(deviceId) {
+    const isAr = I18N.currentLang === 'ar';
+    const detailRes = await API.devices.getDetail(deviceId);
+    if (!detailRes.success || !detailRes.device) {
+      this.showToast(detailRes.error || 'Failed to fetch telemetry', 'critical');
+      return;
+    }
+    const d = detailRes.device;
+    const sensors = detailRes.sensors || [];
+    const t = detailRes.latest_telemetry || {};
+
+    const box = document.getElementById('generic-modal-box');
+    box.innerHTML = `
+      <div class="modal-header">
+        <div>
+          <h3 class="modal-title" style="margin-bottom: 2px;">${I18N.t('sensors_modal_title')}</h3>
+          <div style="font-size: 0.85rem; color: var(--text-muted);">${d.device_id} • ${d.device_name} (${I18N.translateZone(d.zone_name)})</div>
+        </div>
+        <button class="modal-close-btn" onclick="document.getElementById('generic-modal').classList.remove('active')">&times;</button>
+      </div>
+
+      <!-- Quick Metrics Pills -->
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 8px; margin-block: 16px;">
+        <div style="background: #F0FDF4; border: 1px solid #BBF7D0; padding: 10px; border-radius: 8px; text-align: center;">
+          <div style="font-size: 0.72rem; color: #166534;">${isAr ? 'الرطوبة' : 'Moisture'}</div>
+          <div style="font-size: 1.25rem; font-weight: 800; color: #166534;">${t.moisture_value !== undefined ? t.moisture_value + '%' : '45%'}</div>
+        </div>
+        <div style="background: #FFFBEB; border: 1px solid #FDE68A; padding: 10px; border-radius: 8px; text-align: center;">
+          <div style="font-size: 0.72rem; color: #92400E;">${isAr ? 'الحرارة' : 'Temp'}</div>
+          <div style="font-size: 1.25rem; font-weight: 800; color: #92400E;">${t.temperature !== undefined ? t.temperature + '°C' : '28°C'}</div>
+        </div>
+        <div style="background: #F0FDF4; border: 1px solid #BBF7D0; padding: 10px; border-radius: 8px; text-align: center;">
+          <div style="font-size: 0.72rem; color: #166534;">${isAr ? 'الحموضة' : 'pH'}</div>
+          <div style="font-size: 1.25rem; font-weight: 800; color: #166534;">${t.ph_level !== undefined ? t.ph_level : '6.5'}</div>
+        </div>
+        <div style="background: #FAF5FF; border: 1px solid #E9D5FF; padding: 10px; border-radius: 8px; text-align: center;">
+          <div style="font-size: 0.72rem; color: #6B21A8;">${isAr ? 'الملوحة EC' : 'EC'}</div>
+          <div style="font-size: 1.25rem; font-weight: 800; color: #6B21A8;">${t.ec_salinity !== undefined ? t.ec_salinity + ' mS' : '1.8 mS'}</div>
+        </div>
+      </div>
+
+      <!-- Sensors List Table -->
+      <div style="font-size: 0.88rem; font-weight: 700; margin-bottom: 8px;">${isAr ? 'الحساسات المادية المركبة بالعقدة:' : 'Installed Hardware Sensors on this Node:'}</div>
+      <div class="table-responsive" style="max-height: 280px; overflow-y: auto;">
+        <table class="data-table" style="font-size: 0.82rem;">
+          <thead>
+            <tr>
+              <th>${I18N.t('sensor_type_label')}</th>
+              <th>${I18N.t('sensor_pin_label')}</th>
+              <th>${I18N.t('sensor_range_label')}</th>
+              <th>${I18N.t('sensor_status_label')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${sensors.map(s => `
+              <tr>
+                <td><strong>${s.sensor_name || s.sensor_type}</strong></td>
+                <td><code style="background: var(--bg-surface); padding: 2px 6px; border-radius: 4px;">${s.pin_assignment || 'A0'}</code></td>
+                <td>${s.warning_threshold_min} - ${s.warning_threshold_max}</td>
+                <td><span class="badge ${s.status === 'OPERATIONAL' ? 'badge-optimal' : 'badge-warning'}">${I18N.translateStatus(s.status)}</span></td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="modal-actions" style="margin-top: 18px; border-top: 1px solid var(--border-color); padding-top: 14px;">
+        <button type="button" class="btn btn-secondary" onclick="document.getElementById('generic-modal').classList.remove('active')">${isAr ? 'إغلاق' : 'Close'}</button>
+      </div>
+    `;
+
+    document.getElementById('generic-modal').classList.add('active');
+  },
+
+  promptDeleteDevice(id) {
+    this.confirmAction(
+      I18N.t('delete_device_confirm_title'),
+      `${I18N.t('delete_device_confirm_msg')} (${id})`,
+      async () => {
+        const res = await API.devices.delete(id);
+        if (res.success) {
+          this.showToast(I18N.t('node_deleted_success'), 'optimal');
+          if (this.currentScreen === 'admin-devices') {
+            this.renderScreen('admin-devices');
+          } else {
+            this.renderScreen('devices');
+          }
+        } else {
+          this.showToast(res.error || 'Failed to delete device', 'critical');
+        }
+      }
+    );
   },
 
   async pingDevice(id) {
@@ -3645,77 +4026,6 @@ const App = {
         </div>
       </div>
     `;
-  },
-
-  openAddDeviceModal() {
-    const box = document.getElementById('generic-modal-box');
-    box.innerHTML = `
-      <div class="modal-header">
-        <h3 class="modal-title">Register New Hardware Node</h3>
-        <button class="modal-close-btn" onclick="document.getElementById('generic-modal').classList.remove('active')">&times;</button>
-      </div>
-      <form id="add-device-form" style="margin-top: 14px;">
-        <div class="form-group">
-          <label class="form-label">Device Node ID</label>
-          <input type="text" id="new-dev-id" class="form-input" required placeholder="SN-401">
-        </div>
-        <div class="form-group">
-          <label class="form-label">Device Name</label>
-          <input type="text" id="new-dev-name" class="form-input" required placeholder="Zone D South Sensory Node">
-        </div>
-        <div class="form-group">
-          <label class="form-label">Zone</label>
-          <select id="new-dev-zone" class="form-select">
-            <option value="1">Zone A - North</option>
-            <option value="2">Zone A - South</option>
-            <option value="3">Zone B - East</option>
-            <option value="4">Zone C - West</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label class="form-label">Microcontroller / Architecture</label>
-          <input type="text" id="new-dev-mcu" class="form-input" value="Arduino Mega + MAX485">
-        </div>
-        <div class="modal-actions">
-          <button type="button" class="btn btn-secondary" onclick="document.getElementById('generic-modal').classList.remove('active')">Cancel</button>
-          <button type="submit" class="btn btn-primary">Register Node</button>
-        </div>
-      </form>
-    `;
-
-    document.getElementById('generic-modal').classList.add('active');
-
-    document.getElementById('add-device-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const res = await API.admin.createDevice({
-        device_id: document.getElementById('new-dev-id').value.trim(),
-        device_name: document.getElementById('new-dev-name').value.trim(),
-        zone_id: document.getElementById('new-dev-zone').value,
-        microcontroller_type: document.getElementById('new-dev-mcu').value
-      });
-
-      if (res.success) {
-        document.getElementById('generic-modal').classList.remove('active');
-        this.showToast('Node registered.', 'optimal');
-        this.renderScreen('admin-devices');
-      } else {
-        alert(res.error || 'Failed to register node');
-      }
-    });
-  },
-
-  promptDeleteDevice(id) {
-    this.confirmAction(
-      `Delete Device ${id}?`,
-      `This action cannot be undone. Field node ${id} and all its telemetry will be removed.`,
-      async () => {
-        const res = await API.admin.deleteDevice(id);
-        if (res.success) {
-          this.showToast('Device removed.', 'optimal');
-          this.renderScreen('admin-devices');
-        }
-      }
-    );
   },
 
   // -------------------------------------------------------------
