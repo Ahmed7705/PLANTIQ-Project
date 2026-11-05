@@ -45,11 +45,16 @@ def create_app():
     app.register_blueprint(admin_bp, url_prefix='/api/admin')
     app.register_blueprint(ai_bp, url_prefix='/api/ai')
 
-    # History route alias
+    # History route aliases
     @app.route('/api/history', methods=['GET'])
     def history_alias():
         from backend.routes.reports_routes import get_historical_records
         return get_historical_records()
+
+    @app.route('/api/history/export', methods=['GET'])
+    def history_export_alias():
+        from backend.routes.reports_routes import export_historical_records_csv
+        return export_historical_records_csv()
 
     # Serve static uploaded files
     @app.route('/uploads/<path:filename>')

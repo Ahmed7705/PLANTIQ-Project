@@ -1,4 +1,4 @@
-from flask import Blueprint, jsonify
+from flask import Blueprint, jsonify, request
 from backend.db import query_db
 from backend.auth_utils import token_required
 
@@ -7,18 +7,26 @@ dashboard_bp = Blueprint('dashboard_bp', __name__)
 @dashboard_bp.route('/summary', methods=['GET'])
 @token_required
 def get_dashboard_summary():
-    """Returns overview statistics directly matching Report Figure 6-11."""
-    # 1. Average Soil Moisture and environmental metrics from latest readings
-    moisture_row = query_db("""
-        SELECT AVG(moisture_value) as avg_moisture, AVG(temperature) as avg_temp,
-               AVG(humidity) as avg_humidity, AVG(ec_salinity) as avg_ec
-        FROM sensor_data 
-        WHERE timestamp >= NOW() - INTERVAL 24 HOUR
-    """, one=True)
-    avg_moisture = round(float(moisture_row['avg_moisture'] or 45.0), 1) if moisture_row else 45.0
-    avg_temp = round(float(moisture_row['avg_temp'] or 28.0), 1) if moisture_row else 28.0
-    avg_humidity = round(float(moisture_row.get('avg_humidity') or 62.0), 1) if moisture_row else 62.0
-    avg_ec = round(float(moisture_row.get('avg_ec') or 1.85), 2) if moisture_row else 1.85
+    """Returns overview statistics directly matching Report Figure 6-11 with optional zone filter."""
+    zone_id = request.args.get('zone_id', 'all')
+
+    sensor_sql = """
+        SELECT AVG(sd.moisture_value) as avg_moisture, AVG(sd.temperature) as avg_temp,
+               AVG(sd.humidity) as avg_humidity, AVG(sd.ec_salinity) as avg_ec
+        FROM sensor_data sd
+        JOIN devices d ON sd.device_id = d.device_id
+        WHERE sd.timestamp >= NOW() - INTERVAL 24 HOUR
+    """
+    args = []
+    if zone_id and zone_id != 'all':
+        sensor_sql += " AND d.zone_id = %s"
+        args.append(zone_id)
+
+    moisture_row = query_db(sensor_sql, tuple(args), one=True)
+    avg_moisture = round(float(moisture_row['avg_moisture'] or 45.0), 1) if moisture_row and moisture_row.get('avg_moisture') else 45.0
+    avg_temp = round(float(moisture_row['avg_temp'] or 28.0), 1) if moisture_row and moisture_row.get('avg_temp') else 28.0
+    avg_humidity = round(float(moisture_row.get('avg_humidity') or 62.0), 1) if moisture_row and moisture_row.get('avg_humidity') else 62.0
+    avg_ec = round(float(moisture_row.get('avg_ec') or 1.85), 2) if moisture_row and moisture_row.get('avg_ec') else 1.85
 
     # 2. Crop Health Index from recent plant health inferences
     health_rows = query_db("""
@@ -33,7 +41,12 @@ def get_dashboard_summary():
         crop_health_index = 92  # baseline healthy benchmark
 
     # 3. Active alerts count
-    alerts_count_row = query_db("SELECT COUNT(*) as count FROM alerts WHERE status = 'ACTIVE'", one=True)
+    alert_sql = "SELECT COUNT(*) as count FROM alerts WHERE status = 'ACTIVE'"
+    alert_args = []
+    if zone_id and zone_id != 'all':
+        alert_sql += " AND zone_id = %s"
+        alert_args.append(zone_id)
+    alerts_count_row = query_db(alert_sql, tuple(alert_args), one=True)
     active_alerts = alerts_count_row['count'] if alerts_count_row else 0
 
     # 4. Check if demo mode is enabled in system settings
@@ -53,21 +66,34 @@ def get_dashboard_summary():
             'health_trend': '+5%',
             'active_alerts': active_alerts,
             'alerts_trend': '-2',
-            'is_demo_mode': is_demo
+            'is_demo_mode': is_demo,
+            'zone_id': zone_id
         }
     })
 
 @dashboard_bp.route('/moisture-trends', methods=['GET'])
 @token_required
 def get_moisture_trends():
-    """Returns past 24-hour soil moisture history for the dashboard chart."""
-    rows = query_db("""
-        SELECT DATE_FORMAT(timestamp, '%%H:%%i') as time_label, moisture_value, temperature, humidity, ec_salinity
-        FROM sensor_data
-        WHERE device_id = 'SN-101'
-        ORDER BY timestamp ASC
-        LIMIT 24
-    """)
+    """Returns soil moisture history with timeframe & zone support."""
+    timeframe = request.args.get('timeframe', '24h')
+    zone_id = request.args.get('zone_id', 'all')
+
+    interval = '24 HOUR' if timeframe == '24h' else ('7 DAY' if timeframe == '7d' else '30 DAY')
+    fmt = '%H:%i' if timeframe == '24h' else '%m/%d'
+
+    sql = f"""
+        SELECT DATE_FORMAT(sd.timestamp, %s) as time_label, sd.moisture_value, sd.temperature, sd.humidity, sd.ec_salinity
+        FROM sensor_data sd
+        JOIN devices d ON sd.device_id = d.device_id
+        WHERE sd.timestamp >= NOW() - INTERVAL {interval}
+    """
+    args = [fmt]
+    if zone_id and zone_id != 'all':
+        sql += " AND d.zone_id = %s"
+        args.append(zone_id)
+    sql += " ORDER BY sd.timestamp ASC LIMIT 24"
+
+    rows = query_db(sql, tuple(args))
     if not rows:
         # Fallback values if empty
         hours = [f"{h:02d}:00" for h in range(0, 24, 2)]
@@ -77,7 +103,9 @@ def get_moisture_trends():
     return jsonify({
         'success': True,
         'status': 'Optimal',
-        'points': rows
+        'points': rows,
+        'timeframe': timeframe,
+        'zone_id': zone_id
     })
 
 @dashboard_bp.route('/crop-health', methods=['GET'])

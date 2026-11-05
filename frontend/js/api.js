@@ -188,11 +188,11 @@ const API = {
 
   // --- Dashboard Endpoints ---
   dashboard: {
-    async getSummary() {
-      return await API.request('/dashboard/summary');
+    async getSummary(zoneId = 'all') {
+      return await API.request(`/dashboard/summary?zone_id=${zoneId}`);
     },
-    async getMoistureTrends() {
-      return await API.request('/dashboard/moisture-trends');
+    async getMoistureTrends(timeframe = '24h', zoneId = 'all') {
+      return await API.request(`/dashboard/moisture-trends?timeframe=${timeframe}&zone_id=${zoneId}`);
     },
     async getCropHealth() {
       return await API.request('/dashboard/crop-health');
@@ -334,8 +334,8 @@ const API = {
     async generate(period = 'week', zoneId = 'all') {
       return await API.request(`/reports/generate?period=${period}&zone_id=${zoneId}`);
     },
-    async getHistory(category = 'all', page = 1) {
-      return await API.request(`/history?category=${category}&page=${page}`);
+    async getHistory(category = 'all', timeframe = 'all', search = '', page = 1) {
+      return await API.request(`/reports/history?category=${category}&timeframe=${timeframe}&search=${encodeURIComponent(search)}&page=${page}`);
     },
     async exportCsv(period = 'week', zoneId = 'all') {
       const token = API.getToken();
@@ -348,6 +348,23 @@ const API = {
       const a = document.createElement('a');
       a.href = url;
       a.download = `PlantIQ_Agronomic_Telemetry_${period}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+      return { success: true };
+    },
+    async exportHistoryCsv(category = 'all', timeframe = 'all') {
+      const token = API.getToken();
+      const res = await fetch(`${API.BASE_URL}/reports/history/export?category=${category}&timeframe=${timeframe}`, {
+        headers: token ? { 'Authorization': `Bearer ${token}` } : {}
+      });
+      if (!res.ok) throw new Error('Export failed');
+      const blob = await res.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `PlantIQ_History_Logs_${category}_${timeframe}.csv`;
       document.body.appendChild(a);
       a.click();
       a.remove();

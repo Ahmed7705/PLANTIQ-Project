@@ -205,47 +205,187 @@ def export_report_csv():
 @reports_bp.route('/history', methods=['GET'])
 @token_required
 def get_historical_records():
-    """Returns combined historical audit of sensors, alerts, and detections with filters."""
+    """Returns combined historical audit of sensors, alerts, plant health, and detections with filters."""
     category = request.args.get('category', 'all').lower()
+    timeframe = request.args.get('timeframe', 'all').lower()
+    search = request.args.get('search', '').strip().lower()
     page = int(request.args.get('page', 1))
-    limit = int(request.args.get('limit', 20))
+    limit = int(request.args.get('limit', 25))
     offset = (page - 1) * limit
 
+    # Timeframe SQL conditions
+    time_cond_sd = ""
+    time_cond_ph = ""
+    time_cond_pd = ""
+    time_cond_al = ""
+
+    if timeframe == 'today':
+        time_cond_sd = " WHERE sd.timestamp >= NOW() - INTERVAL 24 HOUR"
+        time_cond_ph = " WHERE timestamp >= NOW() - INTERVAL 24 HOUR"
+        time_cond_pd = " WHERE timestamp >= NOW() - INTERVAL 24 HOUR"
+        time_cond_al = " WHERE timestamp >= NOW() - INTERVAL 24 HOUR"
+    elif timeframe == '7d':
+        time_cond_sd = " WHERE sd.timestamp >= NOW() - INTERVAL 7 DAY"
+        time_cond_ph = " WHERE timestamp >= NOW() - INTERVAL 7 DAY"
+        time_cond_pd = " WHERE timestamp >= NOW() - INTERVAL 7 DAY"
+        time_cond_al = " WHERE timestamp >= NOW() - INTERVAL 7 DAY"
+    elif timeframe == '30d':
+        time_cond_sd = " WHERE sd.timestamp >= NOW() - INTERVAL 30 DAY"
+        time_cond_ph = " WHERE timestamp >= NOW() - INTERVAL 30 DAY"
+        time_cond_pd = " WHERE timestamp >= NOW() - INTERVAL 30 DAY"
+        time_cond_al = " WHERE timestamp >= NOW() - INTERVAL 30 DAY"
+
+    # Query KPI counts
+    sensors_c = query_db(f"SELECT COUNT(*) as c FROM sensor_data sd {time_cond_sd}", one=True)['c']
+    diseases_c = query_db(f"SELECT COUNT(*) as c FROM plant_health {time_cond_ph}", one=True)['c']
+    pests_c = query_db(f"SELECT COUNT(*) as c FROM pest_detections {time_cond_pd}", one=True)['c']
+    alerts_c = query_db(f"SELECT COUNT(*) as c FROM alerts {time_cond_al}", one=True)['c']
+
+    # Build queries per category
     if category == 'sensors':
-        rows = query_db("""
-            SELECT 'SENSOR' as record_type, record_id as id, device_id as source,
-                   CONCAT('Moisture: ', moisture_value, '%%, Temp: ', temperature, '°C, pH: ', ph_level) as summary,
-                   'INFO' as badge_level, timestamp
-            FROM sensor_data
-            ORDER BY timestamp DESC LIMIT %s OFFSET %s
-        """, (limit, offset))
-    elif category == 'detections':
-        rows = query_db("""
-            SELECT 'PEST' as record_type, detection_id as id, camera_name as source,
-                   CONCAT(pest_type, ' (', confidence, '%%) - ', threat_level) as summary,
-                   threat_level as badge_level, timestamp
-            FROM pest_detections
-            ORDER BY timestamp DESC LIMIT %s OFFSET %s
-        """, (limit, offset))
+        sql = f"""
+            SELECT 'SENSOR' as record_type, sd.record_id as id, d.device_name as source,
+                   CONCAT('Moisture: ', sd.moisture_value, '%%, Temp: ', sd.temperature, '°C, pH: ', sd.ph_level, ', EC: ', sd.ec_salinity, ' mS/cm') as summary,
+                   'OPTIMAL' as badge_level, sd.timestamp
+            FROM sensor_data sd
+            JOIN devices d ON sd.device_id = d.device_id
+            {time_cond_sd}
+            ORDER BY sd.timestamp DESC LIMIT %s OFFSET %s
+        """
+        rows = query_db(sql, (limit, offset))
+        total_matched = sensors_c
+
     elif category == 'diseases':
-        rows = query_db("""
-            SELECT 'DISEASE' as record_type, health_id as id, plant_type as source,
-                   CONCAT(disease_name, ' (', confidence, '%%) - ', health_status) as summary,
+        sql = f"""
+            SELECT 'DISEASE' as record_type, health_id as id, COALESCE(plant_type, 'Foliage') as source,
+                   CONCAT(disease_name, ' (', ROUND(confidence), '%%) - ', health_status) as summary,
                    health_status as badge_level, timestamp
             FROM plant_health
+            {time_cond_ph}
             ORDER BY timestamp DESC LIMIT %s OFFSET %s
-        """, (limit, offset))
-    else:
-        # Combined alerts & detections
-        rows = query_db("""
+        """
+        rows = query_db(sql, (limit, offset))
+        total_matched = diseases_c
+
+    elif category == 'detections' or category == 'pests':
+        sql = f"""
+            SELECT 'PEST' as record_type, detection_id as id, camera_name as source,
+                   CONCAT(pest_type, ' (', ROUND(confidence), '%%) - Threat: ', threat_level) as summary,
+                   threat_level as badge_level, timestamp
+            FROM pest_detections
+            {time_cond_pd}
+            ORDER BY timestamp DESC LIMIT %s OFFSET %s
+        """
+        rows = query_db(sql, (limit, offset))
+        total_matched = pests_c
+
+    elif category == 'alerts':
+        sql = f"""
             SELECT 'ALERT' as record_type, alert_id as id, COALESCE(device_id, 'SYSTEM') as source,
                    title as summary, severity as badge_level, timestamp
             FROM alerts
+            {time_cond_al}
+            ORDER BY timestamp DESC LIMIT %s OFFSET %s
+        """
+        rows = query_db(sql, (limit, offset))
+        total_matched = alerts_c
+
+    else:
+        # All combined
+        sql = f"""
+            SELECT 'SENSOR' as record_type, sd.record_id as id, d.device_name as source,
+                   CONCAT('Moisture: ', sd.moisture_value, '%%, Temp: ', sd.temperature, '°C, pH: ', sd.ph_level) as summary,
+                   'OPTIMAL' as badge_level, sd.timestamp
+            FROM sensor_data sd
+            JOIN devices d ON sd.device_id = d.device_id
+            {time_cond_sd}
+            UNION ALL
+            SELECT 'DISEASE' as record_type, health_id as id, COALESCE(plant_type, 'Foliage') as source,
+                   CONCAT(disease_name, ' (', ROUND(confidence), '%%)') as summary,
+                   health_status as badge_level, timestamp
+            FROM plant_health
+            {time_cond_ph}
             UNION ALL
             SELECT 'PEST' as record_type, detection_id as id, camera_name as source,
-                   CONCAT(pest_type, ' (', confidence, '%%)') as summary, threat_level as badge_level, timestamp
+                   CONCAT(pest_type, ' (', ROUND(confidence), '%%)') as summary,
+                   threat_level as badge_level, timestamp
             FROM pest_detections
+            {time_cond_pd}
+            UNION ALL
+            SELECT 'ALERT' as record_type, alert_id as id, COALESCE(device_id, 'SYSTEM') as source,
+                   title as summary, severity as badge_level, timestamp
+            FROM alerts
+            {time_cond_al}
             ORDER BY timestamp DESC LIMIT %s OFFSET %s
-        """, (limit, offset))
+        """
+        rows = query_db(sql, (limit, offset))
+        total_matched = sensors_c + diseases_c + pests_c + alerts_c
 
-    return jsonify({'success': True, 'records': rows, 'page': page, 'limit': limit})
+    # In-memory filter if search keyword is provided
+    if search:
+        rows = [r for r in rows if search in str(r.get('summary', '')).lower() or search in str(r.get('source', '')).lower()]
+
+    return jsonify({
+        'success': True,
+        'records': rows,
+        'total': total_matched,
+        'page': page,
+        'limit': limit,
+        'counts': {
+            'total': sensors_c + diseases_c + pests_c + alerts_c,
+            'sensors': sensors_c,
+            'diseases': diseases_c,
+            'pests': pests_c,
+            'alerts': alerts_c
+        }
+    })
+
+@reports_bp.route('/history/export', methods=['GET'])
+@token_required
+def export_historical_records_csv():
+    """Exports historical events as CSV file."""
+    category = request.args.get('category', 'all').lower()
+    timeframe = request.args.get('timeframe', 'all').lower()
+
+    # Timeframe condition
+    cond = ""
+    if timeframe == 'today':
+        cond = "WHERE timestamp >= NOW() - INTERVAL 24 HOUR"
+    elif timeframe == '7d':
+        cond = "WHERE timestamp >= NOW() - INTERVAL 7 DAY"
+    elif timeframe == '30d':
+        cond = "WHERE timestamp >= NOW() - INTERVAL 30 DAY"
+
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow(['Timestamp', 'Type', 'Source', 'Summary & Description', 'Severity / Status'])
+
+    if category == 'sensors':
+        rows = query_db(f"SELECT sd.timestamp, 'SENSOR' as type, d.device_name as source, CONCAT('Moisture: ', sd.moisture_value, '%%, Temp: ', sd.temperature, 'C, pH: ', sd.ph_level) as summary, 'OPTIMAL' as status FROM sensor_data sd JOIN devices d ON sd.device_id = d.device_id {cond.replace('timestamp', 'sd.timestamp')} ORDER BY sd.timestamp DESC LIMIT 1000")
+    elif category == 'diseases':
+        rows = query_db(f"SELECT timestamp, 'DISEASE' as type, plant_type as source, CONCAT(disease_name, ' (', ROUND(confidence), '%%)') as summary, health_status as status FROM plant_health {cond} ORDER BY timestamp DESC LIMIT 1000")
+    elif category == 'pests':
+        rows = query_db(f"SELECT timestamp, 'PEST' as type, camera_name as source, CONCAT(pest_type, ' (', ROUND(confidence), '%%)') as summary, threat_level as status FROM pest_detections {cond} ORDER BY timestamp DESC LIMIT 1000")
+    elif category == 'alerts':
+        rows = query_db(f"SELECT timestamp, 'ALERT' as type, device_id as source, title as summary, severity as status FROM alerts {cond} ORDER BY timestamp DESC LIMIT 1000")
+    else:
+        rows = query_db(f"""
+            SELECT sd.timestamp, 'SENSOR' as type, d.device_name as source, CONCAT('Moisture: ', sd.moisture_value, '%%, Temp: ', sd.temperature, 'C') as summary, 'OPTIMAL' as status FROM sensor_data sd JOIN devices d ON sd.device_id = d.device_id {cond.replace('timestamp', 'sd.timestamp')}
+            UNION ALL
+            SELECT timestamp, 'DISEASE' as type, plant_type as source, disease_name as summary, health_status as status FROM plant_health {cond}
+            UNION ALL
+            SELECT timestamp, 'PEST' as type, camera_name as source, pest_type as summary, threat_level as status FROM pest_detections {cond}
+            UNION ALL
+            SELECT timestamp, 'ALERT' as type, device_id as source, title as summary, severity as status FROM alerts {cond}
+            ORDER BY timestamp DESC LIMIT 1500
+        """)
+
+    for r in rows:
+        writer.writerow([r['timestamp'], r['type'], r['source'] or 'System', r['summary'], r['status']])
+
+    filename = f"PlantIQ_History_Logs_{category}_{timeframe}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv"
+    return Response(
+        output.getvalue(),
+        mimetype="text/csv",
+        headers={"Content-Disposition": f"attachment; filename={filename}"}
+    )

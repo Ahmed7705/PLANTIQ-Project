@@ -2187,9 +2187,14 @@ const App = {
   async renderDashboard(container) {
     container.innerHTML = this.getLoadingHTML();
 
+    const activeZone = this.activeDashboardZone || 'all';
+    const moistureTf = this.activeDashboardMoistureTf || '24h';
+    const isAr = I18N.isArabic();
+    const isAdmin = this.currentUser && this.currentUser.role === 'ADMIN';
+
     const [summaryRes, trendsRes, healthRes, alertsRes] = await Promise.all([
-      API.dashboard.getSummary(),
-      API.dashboard.getMoistureTrends(),
+      API.dashboard.getSummary(activeZone),
+      API.dashboard.getMoistureTrends(moistureTf, activeZone),
       API.dashboard.getCropHealth(),
       API.dashboard.getRecentAlerts()
     ]);
@@ -2197,6 +2202,7 @@ const App = {
     const s = summaryRes.summary || {
       avg_soil_moisture: 45.0,
       current_temperature: 28.0,
+      current_humidity: 62.0,
       crop_health_index: 92,
       active_alerts: 3
     };
@@ -2216,21 +2222,69 @@ const App = {
     const maxVal = 60;
     const minVal = 25;
     const coords = points.map((p, idx) => {
-      const x = (idx / (points.length - 1)) * chartW;
+      const x = points.length > 1 ? (idx / (points.length - 1)) * chartW : chartW / 2;
       const y = chartH - ((p.moisture_value - minVal) / (maxVal - minVal)) * chartH;
       return `${x},${y}`;
     }).join(' ');
 
     container.innerHTML = `
-      <!-- Subheader with Export Button -->
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+      <!-- Subheader with Filters & Quick Controls -->
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 14px;">
         <div>
-          <h2 style="font-size: 1.75rem; font-weight: 800;">${I18N.t('welcome_user')}, ${this.currentUser ? this.currentUser.name : (I18N.currentLang === 'ar' ? 'المزارع' : 'User')}</h2>
-          <p style="color: var(--text-muted); font-size: 0.9rem;" data-i18n="dash_sub">${I18N.t('dash_sub')}</p>
+          <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
+            <h2 style="font-size: 1.75rem; font-weight: 800; margin: 0;">${I18N.t('welcome_user')}, ${this.currentUser ? this.currentUser.name : (isAr ? 'المزارع' : 'User')}</h2>
+            <span class="badge ${isAdmin ? 'badge-warning' : 'badge-optimal'}">${isAdmin ? (isAr ? 'المشرف العام' : 'Administrator') : (isAr ? 'مزارع ذكي' : 'Smart Farmer')}</span>
+          </div>
+          <p style="color: var(--text-muted); font-size: 0.9rem; margin: 0;" data-i18n="dash_sub">${I18N.t('dash_sub')}</p>
         </div>
-        <button class="btn btn-primary" onclick="App.navigate('reports')" data-i18n="export_report">
-          ${Icons.download} ${I18N.t('export_report')}
-        </button>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+          <select class="form-select" style="width: 140px;" onchange="App.filterDashboardZone(this.value)">
+            <option value="all" ${activeZone === 'all' ? 'selected' : ''}>${I18N.t('all_zones')}</option>
+            <option value="1" ${activeZone === '1' ? 'selected' : ''}>Zone A</option>
+            <option value="3" ${activeZone === '3' ? 'selected' : ''}>Zone B</option>
+            <option value="4" ${activeZone === '4' ? 'selected' : ''}>Zone C</option>
+          </select>
+          <button class="btn btn-secondary" onclick="App.renderScreen('dashboard')" title="${I18N.t('refresh')}">
+            ${Icons.refresh} <span>${I18N.t('refresh')}</span>
+          </button>
+          <button class="btn btn-primary" onclick="App.openReportPrintModal()" style="display: flex; align-items: center; gap: 6px;">
+            ${Icons.download} <span>${I18N.t('export_report')}</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Quick Operations Bar (Action Buttons per User Role) -->
+      <div class="card" style="margin-bottom: 20px; padding: 14px 18px; background: var(--bg-surface-elevated);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
+          <strong style="font-size: 0.88rem; color: var(--text-main); display: flex; align-items: center; gap: 6px;">
+            ${Icons.activity} ${I18N.t('quick_actions')}
+          </strong>
+          ${isAdmin ? `
+            <span style="font-size: 0.75rem; color: #D97706; font-weight: 700;">★ ${I18N.t('admin_shortcuts')}</span>
+          ` : ''}
+        </div>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+          <button class="btn btn-sm btn-secondary" onclick="App.navigate('plant-health')" style="display: flex; align-items: center; gap: 6px;">
+            ${Icons.plantHealth} <span>${isAr ? 'فحص صحة نبات' : 'Scan Plant Health'}</span>
+          </button>
+          <button class="btn btn-sm btn-secondary" onclick="App.openIrrigationModal('${activeZone !== 'all' ? activeZone : '1'}')" style="display: flex; align-items: center; gap: 6px;">
+            ${Icons.droplet} <span>${isAr ? 'بدء دورة ري' : 'Irrigate Zone'}</span>
+          </button>
+          <button class="btn btn-sm btn-secondary" onclick="App.openSoilPrescriptionModal()" style="display: flex; align-items: center; gap: 6px;">
+            ${Icons.sparkles} <span>${isAr ? 'وصفة التسميد الذكية' : 'AI Prescription'}</span>
+          </button>
+          <button class="btn btn-sm btn-secondary" onclick="App.navigate('ai-chat')" style="display: flex; align-items: center; gap: 6px;">
+            ${Icons.bot} <span>${isAr ? 'استشارة الخبير' : 'AI Agronomist'}</span>
+          </button>
+          ${isAdmin ? `
+            <button class="btn btn-sm btn-secondary" onclick="App.navigate('admin-users')" style="display: flex; align-items: center; gap: 6px; border-color: #F59E0B;">
+              ${Icons.user} <span>${isAr ? 'إدارة المستخدمين' : 'Manage Users'}</span>
+            </button>
+            <button class="btn btn-sm btn-secondary" onclick="App.navigate('admin-devices')" style="display: flex; align-items: center; gap: 6px; border-color: #F59E0B;">
+              ${Icons.cpu} <span>${isAr ? 'سجل العقد' : 'Device Registry'}</span>
+            </button>
+          ` : ''}
+        </div>
       </div>
 
       <!-- KPI Grid (4 Cards Matching Figure 6-11) -->
@@ -2282,13 +2336,20 @@ const App = {
 
       <!-- Center Charts Row (Moisture History + Crop Health Donut) -->
       <div class="grid-2-col">
-        <!-- 24h Moisture Line Chart Card -->
+        <!-- Moisture Line Chart Card with Timeframe Selector -->
         <div class="card">
           <div class="card-header">
             <div>
               <div class="card-title" data-i18n="soil_moisture_history">${I18N.t('soil_moisture_history')}</div>
             </div>
-            <span class="badge badge-optimal" data-i18n="optimal">${I18N.t('optimal')}</span>
+            <div style="display: flex; gap: 8px; align-items: center;">
+              <select class="form-select" style="width: 110px; font-size: 0.8rem; padding: 4px 8px;" onchange="App.filterDashboardMoistureTimeframe(this.value)">
+                <option value="24h" ${moistureTf === '24h' ? 'selected' : ''}>${isAr ? '24 ساعة' : '24 Hours'}</option>
+                <option value="7d" ${moistureTf === '7d' ? 'selected' : ''}>${isAr ? '7 أيام' : '7 Days'}</option>
+                <option value="30d" ${moistureTf === '30d' ? 'selected' : ''}>${isAr ? '30 يوماً' : '30 Days'}</option>
+              </select>
+              <span class="badge badge-optimal" data-i18n="optimal">${I18N.t('optimal')}</span>
+            </div>
           </div>
 
           <div style="width: 100%; height: 180px; position: relative;">
@@ -2296,7 +2357,7 @@ const App = {
               <polyline fill="none" stroke="#10B981" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="${coords}" />
               <!-- Points -->
               ${points.map((p, idx) => {
-                const x = (idx / (points.length - 1)) * chartW;
+                const x = points.length > 1 ? (idx / (points.length - 1)) * chartW : chartW / 2;
                 const y = chartH - ((p.moisture_value - minVal) / (maxVal - minVal)) * chartH;
                 return `<circle cx="${x}" cy="${y}" r="4" fill="#10B981" />`;
               }).join('')}
@@ -2343,7 +2404,7 @@ const App = {
           ${alerts.slice(0, 3).map(a => {
             const ta = I18N.translateAlert(a);
             return `
-            <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background-color: var(--bg-surface-elevated); border-radius: var(--radius-md);">
+            <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background-color: var(--bg-surface-elevated); border-radius: var(--radius-md); flex-wrap: wrap; gap: 8px;">
               <div style="display: flex; align-items: center; gap: 14px;">
                 <div class="kpi-icon-pill ${a.severity === 'CRITICAL' ? 'red' : (a.severity === 'WARNING' ? 'amber' : 'blue')}" style="width: 36px; height: 36px;">
                   ${a.alert_type === 'PEST_DETECTED' ? Icons.pest : (a.alert_type === 'LOW_MOISTURE' ? Icons.droplet : Icons.plantHealth)}
@@ -2353,12 +2414,29 @@ const App = {
                   <div style="font-size: 0.82rem; color: var(--text-muted);">${ta.description}</div>
                 </div>
               </div>
-              <div style="font-size: 0.8rem; color: var(--text-dim); white-space: nowrap;">${(a.timestamp || '').substring(11, 16)}</div>
+              <div style="display: flex; align-items: center; gap: 10px;">
+                <div style="font-size: 0.8rem; color: var(--text-dim); white-space: nowrap;">${(a.timestamp || '').substring(11, 16)}</div>
+                ${a.status === 'ACTIVE' ? `
+                  <button class="btn btn-sm btn-secondary" onclick="event.stopPropagation(); App.resolveAlert(${a.alert_id})" style="font-size: 0.75rem; padding: 4px 8px;">
+                    ${Icons.check} <span>${I18N.t('mark_resolved')}</span>
+                  </button>
+                ` : ''}
+              </div>
             </div>
           `;}).join('')}
         </div>
       </div>
     `;
+  },
+
+  filterDashboardZone(val) {
+    this.activeDashboardZone = val;
+    this.renderDashboard(document.getElementById('app-viewport'));
+  },
+
+  filterDashboardMoistureTimeframe(val) {
+    this.activeDashboardMoistureTf = val;
+    this.renderDashboard(document.getElementById('app-viewport'));
   },
 
   // -------------------------------------------------------------
@@ -4238,23 +4316,90 @@ const App = {
   async renderHistory(container) {
     container.innerHTML = this.getLoadingHTML();
 
-    const res = await API.reports.getHistory('all');
+    const cat = this.activeHistoryCategory || 'all';
+    const tf = this.activeHistoryTimeframe || 'all';
+    const search = this.activeHistorySearch || '';
+    const page = this.activeHistoryPage || 1;
+    const isAr = I18N.isArabic();
+
+    const res = await API.reports.getHistory(cat, tf, search, page);
     const records = res.records || [];
+    const counts = res.counts || { total: records.length, sensors: 0, diseases: 0, pests: 0, alerts: 0 };
+    this.cachedHistoryRecords = records;
 
     container.innerHTML = `
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 14px;">
         <div>
           <h2 style="font-size: 1.75rem; font-weight: 800;" data-i18n="history_title">${I18N.t('history_title')}</h2>
           <p style="color: var(--text-muted); font-size: 0.9rem;" data-i18n="history_sub">${I18N.t('history_sub')}</p>
         </div>
-        <select class="form-select" style="width: 180px;" onchange="App.filterHistoryCategory(this.value)">
-          <option value="all">${I18N.t('cat_all')}</option>
-          <option value="sensors">${I18N.t('cat_sensors')}</option>
-          <option value="detections">${I18N.t('cat_detections')}</option>
-          <option value="diseases">${I18N.t('cat_diseases')}</option>
-        </select>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+          <button class="btn btn-secondary" onclick="App.exportHistoryCsv()" style="display: flex; align-items: center; gap: 6px;">
+            ${Icons.download} <span>${I18N.t('export_history_csv')}</span>
+          </button>
+          <button class="btn btn-secondary" onclick="App.renderHistory(document.getElementById('app-viewport'))" title="${I18N.t('refresh')}">
+            ${Icons.refresh} <span>${I18N.t('refresh')}</span>
+          </button>
+        </div>
       </div>
 
+      <!-- KPI Analytics Cards Row -->
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px;">
+        <div class="card kpi-card" style="padding: 14px; border-inline-start: 4px solid var(--primary); background: var(--bg-surface-elevated);">
+          <div style="font-size: 0.78rem; color: var(--text-dim);">${I18N.t('stat_total_events')}</div>
+          <div style="font-size: 1.55rem; font-weight: 800; color: var(--primary); margin-top: 2px;">${counts.total}</div>
+        </div>
+        <div class="card kpi-card" style="padding: 14px; border-inline-start: 4px solid #0284C7; background: var(--bg-surface-elevated);">
+          <div style="font-size: 0.78rem; color: var(--text-dim);">${I18N.t('stat_sensor_events')}</div>
+          <div style="font-size: 1.55rem; font-weight: 800; color: #0284C7; margin-top: 2px;">${counts.sensors}</div>
+        </div>
+        <div class="card kpi-card" style="padding: 14px; border-inline-start: 4px solid #10B981; background: var(--bg-surface-elevated);">
+          <div style="font-size: 0.78rem; color: var(--text-dim);">${I18N.t('stat_health_scans')}</div>
+          <div style="font-size: 1.55rem; font-weight: 800; color: #10B981; margin-top: 2px;">${counts.diseases}</div>
+        </div>
+        <div class="card kpi-card" style="padding: 14px; border-inline-start: 4px solid #F59E0B; background: var(--bg-surface-elevated);">
+          <div style="font-size: 0.78rem; color: var(--text-dim);">${I18N.t('stat_pest_events')}</div>
+          <div style="font-size: 1.55rem; font-weight: 800; color: #F59E0B; margin-top: 2px;">${counts.pests + counts.alerts}</div>
+        </div>
+      </div>
+
+      <!-- Controls & Filter Toolbar Card -->
+      <div class="card" style="margin-bottom: 20px; padding: 14px 18px;">
+        <div style="display: flex; gap: 12px; flex-wrap: wrap; align-items: center; justify-content: space-between;">
+          <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center; flex: 1; min-width: 260px;">
+            <!-- Category Filter -->
+            <select class="form-select" style="width: 170px;" onchange="App.filterHistoryCategory(this.value)">
+              <option value="all" ${cat === 'all' ? 'selected' : ''}>${I18N.t('cat_all')}</option>
+              <option value="sensors" ${cat === 'sensors' ? 'selected' : ''}>${I18N.t('cat_sensors')}</option>
+              <option value="diseases" ${cat === 'diseases' ? 'selected' : ''}>${I18N.t('cat_diseases')}</option>
+              <option value="pests" ${cat === 'pests' ? 'selected' : ''}>${I18N.t('cat_detections')}</option>
+              <option value="alerts" ${cat === 'alerts' ? 'selected' : ''}>${I18N.t('cat_alerts')}</option>
+            </select>
+
+            <!-- Timeframe Filter -->
+            <select class="form-select" style="width: 150px;" onchange="App.filterHistoryTimeframe(this.value)">
+              <option value="all" ${tf === 'all' ? 'selected' : ''}>${I18N.t('tf_all')}</option>
+              <option value="today" ${tf === 'today' ? 'selected' : ''}>${I18N.t('tf_today')}</option>
+              <option value="7d" ${tf === '7d' ? 'selected' : ''}>${I18N.t('tf_7d')}</option>
+              <option value="30d" ${tf === '30d' ? 'selected' : ''}>${I18N.t('tf_30d')}</option>
+            </select>
+
+            <!-- Search Field -->
+            <div style="position: relative; flex: 1; min-width: 180px;">
+              <input type="text" class="form-input" style="padding-inline-start: 32px;" value="${search}" placeholder="${I18N.t('search_events_placeholder')}" oninput="App.debounceHistorySearch(this.value)">
+              <div style="position: absolute; inset-inline-start: 10px; top: 50%; transform: translateY(-50%); color: var(--text-dim); pointer-events: none;">
+                ${Icons.search}
+              </div>
+            </div>
+          </div>
+
+          <div style="font-size: 0.85rem; color: var(--text-dim);">
+            ${isAr ? `عرض ${records.length} من أصل ${counts.total} حدث` : `Showing ${records.length} of ${counts.total} events`}
+          </div>
+        </div>
+      </div>
+
+      <!-- History Table Card -->
       <div class="card">
         <div class="table-responsive">
           <table class="data-table">
@@ -4265,18 +4410,49 @@ const App = {
                 <th>${I18N.t('summary_event')}</th>
                 <th>${I18N.t('status')}</th>
                 <th>${I18N.t('timestamp')}</th>
+                <th style="text-align: center;">${I18N.t('actions')}</th>
               </tr>
             </thead>
             <tbody>
-              ${records.map(r => `
+              ${records.length > 0 ? records.map((r, idx) => {
+                const badgeClass = (r.badge_level === 'CRITICAL' || r.badge_level === 'HIGH' || r.badge_level === 'DISEASED')
+                  ? 'badge-critical'
+                  : ((r.badge_level === 'WARNING' || r.badge_level === 'MEDIUM' || r.badge_level === 'AT_RISK')
+                    ? 'badge-warning'
+                    : 'badge-optimal');
+
+                const icon = r.record_type === 'SENSOR' 
+                  ? Icons.droplet 
+                  : (r.record_type === 'DISEASE' 
+                    ? Icons.plantHealth 
+                    : (r.record_type === 'PEST' ? Icons.pest : Icons.alertTriangle));
+
+                return `
+                  <tr>
+                    <td>
+                      <div style="display: flex; align-items: center; gap: 8px;">
+                        <span style="color: var(--primary); display: flex;">${icon}</span>
+                        <strong>${I18N.translateRecordType(r.record_type)}</strong>
+                      </div>
+                    </td>
+                    <td><span style="font-weight: 600; color: var(--text-main);">${r.source || 'System'}</span></td>
+                    <td style="line-height: 1.4; font-size: 0.88rem;">${r.summary}</td>
+                    <td><span class="badge ${badgeClass}">${I18N.translateStatus(r.badge_level)}</span></td>
+                    <td style="color: var(--text-dim); font-size: 0.82rem; white-space: nowrap;">${r.timestamp ? r.timestamp.substring(0, 19) : ''}</td>
+                    <td style="text-align: center;">
+                      <button class="btn btn-sm btn-secondary" onclick="App.openHistoryDetailsModal(${idx})" title="${isAr ? 'معاينة التفاصيل' : 'View Details'}">
+                        ${Icons.document} <span>${isAr ? 'معاينة' : 'Details'}</span>
+                      </button>
+                    </td>
+                  </tr>
+                `;
+              }).join('') : `
                 <tr>
-                  <td><strong>${I18N.translateRecordType(r.record_type)}</strong></td>
-                  <td>${r.source}</td>
-                  <td>${r.summary}</td>
-                  <td><span class="badge ${r.badge_level === 'CRITICAL' ? 'badge-critical' : (r.badge_level === 'WARNING' ? 'badge-warning' : 'badge-optimal')}">${I18N.translateStatus(r.badge_level)}</span></td>
-                  <td style="color: var(--text-dim);">${r.timestamp ? r.timestamp.substring(0, 19) : ''}</td>
+                  <td colspan="6" style="text-align: center; padding: 32px; color: var(--text-dim);">
+                    ${isAr ? 'لا توجد سجلات مطابقة لمعايير البحث والتصفية المحددة.' : 'No historical logs matched the selected criteria.'}
+                  </td>
                 </tr>
-              `).join('')}
+              `}
             </tbody>
           </table>
         </div>
@@ -4284,20 +4460,109 @@ const App = {
     `;
   },
 
-  async filterHistoryCategory(cat) {
-    const res = await API.reports.getHistory(cat);
-    const tbody = document.querySelector('.data-table tbody');
-    if (tbody) {
-      tbody.innerHTML = (res.records || []).map(r => `
-        <tr>
-          <td><strong>${r.record_type}</strong></td>
-          <td>${r.source}</td>
-          <td>${r.summary}</td>
-          <td><span class="badge badge-info">${r.badge_level}</span></td>
-          <td style="color: var(--text-dim);">${r.timestamp ? r.timestamp.substring(0, 19) : ''}</td>
-        </tr>
-      `).join('');
+  filterHistoryCategory(cat) {
+    this.activeHistoryCategory = cat;
+    this.renderHistory(document.getElementById('app-viewport'));
+  },
+
+  filterHistoryTimeframe(tf) {
+    this.activeHistoryTimeframe = tf;
+    this.renderHistory(document.getElementById('app-viewport'));
+  },
+
+  debounceHistorySearch(val) {
+    clearTimeout(this._historySearchTimer);
+    this._historySearchTimer = setTimeout(() => {
+      this.activeHistorySearch = val;
+      this.renderHistory(document.getElementById('app-viewport'));
+    }, 300);
+  },
+
+  async exportHistoryCsv() {
+    const isAr = I18N.isArabic();
+    const cat = this.activeHistoryCategory || 'all';
+    const tf = this.activeHistoryTimeframe || 'all';
+    try {
+      this.showToast(isAr ? 'جاري تجهيز وتصدير سجل الأحداث...' : 'Generating history logs CSV export...', 'info');
+      await API.reports.exportHistoryCsv(cat, tf);
+      this.showToast(isAr ? 'تم تنزيل ملف السجل بنجاح.' : 'History CSV downloaded successfully.', 'optimal');
+    } catch (e) {
+      this.showToast(isAr ? 'تعذر تنزيل ملف السجل.' : 'Failed to export history CSV.', 'critical');
     }
+  },
+
+  openHistoryDetailsModal(idx) {
+    const isAr = I18N.isArabic();
+    const records = this.cachedHistoryRecords || [];
+    const r = records[idx];
+    if (!r) return;
+
+    const modal = document.getElementById('generic-modal');
+    const box = document.getElementById('generic-modal-box');
+    if (!modal || !box) return;
+
+    const badgeClass = (r.badge_level === 'CRITICAL' || r.badge_level === 'HIGH' || r.badge_level === 'DISEASED')
+      ? 'badge-critical'
+      : ((r.badge_level === 'WARNING' || r.badge_level === 'MEDIUM' || r.badge_level === 'AT_RISK')
+        ? 'badge-warning'
+        : 'badge-optimal');
+
+    box.innerHTML = `
+      <div class="modal-header">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <h3 class="modal-title">${I18N.t('event_details_modal')}</h3>
+        </div>
+        <button class="modal-close-btn" onclick="document.getElementById('generic-modal').classList.remove('active')">&times;</button>
+      </div>
+
+      <div style="padding: 12px 0;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+          <span style="font-size: 1.15rem; font-weight: 800; color: var(--text-main);">${I18N.translateRecordType(r.record_type)}</span>
+          <span class="badge ${badgeClass}">${I18N.translateStatus(r.badge_level)}</span>
+        </div>
+
+        <div style="background: var(--bg-surface-elevated); padding: 14px 16px; border-radius: var(--radius-md); border: 1px solid var(--border-color); margin-bottom: 16px; line-height: 1.6; font-size: 0.95rem;">
+          <strong style="display: block; color: var(--text-dim); font-size: 0.78rem; margin-bottom: 4px;">${isAr ? 'تفاصيل السجل والقياس:' : 'Log Summary:'}</strong>
+          ${r.summary}
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 18px; font-size: 0.85rem;">
+          <div style="background: var(--bg-surface); padding: 10px; border-radius: var(--radius-sm); border: 1px solid var(--border-color);">
+            <span style="color: var(--text-dim); display: block; font-size: 0.75rem;">${isAr ? 'المصدر / العقدة' : 'Source Node'}:</span>
+            <strong style="color: var(--text-main);">${r.source || 'Central System'}</strong>
+          </div>
+          <div style="background: var(--bg-surface); padding: 10px; border-radius: var(--radius-sm); border: 1px solid var(--border-color);">
+            <span style="color: var(--text-dim); display: block; font-size: 0.75rem;">${isAr ? 'التوقيت المسجل' : 'Recorded Timestamp'}:</span>
+            <strong style="color: var(--text-main);">${r.timestamp || 'Just now'}</strong>
+          </div>
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 10px; border-top: 1px solid var(--border-color); padding-top: 14px;">
+          <button type="button" class="btn btn-secondary" onclick="document.getElementById('generic-modal').classList.remove('active')">
+            ${isAr ? 'إغلاق' : 'Close'}
+          </button>
+          ${r.record_type === 'SENSOR' ? `
+            <button type="button" class="btn btn-primary" onclick="document.getElementById('generic-modal').classList.remove('active'); App.navigate('soil');">
+              ${isAr ? 'الانتقال لشاشة التربة ←' : 'Go to Soil Screen →'}
+            </button>
+          ` : (r.record_type === 'ALERT' ? `
+            <button type="button" class="btn btn-primary" onclick="document.getElementById('generic-modal').classList.remove('active'); App.navigate('alerts');">
+              ${isAr ? 'الانتقال لمركز التنبيهات ←' : 'Go to Alerts Center →'}
+            </button>
+          ` : (r.record_type === 'PEST' ? `
+            <button type="button" class="btn btn-primary" onclick="document.getElementById('generic-modal').classList.remove('active'); App.navigate('pest');">
+              ${isAr ? 'الانتقال لشاشة الآفات ←' : 'Go to Pest Control →'}
+            </button>
+          ` : `
+            <button type="button" class="btn btn-primary" onclick="document.getElementById('generic-modal').classList.remove('active'); App.navigate('plant-health');">
+              ${isAr ? 'الانتقال لفحص النبات ←' : 'Go to Plant Health →'}
+            </button>
+          `))}
+        </div>
+      </div>
+    `;
+
+    modal.classList.add('active');
   },
 
   // -------------------------------------------------------------
