@@ -39,7 +39,7 @@ class Config:
     SMTP_HOST = os.getenv('SMTP_HOST', 'smtp.resend.com')
     SMTP_PORT = _env_int('SMTP_PORT', 465)
     SMTP_USER = os.getenv('SMTP_USER', 'resend')
-    SMTP_PASS = os.getenv('SMTP_PASS', '')
+    SMTP_PASS = os.getenv('SMTP_PASS') or os.getenv('RESEND_API_KEY', '')
 
     # Google Gemini AI Configuration
     GEMINI_API_KEY = os.getenv('GEMINI_API_KEY', '')
