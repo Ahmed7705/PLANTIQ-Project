@@ -850,16 +850,16 @@ const App = {
                 <!-- Clean, Elegant Minimal Switcher Tabs (Zero Obscuring Text Cards) -->
                 <div class="showcase-nav-pills">
                   <button class="showcase-tab active" data-idx="0" title="IoT Station">
-                    <span class="tab-indicator"></span> 📡 <span>${I18N.currentLang === 'ar' ? 'محطة الحقل' : 'IoT Station'}</span>
+                    <span class="tab-indicator"></span> ${Icons.devices} <span>${I18N.currentLang === 'ar' ? 'محطة الحقل' : 'IoT Station'}</span>
                   </button>
                   <button class="showcase-tab" data-idx="1" title="Foliar AI">
-                    <span class="tab-indicator"></span> 🍃 <span>${I18N.currentLang === 'ar' ? 'فحص الأوراق' : 'Foliar AI'}</span>
+                    <span class="tab-indicator"></span> ${Icons.leaf} <span>${I18N.currentLang === 'ar' ? 'فحص الأوراق' : 'Foliar AI'}</span>
                   </button>
                   <button class="showcase-tab" data-idx="2" title="Field Monitor">
-                    <span class="tab-indicator"></span> 🌾 <span>${I18N.currentLang === 'ar' ? 'مراقبة الحقل' : 'Field Monitor'}</span>
+                    <span class="tab-indicator"></span> ${Icons.sprout} <span>${I18N.currentLang === 'ar' ? 'مراقبة الحقل' : 'Field Monitor'}</span>
                   </button>
                   <button class="showcase-tab" data-idx="3" title="Sensor Analytics">
-                    <span class="tab-indicator"></span> 📊 <span>${I18N.currentLang === 'ar' ? 'التحليلات' : 'Analytics'}</span>
+                    <span class="tab-indicator"></span> ${Icons.activity} <span>${I18N.currentLang === 'ar' ? 'التحليلات' : 'Analytics'}</span>
                   </button>
                 </div>
               </div>
@@ -925,9 +925,9 @@ const App = {
                   ${I18N.currentLang === 'ar' ? 'استعراض روبوت وجهاز قياس زراعي متكامل لتسهيل مراقبة صحة النباتات والكشف المبكر عن الآفات ورطوبة التربة لمزارعي منطقة جازان.' : 'Demonstration of the integrated agricultural robot and IoT measurement station to empower local farmers with disease detection, telemetry, and automated crop protection.'}
                 </p>
                 <div class="proto-highlights-list">
-                  <span class="proto-pill">🎓 ${I18N.currentLang === 'ar' ? 'جامعة جازان' : 'Jazan University'}</span>
-                  <span class="proto-pill">📍 ${I18N.currentLang === 'ar' ? 'جازان الفل' : 'Jazan Region'}</span>
-                  <span class="proto-pill">🌱 ${I18N.currentLang === 'ar' ? 'ابتكار زراعي متكامل' : 'Smart Agritech'}</span>
+                  <span class="proto-pill">${Icons.graduationCap} <span>${I18N.currentLang === 'ar' ? 'جامعة جازان' : 'Jazan University'}</span></span>
+                  <span class="proto-pill">${Icons.mapPin} <span>${I18N.currentLang === 'ar' ? 'جازان الفل' : 'Jazan Region'}</span></span>
+                  <span class="proto-pill">${Icons.sprout} <span>${I18N.currentLang === 'ar' ? 'ابتكار زراعي متكامل' : 'Smart Agritech'}</span></span>
                 </div>
               </div>
             </div>
@@ -947,9 +947,9 @@ const App = {
                   ${I18N.currentLang === 'ar' ? 'تجمع بين وحدة المعالجة المركزية، كاميرا فحص الأوراق، شاشة رقمية دائرية، مجس استشعار رطوبة التربة، مستشعر حركة PIR، ورادع صوتي ذكي.' : 'Engineered IoT station featuring Arduino core, optical disease camera, circular HUD display, dual-prong soil probe, and PIR motion sensor.'}
                 </p>
                 <div class="proto-highlights-list">
-                  <span class="proto-pill">⚡ Arduino</span>
-                  <span class="proto-pill">📷 Keyestudio Camera</span>
-                  <span class="proto-pill">🛡️ PIR Motion</span>
+                  <span class="proto-pill">${Icons.zap} <span>Arduino</span></span>
+                  <span class="proto-pill">${Icons.camera} <span>Keyestudio Camera</span></span>
+                  <span class="proto-pill">${Icons.shield} <span>PIR Motion</span></span>
                 </div>
               </div>
             </div>
@@ -969,9 +969,9 @@ const App = {
                   ${I18N.currentLang === 'ar' ? 'اختبار دقيق لقراءات مجسات التربة في عينات متباينة (رطبة وجافة)، مع ظهور فوري للبيانات على شاشة الجهاز المدمجة وتزامنها مع المنصة.' : 'Rigorous laboratory calibration across distinct soil moisture gradients with instant on-board display readouts and real-time cloud sync.'}
                 </p>
                 <div class="proto-highlights-list">
-                  <span class="proto-pill">💧 Soil Moisture</span>
-                  <span class="proto-pill">📟 OLED HUD</span>
-                  <span class="proto-pill">🔴🟢 Status LEDs</span>
+                  <span class="proto-pill">${Icons.droplet} <span>Soil Moisture</span></span>
+                  <span class="proto-pill">${Icons.monitor} <span>OLED HUD</span></span>
+                  <span class="proto-pill">${Icons.ledStatus} <span>Status LEDs</span></span>
                 </div>
               </div>
             </div>
@@ -1084,7 +1084,7 @@ const App = {
             <div class="jada-img-container">
               <img src="/assets/prototype/jada30_stage_presentation.jpg" alt="Field Prototype Demonstration" class="jada-stage-img">
               <div class="jada-img-badge">
-                <span>🌱 ${isAr ? 'العرض الميداني واختبار المنظومة' : 'Field Demonstration & System Testing'}</span>
+                <span style="display: inline-flex; align-items: center; gap: 6px;">${Icons.sprout} <span>${isAr ? 'العرض الميداني واختبار المنظومة' : 'Field Demonstration & System Testing'}</span></span>
               </div>
             </div>
             <div class="jada-content-col">
@@ -2260,7 +2260,7 @@ const App = {
             ${Icons.activity} ${I18N.t('quick_actions')}
           </strong>
           ${isAdmin ? `
-            <span style="font-size: 0.75rem; color: #D97706; font-weight: 700;">★ ${I18N.t('admin_shortcuts')}</span>
+            <span style="font-size: 0.75rem; color: #D97706; font-weight: 700; display: inline-flex; align-items: center; gap: 4px;">${Icons.shield} <span>${I18N.t('admin_shortcuts')}</span></span>
           ` : ''}
         </div>
         <div style="display: flex; gap: 10px; flex-wrap: wrap;">
@@ -3582,7 +3582,9 @@ const App = {
                 </div>
                 <div>
                   <span style="color: var(--text-dim); font-size: 0.75rem; display: block;">${isAr ? 'البطارية والطاقة' : 'Battery & Power'}</span>
-                  <strong style="color: ${d.battery_level < 25 ? '#EF4444' : '#10B981'};">${d.battery_level}% ${d.solar_charging ? (isAr ? '⚡ شمسي' : '⚡ Solar') : ''}</strong>
+                  <strong style="color: ${d.battery_level < 25 ? '#EF4444' : '#10B981'}; display: inline-flex; align-items: center; gap: 4px;">
+                    ${d.battery_level}% ${d.solar_charging ? `<span style="display: inline-flex; align-items: center; gap: 2px;">${Icons.zap} ${isAr ? 'شمسي' : 'Solar'}</span>` : ''}
+                  </strong>
                 </div>
                 <div>
                   <span style="color: var(--text-dim); font-size: 0.75rem; display: block;">${isAr ? 'المعالج' : 'MCU Architecture'}</span>
@@ -4052,7 +4054,9 @@ const App = {
         <div class="card" style="padding: 14px; text-align: center; border-radius: 10px; background: var(--bg-surface, #F8FAFC);">
           <div style="font-size: 0.75rem; color: var(--text-dim); font-weight: 600; margin-bottom: 4px;">${isAr ? 'البطارية والطاقة' : 'Power State'}</div>
           <div style="font-size: 1.45rem; font-weight: 800; color: #10B981;">${batt}%</div>
-          <div style="font-size: 0.72rem; color: #166534; margin-top: 2px; font-weight: 600;">${solar ? (isAr ? '⚡ شحن شمسي' : '⚡ Solar Active') : (isAr ? 'بطارية عادية' : 'Battery')}</div>
+          <div style="font-size: 0.72rem; color: #166534; margin-top: 2px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 4px;">
+            ${solar ? `<span style="display: inline-flex; align-items: center; gap: 2px;">${Icons.zap} ${isAr ? 'شحن شمسي' : 'Solar Active'}</span>` : (isAr ? 'بطارية عادية' : 'Battery')}
+          </div>
         </div>
       </div>
 

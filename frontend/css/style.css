@@ -4253,6 +4253,13 @@ body.rtl-mode .hud-bottom-right {
   white-space: nowrap;
 }
 
+.showcase-tab svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2;
+  flex-shrink: 0;
+}
+
 .showcase-tab:hover {
   color: #FFFFFF;
   background: rgba(255, 255, 255, 0.10);
@@ -4675,6 +4682,18 @@ body.dark-mode .metric-glass-divider {
   border-radius: 6px;
   color: var(--text-color);
   font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  line-height: 1.4;
+}
+
+.proto-pill svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  display: inline-block;
+  vertical-align: middle;
 }
 
 body.dark-mode .proto-pill {
@@ -4819,6 +4838,13 @@ body.dark-mode .proto-pill {
   font-size: 0.8rem;
   font-weight: 600;
   backdrop-filter: blur(8px);
+}
+
+.jada-img-badge svg {
+  width: 15px;
+  height: 15px;
+  stroke-width: 2;
+  flex-shrink: 0;
 }
 
 .jada-quote {
