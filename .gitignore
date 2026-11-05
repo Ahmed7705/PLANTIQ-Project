@@ -29,3 +29,7 @@ Thumbs.db
 # Scratch text files
 scratch_*.txt
 New Folder/
+
+tmp_*
+tmp_*/**
+*.tmp

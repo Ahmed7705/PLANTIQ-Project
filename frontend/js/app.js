@@ -75,12 +75,18 @@ const App = {
   },
 
   setupHeaderIcons() {
-    document.getElementById('brand-icon-slot').innerHTML = Icons.leaf;
-    document.getElementById('menu-icon-slot').innerHTML = Icons.menu;
-    document.getElementById('search-icon-slot').innerHTML = Icons.search;
-    document.getElementById('bell-icon-slot').innerHTML = Icons.alerts;
-    document.getElementById('shield-icon-slot').innerHTML = Icons.shield;
-    document.getElementById('chevron-icon-slot').innerHTML = Icons.chevronDown;
+    const brandSlot = document.getElementById('brand-icon-slot');
+    if (brandSlot) brandSlot.innerHTML = Icons.leaf;
+    const menuSlot = document.getElementById('menu-icon-slot');
+    if (menuSlot) menuSlot.innerHTML = Icons.menu;
+    const searchSlot = document.getElementById('search-icon-slot');
+    if (searchSlot) searchSlot.innerHTML = Icons.search;
+    const bellSlot = document.getElementById('bell-icon-slot');
+    if (bellSlot) bellSlot.innerHTML = Icons.alerts;
+    const shieldSlot = document.getElementById('shield-icon-slot');
+    if (shieldSlot) shieldSlot.innerHTML = Icons.shield;
+    const chevronSlot = document.getElementById('chevron-icon-slot');
+    if (chevronSlot) chevronSlot.innerHTML = Icons.chevronDown;
   },
 
   setupEventListeners() {
