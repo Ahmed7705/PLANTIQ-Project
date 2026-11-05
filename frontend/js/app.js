@@ -17,7 +17,7 @@ const App = {
     
     // Check initial route or auth state
     const cleanHash = window.location.hash.replace(/^#\/?/, '');
-    const publicPages = ['landing', 'login', 'register', 'verify-email', 'forgot-password'];
+    const publicPages = ['landing', 'login', 'register', 'verify-email', 'forgot-password', 'about'];
     if (!this.currentUser && !publicPages.includes(cleanHash)) {
       this.navigate('landing');
     } else if (cleanHash) {
@@ -34,6 +34,17 @@ const App = {
 
     // Apply language on startup
     I18N.setLanguage(I18N.currentLang);
+
+    // Dismiss preloader smoothly
+    setTimeout(() => {
+      const preloader = document.getElementById('app-preloader');
+      if (preloader) {
+        preloader.classList.add('preloader-hidden');
+        setTimeout(() => {
+          preloader.style.display = 'none';
+        }, 500);
+      }
+    }, 280);
   },
 
   setupTheme() {
@@ -713,7 +724,7 @@ const App = {
                 <!-- Clean Unblocked Images -->
                 <div class="showcase-carousel">
                   <div class="showcase-slide active" data-slide="0">
-                    <img src="/assets/website_images/PlantIQ-farm-overview.jpg" alt="Smart Farm Overview">
+                    <img src="/assets/scenery/farm_hero_iot.jpg" alt="PlantIQ IoT Station">
                   </div>
                   <div class="showcase-slide" data-slide="1">
                     <img src="/assets/website_images/PlantIQ-leaf-detection.jpg" alt="Foliar AI Leaf Diagnosis">
@@ -722,20 +733,20 @@ const App = {
                     <img src="/assets/website_images/PlantIQ-field-monitor.jpg" alt="IoT Field Sentinel Station">
                   </div>
                   <div class="showcase-slide" data-slide="3">
-                    <img src="/assets/website_images/PlantIQ-sensor-analytics.jpg" alt="Real-time Soil & Telemetry Analytics">
+                    <img src="/assets/website_images/PlantIQ-dashboard-view.jpg" alt="Real-time Soil & Telemetry Analytics">
                   </div>
                 </div>
 
                 <!-- Clean, Elegant Minimal Switcher Tabs (Zero Obscuring Text Cards) -->
                 <div class="showcase-nav-pills">
-                  <button class="showcase-tab active" data-idx="0" title="Farm Overview">
-                    <span class="tab-indicator"></span> 🌾 <span>${I18N.currentLang === 'ar' ? 'نظرة الحقل' : 'Farm Overview'}</span>
+                  <button class="showcase-tab active" data-idx="0" title="IoT Station">
+                    <span class="tab-indicator"></span> 📡 <span>${I18N.currentLang === 'ar' ? 'محطة الحقل' : 'IoT Station'}</span>
                   </button>
                   <button class="showcase-tab" data-idx="1" title="Foliar AI">
                     <span class="tab-indicator"></span> 🍃 <span>${I18N.currentLang === 'ar' ? 'فحص الأوراق' : 'Foliar AI'}</span>
                   </button>
-                  <button class="showcase-tab" data-idx="2" title="Field Station">
-                    <span class="tab-indicator"></span> 📡 <span>${I18N.currentLang === 'ar' ? 'محطة الاستشعار' : 'Field Station'}</span>
+                  <button class="showcase-tab" data-idx="2" title="Field Monitor">
+                    <span class="tab-indicator"></span> 🌾 <span>${I18N.currentLang === 'ar' ? 'مراقبة الحقل' : 'Field Monitor'}</span>
                   </button>
                   <button class="showcase-tab" data-idx="3" title="Sensor Analytics">
                     <span class="tab-indicator"></span> 📊 <span>${I18N.currentLang === 'ar' ? 'التحليلات' : 'Analytics'}</span>
@@ -777,34 +788,34 @@ const App = {
           </div>
         </section>
 
-        <!-- Physical Prototype & Jada 30 Milestone Section -->
+        <!-- Physical Prototype & Field Verification Section -->
         <section class="landing-section-prototype" id="prototype-section">
           <div class="landing-section-header">
             <div class="hero-badge-pill-gradient" style="margin-inline: auto; margin-bottom: 12px; display: inline-flex;">
               <span class="hud-pulse-dot"></span>
-              <span data-i18n="proto_badge_j1">${I18N.t('proto_badge_j1')}</span>
+              <span>${I18N.currentLang === 'ar' ? 'التحقق الميداني والنموذج الأولي • جامعة جازان' : 'Physical Prototype & Field Verification • Jazan Univ'}</span>
             </div>
-            <h2 class="landing-section-title" data-i18n="proto_heading_jada">${I18N.t('proto_heading_jada')}</h2>
-            <p class="landing-section-sub" data-i18n="proto_desc_jada">${I18N.t('proto_desc_jada')}</p>
+            <h2 class="landing-section-title">${I18N.currentLang === 'ar' ? 'النموذج الأولي والتحقق الميداني لمنظومة PlantIQ' : 'Physical Prototype & Field Verification'}</h2>
+            <p class="landing-section-sub">${I18N.currentLang === 'ar' ? 'تصميم روبوت وجهاز قياس زراعي متكامل يجمع بين مستشعرات التربة وكاميرا الذكاء الاصطناعي لدعم المزارعين في منطقة جازان.' : 'Engineered physical hardware integrating IoT soil telemetry and optical AI crop diagnostics.'}</p>
           </div>
 
           <div class="prototype-showcase-grid">
-            <!-- Jada 30 Stage Presentation Card -->
+            <!-- Prototype Field Verification Card -->
             <div class="prototype-card featured-card">
               <div class="prototype-card-img-wrap">
-                <img src="/assets/prototype/jada30_stage_presentation.jpg" alt="Jada 30 Presentation Stage" class="prototype-card-img">
+                <img src="/assets/prototype/jada30_stage_presentation.jpg" alt="PlantIQ Prototype Field Demonstration" class="prototype-card-img">
                 <div class="prototype-badge-overlay">
-                  <span class="proto-tag jada-tag">جادة 30 • بنك التنمية الاجتماعية</span>
+                  <span class="proto-tag jada-tag">${I18N.currentLang === 'ar' ? 'التحقق الميداني • جامعة جازان' : 'Field Demonstration • Jazan Univ'}</span>
                 </div>
               </div>
               <div class="prototype-card-body">
-                <div class="proto-card-subtitle">${I18N.currentLang === 'ar' ? 'عرض فكرة المشروع وحل المشكلة' : 'Project Pitch & Live Demonstration'}</div>
-                <h3 class="proto-card-title">${I18N.currentLang === 'ar' ? 'المشاركة والعرض في جادة 30 - جازان' : 'Jada 30 Stage Pitch in Jazan'}</h3>
+                <div class="proto-card-subtitle">${I18N.currentLang === 'ar' ? 'عرض فكرة المشروع والتحقق الميداني' : 'Project Demonstration & Field Verification'}</div>
+                <h3 class="proto-card-title">${I18N.currentLang === 'ar' ? 'العرض الميداني واختبار المنظومة' : 'Field Demonstration & System Testing'}</h3>
                 <p class="proto-card-desc">
                   ${I18N.currentLang === 'ar' ? 'استعراض روبوت وجهاز قياس زراعي متكامل لتسهيل مراقبة صحة النباتات والكشف المبكر عن الآفات ورطوبة التربة لمزارعي منطقة جازان.' : 'Demonstration of the integrated agricultural robot and IoT measurement station to empower local farmers with disease detection, telemetry, and automated crop protection.'}
                 </p>
                 <div class="proto-highlights-list">
-                  <span class="proto-pill">🏆 ${I18N.currentLang === 'ar' ? 'بنك التنمية الاجتماعية' : 'Social Dev Bank'}</span>
+                  <span class="proto-pill">🎓 ${I18N.currentLang === 'ar' ? 'جامعة جازان' : 'Jazan University'}</span>
                   <span class="proto-pill">📍 ${I18N.currentLang === 'ar' ? 'جازان الفل' : 'Jazan Region'}</span>
                   <span class="proto-pill">🌱 ${I18N.currentLang === 'ar' ? 'ابتكار زراعي متكامل' : 'Smart Agritech'}</span>
                 </div>
@@ -935,7 +946,7 @@ const App = {
           <div class="about-hero-header">
             <div class="hero-badge-pill-gradient" style="margin-bottom: 12px; display: inline-flex;">
               <span class="hud-pulse-dot"></span>
-              <span>${isAr ? 'جامعة جازان • مشروع التخرج 2486 • مسرعة جادة 30' : 'Jazan University • Project 2486 • Jada 30 Incubator'}</span>
+              <span>${isAr ? 'جامعة جازان • كلية علوم الحاسب • مشروع التخرج 2486' : 'Jazan University • CCIS • Project 2486'}</span>
             </div>
             <h1 class="about-hero-title">
               <span>${isAr ? 'منظومة الزراعة الذكية والنموذج الفعلي' : 'Smart Agriculture System & Physical Prototype'}</span>
@@ -943,8 +954,8 @@ const App = {
             </h1>
             <p class="about-hero-sub">
               ${isAr 
-                ? 'من الابتكار الهندسي وتطوير النماذج الأولية إلى التحقق الميداني والعرض الحي على مسرح جادة 30 ببنك التنمية الاجتماعية في منطقة جازان.' 
-                : 'From cyber-physical hardware engineering to empirical soil telemetry calibration and the live stage pitch at Jada 30 (Social Development Bank) in Jazan.'}
+                ? 'من الابتكار الهندسي وتطوير النماذج الأولية إلى التحقق الميداني والمعايرة الحية لأجهزة الاستشعار الزراعي الذكي في منطقة جازان.' 
+                : 'From cyber-physical hardware engineering to empirical soil telemetry calibration and live field validation across Jazan farms.'}
             </p>
             <div class="about-hero-actions">
               <button class="btn btn-primary" onclick="App.navigate('dashboard')" style="padding: 10px 24px; border-radius: 9999px;">
@@ -957,21 +968,21 @@ const App = {
           </div>
         </div>
 
-        <!-- Section 1: Jada 30 Pitch & Milestone -->
+        <!-- Section 1: Prototype Demonstration & Field Verification -->
         <div class="about-card jada-spotlight-card">
           <div class="jada-spotlight-grid">
             <div class="jada-img-container">
-              <img src="/assets/prototype/jada30_stage_presentation.jpg" alt="Jada 30 Stage Pitch" class="jada-stage-img">
+              <img src="/assets/prototype/jada30_stage_presentation.jpg" alt="Field Prototype Demonstration" class="jada-stage-img">
               <div class="jada-img-badge">
-                <span>🏆 ${isAr ? 'عرض مسرح جادة 30 • بنك التنمية الاجتماعية' : 'Jada 30 Stage Pitch • Social Dev Bank'}</span>
+                <span>🌱 ${isAr ? 'العرض الميداني واختبار المنظومة' : 'Field Demonstration & System Testing'}</span>
               </div>
             </div>
             <div class="jada-content-col">
               <div class="proto-tag jada-tag" style="display: inline-block; margin-bottom: 14px;">
-                ${isAr ? 'ريادة الأعمال والابتكار الزراعي بجازان' : 'Agritech Innovation in Jazan'}
+                ${isAr ? 'الابتكار والتحقق الميداني بجازان' : 'Agritech Innovation in Jazan'}
               </div>
               <h2 class="about-section-heading">
-                ${isAr ? 'المشاركة والعرض في جادة 30 - جازان' : 'Stage Presentation at Jada 30 (Jazan)'}
+                ${isAr ? 'العرض الميداني واختبار المنظومة' : 'Field Demonstration & System Testing'}
               </h2>
               <blockquote class="jada-quote">
                 "${isAr 
@@ -980,8 +991,8 @@ const App = {
               </blockquote>
               <p class="about-p">
                 ${isAr 
-                  ? 'شارك فريق مشروع PlantIQ في فعاليات مسرعة وحاضنة جادة 30 التابعة لبنك التنمية الاجتماعية في منطقة جازان، حيث تم استعراض الحل الميداني المبتكر والنموذج الفعلي للجهاز أمام لجان التحكيم والخبراء الزراعيين والمستثمرين.' 
-                  : 'The PlantIQ team pitched and demonstrated the live physical prototype on stage at Jada 30 (Social Development Bank) in Jazan, highlighting cyber-physical solutions for regional agricultural challenges.'}
+                  ? 'استعرض فريق مشروع PlantIQ النموذج الأولي الميداني للروبوت وجهاز الاستشعار المتكامل، حيث تم اختبار دقة المستشعرات والكشف المبكر عن الآفات والرؤية الحاسوبية على محاصيل حقيقية لدعم المزارعين في منطقة جازان.' 
+                  : 'The PlantIQ team demonstrated the live physical robot and integrated sensing hardware, validating telemetry sensors and computer-vision disease detection on real crops.'}
               </p>
               
               <div class="jada-pillars-grid">
@@ -1115,16 +1126,18 @@ const App = {
         <div class="about-card academic-card">
           <div class="academic-grid">
             <div class="academic-badge-col">
-              <div class="univ-logo-placeholder">
-                <span style="font-size: 2.2rem;">🎓</span>
-                <strong>${isAr ? 'جامعة جازان' : 'Jazan University'}</strong>
+              <div class="univ-logo-box">
+                <img src="/assets/branding/jazan_university_logo.png" alt="جامعة جازان - Jazan University" class="univ-official-logo">
               </div>
             </div>
             <div class="academic-details-col">
               <span class="proto-tag jada-tag">${isAr ? 'الاعتماد الأكاديمي' : 'Academic Credentials'}</span>
               <h3 style="font-size: 1.4rem; font-weight: 800; margin-top: 6px; margin-bottom: 8px;">
-                ${isAr ? 'كلية علوم الحاسب وتقنية المعلومات – قسم تقنية المعلومات' : 'College of Computer Science & Information Technology – Dept of IT'}
+                ${isAr ? 'جامعة جازان – كلية علوم الحاسب وتقنية المعلومات' : 'Jazan University – College of Computer Science & Information Technology'}
               </h3>
+              <div style="font-weight: 700; color: var(--primary); font-size: 1.05rem; margin-bottom: 8px;">
+                ${isAr ? 'قسم تقنية المعلومات' : 'Department of Information Technology'}
+              </div>
               <p class="about-p" style="margin-bottom: 16px;">
                 ${isAr 
                   ? 'مشروع تخرج رقم 2486 للعام الجامعي 1446-1447هـ (2025-2026م)، بإشراف الأستاذ المشارك الدكتور علاء إبراهيم السوري، ضمن مبادرات الذكاء الاصطناعي وإنترنت الأشياء لدعم القطاع الزراعي في المملكة العربية السعودية.' 
@@ -1132,16 +1145,12 @@ const App = {
               </p>
               <div class="credits-meta-row">
                 <div class="meta-item">
-                  <span class="meta-label">${isAr ? 'المشرف الأكاديمي:' : 'Supervisor:'}</span>
+                  <span class="meta-label">${isAr ? 'المشرف الأكاديمي:' : 'Academic Supervisor:'}</span>
                   <strong class="meta-val">${isAr ? 'د. علاء إبراهيم السوري' : 'Dr. Ala Ibrahim Alsuri'}</strong>
                 </div>
                 <div class="meta-item">
                   <span class="meta-label">${isAr ? 'فريق العمل:' : 'Project Team:'}</span>
                   <strong class="meta-val">${isAr ? 'فريق مشروع التخرج 2486' : 'Graduation Team 2486'}</strong>
-                </div>
-                <div class="meta-item">
-                  <span class="meta-label">${isAr ? 'المسرعة والحاضنة:' : 'Incubator & Pitch:'}</span>
-                  <strong class="meta-val">${isAr ? 'جادة 30 – بنك التنمية الاجتماعية' : 'Jada 30 – Social Dev Bank'}</strong>
                 </div>
               </div>
             </div>
@@ -1159,75 +1168,94 @@ const App = {
   },
 
   // -------------------------------------------------------------
-  // SCREEN 2: LOGIN PAGE (Report Figure 6-9)
+  // SCREEN 2: LOGIN PAGE (Creative AgTech Glass Studio)
   // -------------------------------------------------------------
   renderLogin(container) {
     const isAr = I18N.currentLang === 'ar';
+    const langLabel = isAr ? 'EN' : 'AR';
     container.innerHTML = `
-      <div class="auth-page-container">
-        <!-- Form Side -->
-        <div class="auth-form-side">
-          <div class="auth-top-nav">
-            <a href="#/landing" class="auth-back-link" onclick="event.preventDefault(); App.navigate('landing');">
-              ← <span>${isAr ? 'العودة للرئيسية' : 'Back to Home'}</span>
-            </a>
-            <button class="landing-theme-btn" onclick="App.toggleTheme(); App.renderLogin(document.getElementById('app-viewport'));" style="padding: 6px 10px; border-radius: 8px;" title="Toggle Theme">
+      <div class="auth-creative-wrapper">
+        <div class="auth-ambient-glow glow-emerald" style="width: 480px; height: 480px; bottom: -60px; right: -60px; background: rgba(16, 185, 129, 0.15);"></div>
+        <div class="auth-ambient-glow glow-lavender" style="width: 520px; height: 520px; top: -80px; left: -80px; background: rgba(200, 182, 226, 0.22);"></div>
+
+        <!-- Top Creative Nav -->
+        <header class="auth-nav-bar">
+          <div class="auth-nav-brand" style="cursor: pointer;" onclick="App.navigate('landing')">
+            <div class="brand-icon-wrapper">${Icons.leaf}</div>
+            <strong class="auth-brand-name">Plant<span>IQ</span></strong>
+          </div>
+          <div class="auth-nav-actions">
+            <button class="auth-nav-link" onclick="App.navigate('landing')">
+              <span>${isAr ? '← العودة للرئيسية' : '← Back to Home'}</span>
+            </button>
+            <button class="landing-theme-btn" onclick="App.toggleTheme(); App.renderLogin(document.getElementById('app-viewport'));" style="padding: 6px 10px; border-radius: 9999px;" title="Toggle Theme">
               ${document.body.classList.contains('dark-mode') ? Icons.sun : Icons.moon}
             </button>
+            <button class="landing-lang-btn" onclick="App.toggleLandingLanguage(); App.renderLogin(document.getElementById('app-viewport'));" style="border-radius: 9999px; padding: 6px 14px;" title="Switch Language">${langLabel}</button>
           </div>
+        </header>
 
-          <div class="auth-brand-badge">
-            <div class="brand-icon-wrapper">${Icons.leaf}</div>
-            <strong style="font-size: 1.4rem;">Plant<span style="color: var(--primary);">IQ</span></strong>
-          </div>
-
-          <h2 class="auth-heading" data-i18n="welcome_back">${I18N.t('welcome_back')}</h2>
-          <p class="auth-sub" data-i18n="login_sub">${I18N.t('login_sub')}</p>
-
-          <!-- Quick Demo Account Fill -->
-          <div class="demo-quick-box">
-            <span class="demo-quick-label">${isAr ? 'تجربة سريعة:' : 'Demo Fill:'}</span>
-            <button type="button" class="btn-demo-pill" onclick="document.getElementById('login-identifier').value='admin'; document.getElementById('login-password').value='Admin@1234';">
-              🛡️ Admin
-            </button>
-            <button type="button" class="btn-demo-pill" onclick="document.getElementById('login-identifier').value='farmer_salem'; document.getElementById('login-password').value='Farmer@1234';">
-              🌾 Farmer
-            </button>
-          </div>
-
-          <form id="login-form">
-            <div class="form-group">
-              <label class="form-label" data-i18n="email_or_user">${I18N.t('email_or_user')}</label>
-              <input type="text" id="login-identifier" class="form-input" placeholder="e.g. username or email" required autocomplete="username">
-            </div>
-
-            <div class="form-group">
-              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                <label class="form-label" style="margin-bottom: 0;" data-i18n="password">${I18N.t('password')}</label>
-                <a href="#/forgot-password" onclick="event.preventDefault(); App.navigate('forgot-password');" style="color: var(--primary); font-size: 0.8rem; text-decoration: none;" data-i18n="forgot_password">${I18N.t('forgot_password')}</a>
+        <!-- Central Glass Studio Card -->
+        <div class="auth-studio-card">
+          <!-- Form Panel (Interactive Workspace) -->
+          <div class="auth-studio-form-panel">
+            <div class="auth-form-inner">
+              <div class="auth-header-pill">
+                <span class="hud-pulse-dot"></span>
+                <span>${isAr ? 'بوابة الوصول الآمن للمزارع' : 'Secure Agricultural Access'}</span>
               </div>
-              <input type="password" id="login-password" class="form-input" placeholder="••••••••" required autocomplete="current-password">
+
+              <h2 class="auth-creative-title">${isAr ? 'مرحباً بعودتك' : 'Welcome Back'}</h2>
+              <p class="auth-creative-sub">
+                ${isAr ? 'سجّل دخولك للوصول إلى بيانات محطة الحقل الحية وتشخيصات الذكاء الاصطناعي.' : 'Sign in to access your smart farm telemetry, foliar AI diagnostics, and controls.'}
+              </p>
+
+              <form id="login-form" class="auth-creative-form">
+                <div class="auth-input-group">
+                  <label class="auth-field-label">${isAr ? 'اسم المستخدم أو البريد الإلكتروني' : 'Username or Email'}</label>
+                  <div class="auth-input-wrapper">
+                    <span class="auth-input-icon">${Icons.user}</span>
+                    <input type="text" id="login-identifier" class="auth-modern-input" placeholder="${isAr ? 'مثال: admin أو farmer@plantiq.sa' : 'e.g. admin or farmer@plantiq.sa'}" required autocomplete="username">
+                  </div>
+                </div>
+
+                <div class="auth-input-group">
+                  <div class="auth-label-row">
+                    <label class="auth-field-label">${isAr ? 'كلمة المرور' : 'Password'}</label>
+                    <a href="#/forgot-password" onclick="event.preventDefault(); App.navigate('forgot-password');" class="auth-link-forgot">
+                      ${isAr ? 'نسيت كلمة المرور؟' : 'Forgot Password?'}
+                    </a>
+                  </div>
+                  <div class="auth-input-wrapper">
+                    <span class="auth-input-icon">${Icons.settings}</span>
+                    <input type="password" id="login-password" class="auth-modern-input" placeholder="••••••••" required autocomplete="current-password">
+                  </div>
+                </div>
+
+                <button type="submit" class="auth-btn-primary-creative" id="login-submit-btn">
+                  <span>${isAr ? 'تسجيل الدخول للمنظومة' : 'Sign In to PlantIQ'}</span>
+                  <span class="auth-btn-arrow">${isAr ? '←' : '→'}</span>
+                </button>
+              </form>
+
+              <div class="auth-footer-switch">
+                <span>${isAr ? 'ليس لديك حساب في المنظومة؟' : "Don't have an account yet?"}</span>
+                <a href="#/register" onclick="event.preventDefault(); App.navigate('register');" class="auth-switch-link">
+                  ${isAr ? 'إنشاء حساب جديد' : 'Register Now'}
+                </a>
+              </div>
             </div>
-
-            <button type="submit" class="btn btn-primary" style="width: 100%; padding: 12px; font-size: 1rem; margin-top: 10px;" id="login-submit-btn" data-i18n="sign_in">
-              ${I18N.t('sign_in')}
-            </button>
-          </form>
-
-          <div style="margin-top: 24px; text-align: center; font-size: 0.9rem; color: var(--text-muted);">
-            <span data-i18n="no_account">${I18N.t('no_account')}</span>
-            <a href="#/register" style="color: var(--primary); font-weight: 600; text-decoration: none; margin-inline-start: 4px;" data-i18n="sign_up">${I18N.t('sign_up')}</a>
           </div>
-        </div>
 
-        <!-- Clean High-Res Showcase Side -->
-        <div class="auth-image-side">
-          <div class="auth-visual-showcase">
-            <div class="auth-visual-frame">
-              <img src="/assets/website_images/PlantIQ-laptop-dashboard.jpg" alt="PlantIQ Field Analytics" class="auth-featured-img">
-            </div>
-            <div class="auth-image-caption">
-              <span class="auth-caption-pill">🌱 ${isAr ? 'منظومة مراقبة الحقول الزراعية الذكية' : 'PlantIQ Real-Time Precision Farming'}</span>
+          <!-- Visual Panel: Full Size High-Res Image (No boxes, No long text clutter) -->
+          <div class="auth-studio-visual full-image-pane">
+            <img src="/assets/website_images/agtech_station_feature_2.png" 
+                 alt="محطة مراقبة زراعية بالطاقة الشمسية - PlantIQ" 
+                 class="auth-full-cover-img">
+            <div class="auth-visual-subtle-overlay"></div>
+            <div class="auth-visual-minimal-pill">
+              <span class="hud-pulse-dot"></span>
+              <span>${isAr ? 'محطة مراقبة زراعية بالطاقة الشمسية' : 'Solar-Powered IoT Field Station'}</span>
             </div>
           </div>
         </div>
@@ -1241,16 +1269,15 @@ const App = {
       const btn = document.getElementById('login-submit-btn');
 
       btn.disabled = true;
-      btn.textContent = I18N.t('loading');
+      btn.innerHTML = `<span>${I18N.t('loading')}</span>`;
 
       const res = await API.auth.login(identifier, password);
       btn.disabled = false;
-      btn.textContent = I18N.t('sign_in');
+      btn.innerHTML = `<span>${isAr ? 'تسجيل الدخول للمنظومة' : 'Sign In to PlantIQ'}</span><span class="auth-btn-arrow">${isAr ? '←' : '→'}</span>`;
 
       if (res.success) {
         this.currentUser = res.user;
         this.showToast(`Welcome back, ${res.user.name || res.user.username}!`, 'optimal');
-        // Route according to role
         if (res.user.role === 'ADMIN') {
           this.navigate('admin-dashboard');
         } else {
@@ -1267,84 +1294,126 @@ const App = {
   },
 
   // -------------------------------------------------------------
-  // SCREEN 3: REGISTER PAGE (Report Figure 6-10)
+  // SCREEN 3: REGISTER PAGE (Creative AgTech Glass Studio)
   // -------------------------------------------------------------
   renderRegister(container) {
     const isAr = I18N.currentLang === 'ar';
+    const langLabel = isAr ? 'EN' : 'AR';
     container.innerHTML = `
-      <div class="auth-page-container">
-        <div class="auth-form-side">
-          <div class="auth-top-nav">
-            <a href="#/landing" class="auth-back-link" onclick="event.preventDefault(); App.navigate('landing');">
-              ← <span>${isAr ? 'العودة للرئيسية' : 'Back to Home'}</span>
-            </a>
-            <button class="landing-theme-btn" onclick="App.toggleTheme(); App.renderRegister(document.getElementById('app-viewport'));" style="padding: 6px 10px; border-radius: 8px;" title="Toggle Theme">
+      <div class="auth-creative-wrapper">
+        <div class="auth-ambient-glow glow-emerald" style="width: 480px; height: 480px; bottom: -60px; right: -60px; background: rgba(16, 185, 129, 0.15);"></div>
+        <div class="auth-ambient-glow glow-lavender" style="width: 520px; height: 520px; top: -80px; left: -80px; background: rgba(200, 182, 226, 0.22);"></div>
+
+        <!-- Top Creative Nav -->
+        <header class="auth-nav-bar">
+          <div class="auth-nav-brand" style="cursor: pointer;" onclick="App.navigate('landing')">
+            <div class="brand-icon-wrapper">${Icons.leaf}</div>
+            <strong class="auth-brand-name">Plant<span>IQ</span></strong>
+          </div>
+          <div class="auth-nav-actions">
+            <button class="auth-nav-link" onclick="App.navigate('landing')">
+              <span>${isAr ? '← العودة للرئيسية' : '← Back to Home'}</span>
+            </button>
+            <button class="landing-theme-btn" onclick="App.toggleTheme(); App.renderRegister(document.getElementById('app-viewport'));" style="padding: 6px 10px; border-radius: 9999px;" title="Toggle Theme">
               ${document.body.classList.contains('dark-mode') ? Icons.sun : Icons.moon}
             </button>
+            <button class="landing-lang-btn" onclick="App.toggleLandingLanguage(); App.renderRegister(document.getElementById('app-viewport'));" style="border-radius: 9999px; padding: 6px 14px;" title="Switch Language">${langLabel}</button>
           </div>
+        </header>
 
-          <div class="auth-brand-badge">
-            <div class="brand-icon-wrapper">${Icons.leaf}</div>
-            <strong style="font-size: 1.4rem;">Plant<span style="color: var(--primary);">IQ</span></strong>
-          </div>
-
-          <h2 class="auth-heading" data-i18n="create_account">${I18N.t('create_account')}</h2>
-          <p class="auth-sub" data-i18n="register_sub">${I18N.t('register_sub')}</p>
-
-          <form id="register-form">
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
-              <div class="form-group">
-                <label class="form-label" data-i18n="first_name">${I18N.t('first_name')}</label>
-                <input type="text" id="reg-firstname" class="form-input" required placeholder="Yara">
+        <!-- Central Glass Studio Card -->
+        <div class="auth-studio-card">
+          <!-- Form Panel (Interactive Workspace) -->
+          <div class="auth-studio-form-panel">
+            <div class="auth-form-inner">
+              <div class="auth-header-pill">
+                <span class="hud-pulse-dot"></span>
+                <span>${isAr ? 'عضوية جديدة في المنظومة' : 'New Member Registration'}</span>
               </div>
-              <div class="form-group">
-                <label class="form-label" data-i18n="last_name">${I18N.t('last_name')}</label>
-                <input type="text" id="reg-lastname" class="form-input" required placeholder="Ghazi">
+
+              <h2 class="auth-creative-title">${isAr ? 'إنشاء حساب جديد' : 'Create Your Account'}</h2>
+              <p class="auth-creative-sub">
+                ${isAr ? 'انضم إلى بلانت آي كيو وابدأ بإدارة حقلك ومراقبة محاصيلك بذكاء.' : 'Join PlantIQ to monitor root-zone health and detect foliar pathogens.'}
+              </p>
+
+              <form id="register-form" class="auth-creative-form">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px;">
+                  <div>
+                    <label class="auth-field-label">${isAr ? 'الاسم الأول' : 'First Name'}</label>
+                    <input type="text" id="reg-firstname" class="auth-modern-input" style="padding-inline-start: 14px;" required placeholder="Yara">
+                  </div>
+                  <div>
+                    <label class="auth-field-label">${isAr ? 'اسم العائلة' : 'Last Name'}</label>
+                    <input type="text" id="reg-lastname" class="auth-modern-input" style="padding-inline-start: 14px;" required placeholder="Ghazi">
+                  </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px;">
+                  <div>
+                    <label class="auth-field-label">${isAr ? 'اسم المستخدم' : 'Username'}</label>
+                    <input type="text" id="reg-username" class="auth-modern-input" style="padding-inline-start: 14px;" required placeholder="yara_farmer">
+                  </div>
+                  <div>
+                    <label class="auth-field-label">${isAr ? 'البريد الإلكتروني' : 'Email'}</label>
+                    <input type="email" id="reg-email" class="auth-modern-input" style="padding-inline-start: 14px;" required placeholder="farmer@plantiq.sa">
+                  </div>
+                </div>
+
+                <!-- Interactive Visual Role Selector Cards -->
+                <div class="auth-input-group" style="margin-bottom: 12px;">
+                  <label class="auth-field-label">${isAr ? 'نوع الحساب والدور الميداني' : 'Select Your Operational Role'}</label>
+                  <input type="hidden" id="reg-role" value="USER">
+                  <div class="auth-role-grid">
+                    <div class="auth-role-card active" data-role="USER" onclick="App.selectRegisterRole(this, 'USER')">
+                      <span class="auth-role-icon">🌾</span>
+                      <span class="auth-role-name">${isAr ? 'مزارع حقل' : 'Field Farmer'}</span>
+                      <span class="auth-role-desc">${isAr ? 'إدارة التربة والري' : 'Soil & Irrigation'}</span>
+                    </div>
+                    <div class="auth-role-card" data-role="USER" onclick="App.selectRegisterRole(this, 'USER')">
+                      <span class="auth-role-icon">🔬</span>
+                      <span class="auth-role-name">${isAr ? 'خبير زراعي' : 'Agronomist'}</span>
+                      <span class="auth-role-desc">${isAr ? 'تشخيص الأمراض' : 'Crop Diagnostics'}</span>
+                    </div>
+                    <div class="auth-role-card" data-role="USER" onclick="App.selectRegisterRole(this, 'USER')">
+                      <span class="auth-role-icon">🏢</span>
+                      <span class="auth-role-name">${isAr ? 'مشرف مزرعة' : 'Farm Manager'}</span>
+                      <span class="auth-role-desc">${isAr ? 'متابعة وتقارير' : 'Reports & Ops'}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="auth-input-group" style="margin-bottom: 14px;">
+                  <label class="auth-field-label">${isAr ? 'كلمة المرور' : 'Password'}</label>
+                  <div class="auth-input-wrapper">
+                    <span class="auth-input-icon">${Icons.settings}</span>
+                    <input type="password" id="reg-password" class="auth-modern-input" placeholder="••••••••" required autocomplete="new-password">
+                  </div>
+                </div>
+
+                <button type="submit" class="auth-btn-primary-creative" id="reg-submit-btn">
+                  <span>${isAr ? 'تأكيد الحساب والانتقال للتحقق' : 'Create Account & Verify'}</span>
+                  <span class="auth-btn-arrow">${isAr ? '←' : '→'}</span>
+                </button>
+              </form>
+
+              <div class="auth-footer-switch">
+                <span>${isAr ? 'لديك حساب بالفعل في المنظومة؟' : 'Already have an account?'}</span>
+                <a href="#/login" onclick="event.preventDefault(); App.navigate('login');" class="auth-switch-link">
+                  ${isAr ? 'تسجيل الدخول' : 'Sign In'}
+                </a>
               </div>
             </div>
-
-            <div class="form-group">
-              <label class="form-label" data-i18n="username">${I18N.t('username')}</label>
-              <input type="text" id="reg-username" class="form-input" required placeholder="yara_farmer">
-            </div>
-
-            <div class="form-group">
-              <label class="form-label" data-i18n="email_address">${I18N.t('email_address')}</label>
-              <input type="email" id="reg-email" class="form-input" required placeholder="farmer@plantiq.com">
-            </div>
-
-            <div class="form-group">
-              <label class="form-label" data-i18n="select_role">${I18N.t('select_role')}</label>
-              <select id="reg-role" class="form-select">
-                <option value="USER">${I18N.t('role_farmer')}</option>
-                <option value="USER">${I18N.t('role_manager')}</option>
-                <option value="USER">${I18N.t('role_agronomist')}</option>
-              </select>
-            </div>
-
-            <div class="form-group">
-              <label class="form-label" data-i18n="password">${I18N.t('password')}</label>
-              <input type="password" id="reg-password" class="form-input" required placeholder="••••••••">
-            </div>
-
-            <button type="submit" class="btn btn-primary" style="width: 100%; padding: 12px; font-size: 1rem; margin-top: 10px;" id="reg-submit-btn" data-i18n="create_account">
-              ${I18N.t('create_account')}
-            </button>
-          </form>
-
-          <div style="margin-top: 20px; text-align: center; font-size: 0.9rem; color: var(--text-muted);">
-            <span data-i18n="have_account">${I18N.t('have_account')}</span>
-            <a href="#/login" style="color: var(--primary); font-weight: 600; text-decoration: none; margin-inline-start: 4px;" data-i18n="sign_in">${I18N.t('sign_in')}</a>
           </div>
-        </div>
 
-        <div class="auth-image-side">
-          <div class="auth-visual-showcase">
-            <div class="auth-visual-frame">
-              <img src="/assets/website_images/PlantIQ-data-platform.jpg" alt="PlantIQ Cloud Data Platform" class="auth-featured-img">
-            </div>
-            <div class="auth-image-caption">
-              <span class="auth-caption-pill">📊 ${isAr ? 'منصة البيانات المتكاملة والذكاء الاصطناعي' : 'Cloud Data Platform & AI Diagnostics'}</span>
+          <!-- Visual Panel: Full Size High-Res Image (No boxes, No long text clutter) -->
+          <div class="auth-studio-visual full-image-pane">
+            <img src="/assets/website_images/agtech_station_feature_3.png" 
+                 alt="مراقبة ذكية للمحاصيل والتربة - PlantIQ" 
+                 class="auth-full-cover-img">
+            <div class="auth-visual-subtle-overlay"></div>
+            <div class="auth-visual-minimal-pill">
+              <span class="hud-pulse-dot"></span>
+              <span>${isAr ? 'مراقبة ذكية للمحاصيل والتربة' : 'Smart Crop & Soil Telemetry'}</span>
             </div>
           </div>
         </div>
@@ -1359,6 +1428,10 @@ const App = {
       const email = document.getElementById('reg-email').value.trim();
       const role = document.getElementById('reg-role').value;
       const password = document.getElementById('reg-password').value;
+      const btn = document.getElementById('reg-submit-btn');
+
+      btn.disabled = true;
+      btn.innerHTML = `<span>${I18N.t('loading')}</span>`;
 
       const res = await API.auth.register({
         name: `${first} ${last}`.trim(),
@@ -1367,6 +1440,9 @@ const App = {
         password,
         role
       });
+
+      btn.disabled = false;
+      btn.innerHTML = `<span>${isAr ? 'تأكيد الحساب والانتقال للتحقق' : 'Create Account & Verify'}</span><span class="auth-btn-arrow">${isAr ? '←' : '→'}</span>`;
 
       if (res.success) {
         this.pendingVerificationEmail = email;
@@ -1378,62 +1454,80 @@ const App = {
     });
   },
 
+  selectRegisterRole(cardEl, roleVal) {
+    document.querySelectorAll('.auth-role-card').forEach(c => c.classList.remove('active'));
+    cardEl.classList.add('active');
+    const roleInput = document.getElementById('reg-role');
+    if (roleInput) roleInput.value = roleVal;
+  },
+
   // -------------------------------------------------------------
-  // EMAIL VERIFICATION PAGE (OTP)
+  // EMAIL VERIFICATION PAGE (Modern Centered Card)
   // -------------------------------------------------------------
   renderVerifyEmail(container) {
+    const isAr = I18N.currentLang === 'ar';
+    const langLabel = isAr ? 'EN' : 'AR';
     const email = this.pendingVerificationEmail || '';
     container.innerHTML = `
-      <div class="auth-page-container">
-        <div class="auth-form-side">
-          <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 24px;">
-            <div class="brand-icon-wrapper">${Icons.leaf}</div>
-            <strong style="font-size: 1.4rem;">Plant<span style="color: var(--primary);">IQ</span></strong>
-          </div>
+      <div class="auth-creative-wrapper">
+        <div class="auth-ambient-glow glow-emerald" style="width: 440px; height: 440px; bottom: -50px; right: -50px; background: rgba(16, 185, 129, 0.14);"></div>
+        <div class="auth-ambient-glow glow-lavender" style="width: 460px; height: 460px; top: -60px; left: -60px; background: rgba(200, 182, 226, 0.20);"></div>
 
-          <div style="width: 52px; height: 52px; border-radius: 14px; background: var(--primary-light); color: var(--primary); display: flex; align-items: center; justify-content: center; margin-bottom: 16px;">
+        <!-- Top Creative Nav -->
+        <header class="auth-nav-bar" style="max-width: 500px;">
+          <div class="auth-nav-brand" style="cursor: pointer;" onclick="App.navigate('landing')">
+            <div class="brand-icon-wrapper">${Icons.leaf}</div>
+            <strong class="auth-brand-name">Plant<span>IQ</span></strong>
+          </div>
+          <div class="auth-nav-actions">
+            <button class="auth-nav-link" onclick="App.navigate('login')">
+              <span>${isAr ? '← تسجيل الدخول' : '← Sign In'}</span>
+            </button>
+            <button class="landing-theme-btn" onclick="App.toggleTheme(); App.renderVerifyEmail(document.getElementById('app-viewport'));" style="padding: 6px 10px; border-radius: 9999px;" title="Toggle Theme">
+              ${document.body.classList.contains('dark-mode') ? Icons.sun : Icons.moon}
+            </button>
+            <button class="landing-lang-btn" onclick="App.toggleLandingLanguage(); App.renderVerifyEmail(document.getElementById('app-viewport'));" style="border-radius: 9999px; padding: 6px 14px;" title="Switch Language">${langLabel}</button>
+          </div>
+        </header>
+
+        <!-- Centered Modern Studio Card (No chopped images) -->
+        <div class="auth-single-card">
+          <div class="auth-icon-badge-round" style="background: rgba(16, 185, 129, 0.12); color: #10B981; border-color: rgba(16, 185, 129, 0.35);">
             ${Icons.mail}
           </div>
 
-          <h2 style="font-size: 1.85rem; font-weight: 800; margin-bottom: 8px;" data-i18n="verify_email_title">${I18N.t('verify_email_title')}</h2>
-          <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 24px; line-height: 1.6;" data-i18n="verify_email_sub">${I18N.t('verify_email_sub')}</p>
+          <h2 class="auth-creative-title" data-i18n="verify_email_title">${I18N.t('verify_email_title')}</h2>
+          <p class="auth-creative-sub" data-i18n="verify_email_sub" style="margin-bottom: 24px;">${I18N.t('verify_email_sub')}</p>
 
-          <form id="verify-email-form">
-            <div class="form-group">
-              <label class="form-label" data-i18n="email_address">${I18N.t('email_address')}</label>
-              <input type="email" id="verify-email-input" class="form-input" value="${email}" placeholder="user@domain.com" required ${email ? 'readonly' : ''}>
+          <form id="verify-email-form" class="auth-creative-form">
+            <div class="auth-input-group" style="margin-bottom: 16px;">
+              <label class="auth-field-label" data-i18n="email_address">${I18N.t('email_address')}</label>
+              <div class="auth-input-wrapper">
+                <span class="auth-input-icon">${Icons.user}</span>
+                <input type="email" id="verify-email-input" class="auth-modern-input" value="${email}" placeholder="farmer@plantiq.sa" required ${email ? 'readonly' : ''}>
+              </div>
             </div>
 
-            <div class="form-group">
-              <label class="form-label" style="text-align: center; display: block;" data-i18n="otp_label">${I18N.t('otp_label')}</label>
+            <div class="auth-input-group" style="margin-bottom: 18px;">
+              <label class="auth-field-label" style="text-align: center; display: block;" data-i18n="otp_label">${I18N.t('otp_label')}</label>
               <div class="otp-input-wrapper">
                 <input type="text" id="verify-otp-input" class="otp-input-large" maxlength="6" pattern="[0-9]{6}" placeholder="000000" autocomplete="one-time-code" autofocus required>
               </div>
             </div>
 
-            <button type="submit" class="btn btn-primary" style="width: 100%; padding: 12px; font-size: 1rem; margin-top: 10px;" id="verify-submit-btn" data-i18n="verify_btn">
-              ${I18N.t('verify_btn')}
+            <button type="submit" class="auth-btn-primary-creative" id="verify-submit-btn">
+              <span>${I18N.t('verify_btn')}</span>
+              <span class="auth-btn-arrow">${isAr ? '←' : '→'}</span>
             </button>
           </form>
 
-          <div style="margin-top: 20px; display: flex; justify-content: space-between; align-items: center; font-size: 0.88rem;">
+          <div style="margin-top: 20px; display: flex; justify-content: space-between; align-items: center; width: 100%; font-size: 0.88rem;">
             <button type="button" class="btn btn-sm btn-secondary" id="resend-code-btn" data-i18n="resend_otp_btn">
               ${I18N.t('resend_otp_btn')}
             </button>
-            <a href="#/login" onclick="event.preventDefault(); App.navigate('login');" style="color: var(--primary); text-decoration: none; font-weight: 600;" data-i18n="back_to_login">
-              ${I18N.t('back_to_login')}
+            <a href="#/login" onclick="event.preventDefault(); App.navigate('login');" class="auth-switch-link">
+              ${isAr ? '← تسجيل الدخول' : '← Back to Sign In'}
             </a>
-          </div>
-        </div>
-
-        <div class="auth-image-side">
-          <div class="auth-visual-showcase">
-            <div class="auth-visual-frame">
-              <img src="/assets/website_images/PlantIQ-field-monitor.jpg" alt="Field Verification" class="auth-featured-img">
-            </div>
-            <div class="auth-image-caption">
-              <span class="auth-caption-pill">📡 ${I18N.currentLang === 'ar' ? 'حماية موثقة للبيانات الزراعية' : 'Verified Precision Agriculture Security'}</span>
-            </div>
           </div>
         </div>
       </div>
@@ -1493,75 +1587,95 @@ const App = {
   },
 
   // -------------------------------------------------------------
-  // FORGOT / RESET PASSWORD PAGE
+  // FORGOT / RESET PASSWORD PAGE (Modern Centered Card)
   // -------------------------------------------------------------
   renderForgotPassword(container) {
+    const isAr = I18N.currentLang === 'ar';
+    const langLabel = isAr ? 'EN' : 'AR';
     container.innerHTML = `
-      <div class="auth-page-container">
-        <div class="auth-form-side">
-          <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 24px;">
-            <div class="brand-icon-wrapper">${Icons.leaf}</div>
-            <strong style="font-size: 1.4rem;">Plant<span style="color: var(--primary);">IQ</span></strong>
-          </div>
+      <div class="auth-creative-wrapper">
+        <div class="auth-ambient-glow glow-emerald" style="width: 440px; height: 440px; bottom: -50px; right: -50px; background: rgba(16, 185, 129, 0.14);"></div>
+        <div class="auth-ambient-glow glow-lavender" style="width: 460px; height: 460px; top: -60px; left: -60px; background: rgba(200, 182, 226, 0.20);"></div>
 
-          <div style="width: 52px; height: 52px; border-radius: 14px; background: rgba(239, 68, 68, 0.12); color: #EF4444; display: flex; align-items: center; justify-content: center; margin-bottom: 16px;">
+        <!-- Top Creative Nav -->
+        <header class="auth-nav-bar" style="max-width: 500px;">
+          <div class="auth-nav-brand" style="cursor: pointer;" onclick="App.navigate('landing')">
+            <div class="brand-icon-wrapper">${Icons.leaf}</div>
+            <strong class="auth-brand-name">Plant<span>IQ</span></strong>
+          </div>
+          <div class="auth-nav-actions">
+            <button class="auth-nav-link" onclick="App.navigate('login')">
+              <span>${isAr ? '← تسجيل الدخول' : '← Sign In'}</span>
+            </button>
+            <button class="landing-theme-btn" onclick="App.toggleTheme(); App.renderForgotPassword(document.getElementById('app-viewport'));" style="padding: 6px 10px; border-radius: 9999px;" title="Toggle Theme">
+              ${document.body.classList.contains('dark-mode') ? Icons.sun : Icons.moon}
+            </button>
+            <button class="landing-lang-btn" onclick="App.toggleLandingLanguage(); App.renderForgotPassword(document.getElementById('app-viewport'));" style="border-radius: 9999px; padding: 6px 14px;" title="Switch Language">${langLabel}</button>
+          </div>
+        </header>
+
+        <!-- Centered Modern Studio Card (No chopped images) -->
+        <div class="auth-single-card">
+          <div class="auth-icon-badge-round">
             ${Icons.key}
           </div>
 
-          <h2 style="font-size: 1.85rem; font-weight: 800; margin-bottom: 8px;" id="pwd-flow-title" data-i18n="forgot_password_title">${I18N.t('forgot_password_title')}</h2>
-          <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 24px; line-height: 1.6;" id="pwd-flow-sub" data-i18n="forgot_password_sub">${I18N.t('forgot_password_sub')}</p>
+          <h2 class="auth-creative-title" id="pwd-flow-title">${isAr ? 'استعادة كلمة المرور' : 'Reset Your Password'}</h2>
+          <p class="auth-creative-sub" id="pwd-flow-sub" style="margin-bottom: 24px;">
+            ${isAr ? 'أدخل بريدك الإلكتروني المسجل وسنرسل لك رمز تحقق من 6 أرقام لإعادة تعيين كلمة المرور.' : 'Enter your registered email address and we will send a 6-digit verification code to reset your password.'}
+          </p>
 
           <!-- Step 1: Request Code Form -->
-          <form id="forgot-req-form">
-            <div class="form-group">
-              <label class="form-label" data-i18n="email_address">${I18N.t('email_address')}</label>
-              <input type="email" id="forgot-email" class="form-input" placeholder="user@domain.com" required autocomplete="email">
+          <form id="forgot-req-form" class="auth-creative-form">
+            <div class="auth-input-group" style="margin-bottom: 18px;">
+              <label class="auth-field-label">${isAr ? 'البريد الإلكتروني' : 'Email Address'}</label>
+              <div class="auth-input-wrapper">
+                <span class="auth-input-icon">${Icons.user}</span>
+                <input type="email" id="forgot-email" class="auth-modern-input" placeholder="farmer@plantiq.sa" required autocomplete="email">
+              </div>
             </div>
 
-            <button type="submit" class="btn btn-primary" style="width: 100%; padding: 12px; font-size: 1rem; margin-top: 10px;" id="send-reset-btn" data-i18n="send_code_btn">
-              ${I18N.t('send_code_btn')}
+            <button type="submit" class="auth-btn-primary-creative" id="send-reset-btn">
+              <span>${isAr ? 'إرسال رمز الاستعادة' : 'Send Verification Code'}</span>
+              <span class="auth-btn-arrow">${isAr ? '←' : '→'}</span>
             </button>
           </form>
 
           <!-- Step 2: Reset Form (Hidden until code is sent) -->
-          <form id="forgot-reset-form" style="display: none;">
-            <div class="form-group">
-              <label class="form-label" style="text-align: center; display: block;" data-i18n="otp_label">${I18N.t('otp_label')}</label>
+          <form id="forgot-reset-form" class="auth-creative-form" style="display: none;">
+            <div class="auth-input-group" style="margin-bottom: 16px;">
+              <label class="auth-field-label" style="text-align: center; display: block;">${isAr ? 'رمز التحقق (6 أرقام)' : 'Verification Code (6 Digits)'}</label>
               <div class="otp-input-wrapper">
                 <input type="text" id="reset-code-input" class="otp-input-large" maxlength="6" pattern="[0-9]{6}" placeholder="000000" required>
               </div>
             </div>
 
-            <div class="form-group">
-              <label class="form-label" data-i18n="new_password_label">${I18N.t('new_password_label')}</label>
-              <input type="password" id="reset-new-password" class="form-input" placeholder="••••••••" required autocomplete="new-password">
+            <div class="auth-input-group" style="margin-bottom: 14px;">
+              <label class="auth-field-label">${isAr ? 'كلمة المرور الجديدة' : 'New Password'}</label>
+              <div class="auth-input-wrapper">
+                <span class="auth-input-icon">${Icons.key}</span>
+                <input type="password" id="reset-new-password" class="auth-modern-input" placeholder="••••••••" required autocomplete="new-password">
+              </div>
             </div>
 
-            <div class="form-group">
-              <label class="form-label" data-i18n="confirm_new_password_label">${I18N.t('confirm_new_password_label')}</label>
-              <input type="password" id="reset-confirm-password" class="form-input" placeholder="••••••••" required autocomplete="new-password">
+            <div class="auth-input-group" style="margin-bottom: 18px;">
+              <label class="auth-field-label">${isAr ? 'تأكيد كلمة المرور' : 'Confirm Password'}</label>
+              <div class="auth-input-wrapper">
+                <span class="auth-input-icon">${Icons.key}</span>
+                <input type="password" id="reset-confirm-password" class="auth-modern-input" placeholder="••••••••" required autocomplete="new-password">
+              </div>
             </div>
 
-            <button type="submit" class="btn btn-primary" style="width: 100%; padding: 12px; font-size: 1rem; margin-top: 10px;" id="reset-submit-btn" data-i18n="update_password_btn">
-              ${I18N.t('update_password_btn')}
+            <button type="submit" class="auth-btn-primary-creative" id="reset-submit-btn">
+              <span>${isAr ? 'تحديث كلمة المرور' : 'Update Password'}</span>
+              <span class="auth-btn-arrow">${isAr ? '←' : '→'}</span>
             </button>
           </form>
 
-          <div style="margin-top: 24px; text-align: center; font-size: 0.9rem;">
-            <a href="#/login" onclick="event.preventDefault(); App.navigate('login');" style="color: var(--primary); text-decoration: none; font-weight: 600;" data-i18n="back_to_login">
-              ${I18N.t('back_to_login')}
+          <div class="auth-footer-switch" style="margin-top: 24px;">
+            <a href="#/login" onclick="event.preventDefault(); App.navigate('login');" class="auth-switch-link">
+              ${isAr ? '← العودة لتسجيل الدخول' : '← Back to Sign In'}
             </a>
-          </div>
-        </div>
-
-        <div class="auth-image-side">
-          <div class="auth-visual-showcase">
-            <div class="auth-visual-frame">
-              <img src="/assets/website_images/PlantIQ-sensor-analytics.jpg" alt="Farm Sensor Analytics" class="auth-featured-img">
-            </div>
-            <div class="auth-image-caption">
-              <span class="auth-caption-pill">🔒 ${I18N.currentLang === 'ar' ? 'استعادة فورية وآمنة للحساب' : 'Instant & Secure Account Recovery'}</span>
-            </div>
           </div>
         </div>
       </div>

@@ -24,3 +24,4 @@ shutil.copyfile(img_radar, os.path.join(dst_base, 'slide_soil.jpg'))
 print("All scenery images successfully replaced with the new PlantIQ IoT Station visuals!")
 for f in os.listdir(dst_base):
     print(f" - {f} ({os.path.getsize(os.path.join(dst_base, f))} bytes)")
+

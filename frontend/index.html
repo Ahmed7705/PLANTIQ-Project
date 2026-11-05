@@ -6,19 +6,52 @@
   <title>PLANTIQ – Next-Generation Smart Agriculture System</title>
   <meta name="description" content="PLANTIQ: AI-Powered Smart Agriculture, Soil Sensing, Real-Time Plant Disease Detection, and Autonomous Pest Deterrence Platform.">
   
+  <!-- Browser Tab Favicon -->
+  <link rel="icon" type="image/x-icon" href="/favicon.ico">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/branding/favicon.png">
+  <link rel="icon" type="image/svg+xml" href="/assets/branding/favicon.svg">
+  <link rel="alternate icon" type="image/png" href="/assets/branding/favicon.png">
+  
   <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   
   <!-- Design System CSS (Lavender Plant Palette) -->
-  <link rel="stylesheet" href="/css/style.css?v=v23-auth-clean">
+  <link rel="stylesheet" href="/css/style.css?v=v35">
 </head>
 <body class="light-mode">
 
+  <!-- Modern AgTech Preloader Screen -->
+  <div id="app-preloader" class="app-preloader">
+    <div class="preloader-backdrop-glow"></div>
+    <div class="preloader-card">
+      <div class="preloader-icon-glow">
+        <svg viewBox="0 0 24 24" width="56" height="56" fill="none">
+          <defs>
+            <linearGradient id="leafGradPre" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#10B981" />
+              <stop offset="100%" stop-color="#059669" />
+            </linearGradient>
+          </defs>
+          <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z" fill="url(#leafGradPre)"/>
+          <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="preloader-logo-wrap">
+        <img src="/assets/branding/plantiq-logo-light.png" alt="PlantIQ" class="site-brand-logo-preloader light-only">
+        <img src="/assets/branding/plantiq-logo-dark.png" alt="PlantIQ" class="site-brand-logo-preloader dark-only">
+      </div>
+      <div class="preloader-sub" id="preloader-sub-text">المنظومة الذكية لإدارة ومراقبة الحقول الزراعية</div>
+      <div class="preloader-track">
+        <div class="preloader-indicator"></div>
+      </div>
+    </div>
+  </div>
+
   <div id="app-root">
-    <!-- Sidebar Navigation -->
-    <aside id="app-sidebar" class="app-sidebar">
+    <!-- Sidebar Navigation (Hidden by default on public/auth/landing pages) -->
+    <aside id="app-sidebar" class="app-sidebar" style="display: none;">
       <div class="sidebar-header">
         <a href="#/dashboard" class="brand-container">
           <div class="brand-icon-wrapper" id="brand-icon-slot"></div>
@@ -43,8 +76,8 @@
 
     <!-- Main Content Area -->
     <div class="app-main">
-      <!-- Global Header -->
-      <header class="app-header" id="app-header">
+      <!-- Global Header (Hidden by default on public/auth/landing pages) -->
+      <header class="app-header" id="app-header" style="display: none;">
         <div class="header-start">
           <button class="mobile-menu-btn" id="mobile-menu-toggle" aria-label="Toggle Navigation">
             <span id="menu-icon-slot"></span>
@@ -140,9 +173,9 @@
   <div class="toast-container" id="toast-container"></div>
 
   <!-- Scripts -->
-  <script src="/js/icons.js?v=v23-auth-clean"></script>
-  <script src="/js/i18n.js?v=v23-auth-clean"></script>
-  <script src="/js/api.js?v=v23-auth-clean"></script>
-  <script src="/js/app.js?v=v23-auth-clean"></script>
+  <script src="/js/icons.js?v=v35"></script>
+  <script src="/js/i18n.js?v=v35"></script>
+  <script src="/js/api.js?v=v35"></script>
+  <script src="/js/app.js?v=v35"></script>
 </body>
 </html>

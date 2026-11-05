@@ -181,3 +181,4 @@ html = re.sub(r'app\.js\?v=[^"]+', 'app.js?v=iot-station-v20', html)
 with open('frontend/index.html', 'w', encoding='utf-8') as f:
     f.write(html)
 print("Updated index.html to iot-station-v20")
+

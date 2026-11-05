@@ -161,7 +161,8 @@ try:
                 ("25_admin_sensors.png", "admin-sensors", 0),
                 ("26_admin_crops_zones.png", "admin-plants", 0),
                 ("27_admin_audit_logs.png", "admin-logs", 0),
-                ("28_admin_settings.png", "admin-settings", 0)
+                ("28_admin_settings.png", "admin-settings", 0),
+                ("29_about_project_prototype.png", "about", 0)
             ]
 
             for filename, screen, scroll_y in screens:
