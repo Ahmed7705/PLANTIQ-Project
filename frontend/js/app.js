@@ -1285,7 +1285,7 @@ const App = {
                     </a>
                   </div>
                   <div class="auth-input-wrapper">
-                    <span class="auth-input-icon">${Icons.settings}</span>
+                    <span class="auth-input-icon">${Icons.lock}</span>
                     <input type="password" id="login-password" class="auth-modern-input" placeholder="••••••••" required autocomplete="current-password">
                   </div>
                 </div>
@@ -1426,17 +1426,17 @@ const App = {
                   <input type="hidden" id="reg-role" value="USER">
                   <div class="auth-role-grid">
                     <div class="auth-role-card active" data-role="USER" onclick="App.selectRegisterRole(this, 'USER')">
-                      <span class="auth-role-icon">🌾</span>
+                      <span class="auth-role-icon">${Icons.sprout}</span>
                       <span class="auth-role-name">${isAr ? 'مزارع حقل' : 'Field Farmer'}</span>
                       <span class="auth-role-desc">${isAr ? 'إدارة التربة والري' : 'Soil & Irrigation'}</span>
                     </div>
                     <div class="auth-role-card" data-role="USER" onclick="App.selectRegisterRole(this, 'USER')">
-                      <span class="auth-role-icon">🔬</span>
+                      <span class="auth-role-icon">${Icons.microscope}</span>
                       <span class="auth-role-name">${isAr ? 'خبير زراعي' : 'Agronomist'}</span>
                       <span class="auth-role-desc">${isAr ? 'تشخيص الأمراض' : 'Crop Diagnostics'}</span>
                     </div>
                     <div class="auth-role-card" data-role="USER" onclick="App.selectRegisterRole(this, 'USER')">
-                      <span class="auth-role-icon">🏢</span>
+                      <span class="auth-role-icon">${Icons.briefcase}</span>
                       <span class="auth-role-name">${isAr ? 'مشرف مزرعة' : 'Farm Manager'}</span>
                       <span class="auth-role-desc">${isAr ? 'متابعة وتقارير' : 'Reports & Ops'}</span>
                     </div>
@@ -1446,7 +1446,7 @@ const App = {
                 <div class="auth-input-group" style="margin-bottom: 10px;">
                   <label class="auth-field-label">${isAr ? 'كلمة المرور' : 'Password'}</label>
                   <div class="auth-input-wrapper">
-                    <span class="auth-input-icon">${Icons.settings}</span>
+                    <span class="auth-input-icon">${Icons.lock}</span>
                     <input type="password" id="reg-password" class="auth-modern-input" placeholder="••••••••" required autocomplete="new-password">
                   </div>
                 </div>

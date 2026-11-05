@@ -1507,8 +1507,49 @@ body.dark-mode .auth-role-card.active {
 }
 
 .auth-role-icon {
-  font-size: 1.3rem;
-  margin-bottom: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: rgba(16, 185, 129, 0.1);
+  color: #10B981;
+  margin-bottom: 6px;
+  transition: all 0.25s ease;
+}
+
+.auth-role-icon svg {
+  width: 20px;
+  height: 20px;
+  stroke: currentColor;
+  stroke-width: 2;
+  transition: transform 0.25s ease;
+}
+
+.auth-role-card:hover .auth-role-icon {
+  background: rgba(16, 185, 129, 0.18);
+  transform: scale(1.06);
+}
+
+.auth-role-card.active .auth-role-icon {
+  background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+  color: #FFFFFF;
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.35);
+}
+
+.auth-role-card.active .auth-role-icon svg {
+  stroke: #FFFFFF;
+}
+
+body.dark-mode .auth-role-icon {
+  background: rgba(16, 185, 129, 0.15);
+  color: #34D399;
+}
+
+body.dark-mode .auth-role-card.active .auth-role-icon {
+  background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+  color: #FFFFFF;
 }
 
 .auth-role-name {
