@@ -54,12 +54,21 @@
 Add or verify these environment variables in **Vercel → Project Settings → Environment Variables → Production**:
 
 ```dotenv
+# Cloud Database (Hostinger)
 DB_HOST=srv915.hstgr.io
 DB_PORT=3306
 DB_USER=u321859428_plantiq_user
 DB_PASSWORD=plantiq_db@2026#DB!Y7mQ9
 DB_NAME=u321859428_plantiq_db
 SECRET_KEY=Q8OnUQ7Na_cfCE-lLbmHT9U_PSvoHEksM9p4H1o1n_SbxtHCTOj_74Ge_l8dPyPN
+
+# Email Dispatcher Service (Resend)
+RESEND_API_KEY=re_dUxVsJZg_3VDVa4mcT9Y6u65mpEwSdi9u
+SMTP_HOST=smtp.resend.com
+SMTP_PORT=465
+SMTP_USER=resend
+SMTP_PASS=re_dUxVsJZg_3VDVa4mcT9Y6u65mpEwSdi9u
+SMTP_FROM=PLANTIQ <notifications@cancv.com>
 ```
 
 ---
