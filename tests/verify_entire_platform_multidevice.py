@@ -145,3 +145,4 @@ with sync_playwright() as p:
 print(f"\n=======================================================")
 print(f"AUDIT SUMMARY: {passed_tests} PASSED, {failed_tests} FAILED out of {total_tests} TOTAL TESTS")
 print(f"=======================================================")
+
