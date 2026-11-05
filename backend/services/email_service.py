@@ -149,7 +149,7 @@ class EmailService:
         Beautiful, arranged Welcome Email with soothing natural botanical greens.
         Zero purple, elegant typography, comfortable for the eyes.
         """
-        subject = f"PLANTIQ | مرحباً بك في بلانت آي كيو - تم تفعيل حسابك 🌱"
+        subject = f"PLANTIQ | مرحباً بك في PlantIQ - تم تفعيل حسابك"
         html = f"""
         <!DOCTYPE html>
         <html lang="ar" dir="rtl">
@@ -184,16 +184,16 @@ class EmailService:
 
             <div class="body">
               <span class="badge">✓ تم تفعيل الحساب بنجاح</span>
-              <div class="title">أهلاً بك في PLANTIQ، {name}! 🌱</div>
+              <div class="title">أهلاً بك في PLANTIQ، {name}!</div>
               <p class="text">
                 يسعدنا انضمامك. أصبح حسابك نشطاً وجاهزاً الآن للاستفادة من حلول الذكاء الاصطناعي وإنترنت الأشياء لمراقبة محاصيلك وإدارة مزرعتك بكفاءة عالية.
               </p>
 
               <div class="pills-grid">
-                <span class="pill">🌱 رطوبة وحرارة التربة</span>
-                <span class="pill">🔬 فحص أمراض الأوراق</span>
-                <span class="pill">🛡️ المكافحة الصوتية للآفات</span>
-                <span class="pill">💧 الري الآلي الذكي</span>
+                <span class="pill">رطوبة وحرارة التربة</span>
+                <span class="pill">فحص أمراض الأوراق</span>
+                <span class="pill">المكافحة الصوتية للآفات</span>
+                <span class="pill">الري الآلي الذكي</span>
               </div>
 
               <a href="http://localhost:5000/#/dashboard" class="btn">الانتقال إلى لوحة التحكم ←</a>

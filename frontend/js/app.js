@@ -492,7 +492,7 @@ const App = {
         'Passwords do not match.': 'كلمتا المرور غير متطابقتين.',
         'Password must be at least 6 characters long.': 'يجب أن تتكون كلمة المرور من 6 أحرف على الأقل.',
         'New verification code sent to your email.': 'تم إرسال رمز تحقق جديد إلى بريدك الإلكتروني.',
-        'Email verified successfully! Welcome to PlantIQ.': 'تم تفعيل الحساب بنجاح! مرحباً بك في بلانت آي كيو.',
+        'Email verified successfully! Welcome to PlantIQ.': 'تم تفعيل الحساب بنجاح! مرحباً بك في PlantIQ.',
         'Failed to resend verification code.': 'تعذر إعادة إرسال رمز التحقق، يُرجى المحاولة لاحقاً.'
       };
       if (errMap[msg]) {
@@ -1394,7 +1394,7 @@ const App = {
 
               <h2 class="auth-creative-title">${isAr ? 'إنشاء حساب جديد' : 'Create Your Account'}</h2>
               <p class="auth-creative-sub">
-                ${isAr ? 'انضم إلى بلانت آي كيو وابدأ بإدارة حقلك ومراقبة محاصيلك بذكاء.' : 'Join PlantIQ to monitor root-zone health and detect foliar pathogens.'}
+                ${isAr ? 'انضم إلى PlantIQ وابدأ بإدارة حقلك ومراقبة محاصيلك بذكاء.' : 'Join PlantIQ to monitor root-zone health and detect foliar pathogens.'}
               </p>
 
               <form id="register-form" class="auth-creative-form">
@@ -1874,7 +1874,7 @@ const App = {
               </div>
               <p class="ai-welcome-text">
                 ${isAr 
-                  ? 'أهلاً بك! أنا مستشارك الزراعي الذكي من بلانت آي كيو، مدعوم بأحدث نموذج ذكاء اصطناعي Google Gemini 3.8 ومربوط مباشرة بحساسات مزرعتك في الوقت الفعلي. يمكنك استشارتي في أي وقت بخصوص جداول الري، توازن العناصر الغذائية (NPK)، تشخيص أعراض النباتات، أو مكافحة الآفات.' 
+                  ? 'أهلاً بك! أنا مستشارك الزراعي الذكي من PlantIQ، مدعوم بأحدث نموذج ذكاء اصطناعي Google Gemini 3.8 ومربوط مباشرة بحساسات مزرعتك في الوقت الفعلي. يمكنك استشارتي في أي وقت بخصوص جداول الري، توازن العناصر الغذائية (NPK)، تشخيص أعراض النباتات، أو مكافحة الآفات.' 
                   : 'Hello! I am your PlantIQ AI Agronomist, powered by Google Gemini 3.8 and linked directly to your live field sensor readings. Ask me anything about irrigation optimization, NPK nutrient balance, leaf symptoms, or pest deterrence!'}
               </p>
             </div>
