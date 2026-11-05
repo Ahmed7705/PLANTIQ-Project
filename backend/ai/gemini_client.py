@@ -116,10 +116,11 @@ class GeminiService:
         keys = [k for k in Config.get_gemini_keys() if k]
         raw_text = None
 
-        for key in keys:
+        # Try active key with models, with 6-second timeout for rapid responsive UX
+        for key in keys[:1]:  # Use primary valid key
             for model in cls.CANDIDATE_MODELS:
                 try:
-                    res = cls._call_gemini_rest(model, key, payload, timeout=18)
+                    res = cls._call_gemini_rest(model, key, payload, timeout=6)
                     if res.status_code == 200:
                         data = res.json()
                         candidates = data.get('candidates', [])
@@ -129,7 +130,7 @@ class GeminiService:
                                 raw_text = parts[0]['text'].strip()
                                 break
                 except Exception as e:
-                    print(f"[GeminiService Vision] Model {model} failed: {e}")
+                    print(f"[GeminiService Vision] Model {model} fast timeout: {e}")
             if raw_text:
                 break
 

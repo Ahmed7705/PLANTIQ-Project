@@ -6,39 +6,51 @@ from PIL import Image
 DISEASE_KNOWLEDGE_BASE = {
     'early_blight': {
         'name': 'Early Blight',
+        'name_ar': 'اللفحة المبكرة (Early Blight)',
         'scientific_name': 'Alternaria solani',
         'health_status': 'DISEASED',
         'min_conf': 91.0,
         'max_conf': 97.5,
         'recommendation': 'Apply copper-based fungicide immediately. Remove and destroy affected leaves. Avoid overhead watering to reduce foliage moisture.',
-        'symptom': 'Dark brown concentric ring lesions on lower leaves with yellow halo'
+        'recommendation_ar': 'رش مبيد فطري نحاسي فوراً. إزالة وإتلاف الأوراق المصابة لتفادي انتشار العدوى. تجنب الري بالرش العلوي للحد من رطوبة الأوراق.',
+        'symptom': 'Dark brown concentric ring lesions on lower leaves with yellow halo',
+        'symptom_ar': 'بقع دائرية بنية داكنة ذات حلقات متحدة المركز مع هالة صفراء على الأوراق السفلية'
     },
     'powdery_mildew': {
         'name': 'Powdery Mildew',
+        'name_ar': 'البياض الدقيقي (Powdery Mildew)',
         'scientific_name': 'Podosphaera xanthii',
         'health_status': 'AT_RISK',
         'min_conf': 82.0,
         'max_conf': 92.0,
         'recommendation': 'Increase air circulation around plants. Apply sulfur dust or potassium bicarbonate spray during early morning hours. Prune shaded dense canopy.',
-        'symptom': 'White powdery fungal patches on upper leaf surface causing leaf distortion'
+        'recommendation_ar': 'زيادة دوران الهواء وتهوية الصوبة. رش مسحوق الكبريت أو بيكربونات البوتاسيوم في الصباح الباكر. تقليم التفرعات الكثيفة المظللة.',
+        'symptom': 'White powdery fungal patches on upper leaf surface causing leaf distortion',
+        'symptom_ar': 'بقع فطرية بيضاء تشبه المسحوق على السطح العلوي للأوراق تؤدي لالتوائها'
     },
     'leaf_spot': {
         'name': 'Septoria Leaf Spot',
+        'name_ar': 'تبقع الأوراق السبتوري (Septoria Leaf Spot)',
         'scientific_name': 'Septoria lycopersici',
         'health_status': 'DISEASED',
         'min_conf': 88.0,
         'max_conf': 95.0,
         'recommendation': 'Apply chlorothalonil or organic bio-fungicide. Sanitize gardening shears between plants. Ensure drip lines are used instead of sprinklers.',
-        'symptom': 'Numerous small circular water-soaked spots with dark brown borders'
+        'recommendation_ar': 'استخدام مبيد وقائي أو مستخلص حيوي عضوي. تعقيم أدوات ومقصات التقليم بين كل شجرة. الاعتماد الحصري على الري بالتنقيط.',
+        'symptom': 'Numerous small circular water-soaked spots with dark brown borders',
+        'symptom_ar': 'بقع دائرية صغيرة مشبعة بالماء ذات حواف بنية داكنة'
     },
     'healthy': {
         'name': 'Healthy Plant',
+        'name_ar': 'نبات سليم ومعافى (Healthy Plant)',
         'scientific_name': 'Solanum lycopersicum (Optimal)',
         'health_status': 'HEALTHY',
         'min_conf': 96.0,
         'max_conf': 99.2,
         'recommendation': 'Foliage and chlorophyll index are optimal. Maintain current irrigation and NPK fertilization schedule.',
-        'symptom': 'Vibrant green coloration, no necrotic lesions or fungal growth observed'
+        'recommendation_ar': 'مؤشر الكلوروفيل والمجموع الخضري في أفضل حالاته. الحفاظ على جدول الري المتوازن وتسميد NPK الحالي.',
+        'symptom': 'Vibrant green coloration, no necrotic lesions or fungal growth observed',
+        'symptom_ar': 'لون أخضر زاهي وصحي، دون أي تبقعات نخرية أو نموات فطرية'
     }
 }
 
@@ -145,10 +157,14 @@ class PlantHealthAnalyzer:
         return {
             'plant_type': plant_type,
             'disease_name': meta['name'],
+            'disease_name_ar': meta.get('name_ar', meta['name']),
             'scientific_name': meta['scientific_name'],
             'health_status': meta['health_status'],
             'confidence': confidence,
             'recommendation': meta['recommendation'],
+            'recommendation_ar': meta.get('recommendation_ar', meta['recommendation']),
+            'symptoms': meta['symptom'],
+            'symptoms_ar': meta.get('symptom_ar', meta['symptom']),
             'affected_region': affected_region,
             'ai_model': 'local-knowledge-base',
             'timestamp': time.time()

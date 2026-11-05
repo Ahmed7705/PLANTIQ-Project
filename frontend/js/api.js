@@ -215,6 +215,20 @@ const API = {
     },
     async runDeepAnalysis() {
       return await API.request('/soil/deep-analysis', { method: 'POST' });
+    },
+    async irrigate(data) {
+      return await API.request('/soil/irrigate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data || {})
+      });
+    },
+    async saveSchedule(data) {
+      return await API.request('/soil/schedule', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data || {})
+      });
     }
   },
 

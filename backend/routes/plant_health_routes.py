@@ -63,10 +63,10 @@ def analyze_plant_health():
         alert_title = f"{res['disease_name']} Detected"
         alert_desc = f"AI identified {res['disease_name']} ({res['confidence']}%) in Zone B. {res['recommendation'][:100]}..."
         execute_db("""
-            INSERT INTO alerts (device_id, image_id, alert_type, severity, title, description, status)
-            VALUES (%s, %s, 'DISEASE_DETECTED', 'WARNING', %s, %s, 'ACTIVE')
+            INSERT INTO alerts (device_id, zone_id, alert_type, severity, title, description, status)
+            VALUES (%s, 3, 'DISEASE_DETECTED', 'WARNING', %s, %s, 'ACTIVE')
         """, (
-            device_id, img_id, alert_title, alert_desc
+            device_id, alert_title, alert_desc
         ))
         try:
             from backend.services.email_service import EmailService

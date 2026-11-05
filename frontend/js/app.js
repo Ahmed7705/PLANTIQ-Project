@@ -475,8 +475,8 @@ const App = {
     const c = document.getElementById('toast-container');
     if (!c) return;
 
-    // Bilingual mapping for common backend API validation messages
-    const isAr = (I18N && I18N.currentLang) ? (I18N.currentLang === 'ar') : ((localStorage.getItem('plantiq_lang') || 'en') === 'ar');
+    // Bilingual mapping for common backend API validation messages & system events
+    const isAr = (typeof I18N !== 'undefined' && typeof I18N.isArabic === 'function') ? I18N.isArabic() : ((localStorage.getItem('plantiq_lang') || 'en') === 'ar');
     let displayMsg = msg;
     if (isAr) {
       const errMap = {
@@ -493,7 +493,24 @@ const App = {
         'Password must be at least 6 characters long.': 'يجب أن تتكون كلمة المرور من 6 أحرف على الأقل.',
         'New verification code sent to your email.': 'تم إرسال رمز تحقق جديد إلى بريدك الإلكتروني.',
         'Email verified successfully! Welcome to PlantIQ.': 'تم تفعيل الحساب بنجاح! مرحباً بك في PlantIQ.',
-        'Failed to resend verification code.': 'تعذر إعادة إرسال رمز التحقق، يُرجى المحاولة لاحقاً.'
+        'Failed to resend verification code.': 'تعذر إعادة إرسال رمز التحقق، يُرجى المحاولة لاحقاً.',
+        'Logged out successfully.': 'تم تسجيل الخروج بنجاح.',
+        'Profile updated.': 'تم تحديث الملف الشخصي بنجاح.',
+        'Password changed successfully.': 'تم تغيير كلمة المرور بنجاح.',
+        'Password update failed': 'فشل تحديث كلمة المرور.',
+        'Alert resolved.': 'تمت معالجة التنبيه بنجاح.',
+        'All alerts resolved.': 'تمت معالجة جميع التنبيهات بنجاح.',
+        'Settings saved.': 'تم حفظ الإعدادات بنجاح.',
+        'Settings saved successfully.': 'تم حفظ الإعدادات بنجاح.',
+        'User created successfully.': 'تم إنشاء المستخدم بنجاح.',
+        'User updated.': 'تم تحديث بيانات المستخدم بنجاح.',
+        'User deleted.': 'تم حذف المستخدم بنجاح.',
+        'Sensor registered in database.': 'تم تسجيل الحساس في قاعدة البيانات بنجاح.',
+        'Sensor calibrated in database.': 'تمت معايرة الحساس بنجاح.',
+        'Sensor deleted from database.': 'تم حذف الحساس من قاعدة البيانات.',
+        'Crop profile removed.': 'تم حذف ملف المحصول الزراعي.',
+        'Platform settings saved.': 'تم حفظ إعدادات المنصة بنجاح.',
+        'Access Denied: 403 Forbidden. Administrator only.': 'تم رفض الوصول: هذه الصلاحية مخصصة لمدير النظام فقط.'
       };
       if (errMap[msg]) {
         displayMsg = errMap[msg];
@@ -1245,9 +1262,6 @@ const App = {
           <div class="auth-nav-actions">
             <button class="auth-nav-link" onclick="App.navigate('landing')">
               <span>${isAr ? '← العودة للرئيسية' : '← Back to Home'}</span>
-            </button>
-            <button class="landing-theme-btn" onclick="App.toggleTheme(); App.renderLogin(document.getElementById('app-viewport'));" style="padding: 6px 10px; border-radius: 9999px;" title="Toggle Theme">
-              ${document.body.classList.contains('dark-mode') ? Icons.sun : Icons.moon}
             </button>
             <button class="landing-lang-btn" onclick="App.toggleLandingLanguage()" style="border-radius: 9999px; padding: 6px 14px;" title="Switch Language">${langLabel}</button>
           </div>
@@ -2350,7 +2364,10 @@ const App = {
             <option value="3">Zone B</option>
             <option value="4">Zone C</option>
           </select>
-          <button class="btn btn-primary" onclick="App.openSoilPrescriptionModal()" style="display: flex; align-items: center; gap: 6px;">
+          <button class="btn btn-primary" onclick="App.openIrrigationModal()" style="display: flex; align-items: center; gap: 6px;">
+            ${Icons.droplet} <span>${I18N.t('start_irrigation')}</span>
+          </button>
+          <button class="btn btn-secondary" onclick="App.openSoilPrescriptionModal()" style="display: flex; align-items: center; gap: 6px;">
             ${Icons.sparkles} <span data-i18n="ai_generate_prescription">${I18N.t('ai_generate_prescription')}</span>
           </button>
           <button class="btn btn-secondary" onclick="App.renderScreen('soil')" data-i18n="refresh">
@@ -2537,15 +2554,205 @@ const App = {
 
   async triggerDeepSoilAnalysis() {
     const btn = document.getElementById('btn-deep-analysis');
-    btn.disabled = true;
-    btn.textContent = I18N.t('btn_loading');
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = I18N.t('btn_loading');
+    }
 
     const res = await API.soil.runDeepAnalysis();
-    btn.disabled = false;
-    btn.textContent = I18N.t('run_deep_analysis');
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = I18N.t('run_deep_analysis');
+    }
+
+    if (!res.success) {
+      this.showToast(I18N.isArabic() ? 'تعذر تشغيل التحليل الزراعي' : 'Failed to run agronomic analysis', 'critical');
+      return;
+    }
+
+    const isAr = I18N.isArabic();
+    const verdict = isAr ? (res.health_verdict_ar || res.health_verdict) : res.health_verdict;
+    const actions = (isAr && res.action_plan_ar) ? res.action_plan_ar : (res.action_plan || []);
+    const score = res.npk_balance_score || 88;
+
+    const modalBox = document.getElementById('generic-modal-box');
+    const modal = document.getElementById('generic-modal');
+    if (!modalBox || !modal) return;
+
+    modalBox.innerHTML = `
+      <div class="modal-header">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <div style="color: var(--primary);">${Icons.leaf}</div>
+          <h3 class="modal-title">${I18N.t('soil_diagnostic_title')}</h3>
+        </div>
+        <button class="modal-close-btn" onclick="document.getElementById('generic-modal').classList.remove('active')">&times;</button>
+      </div>
+
+      <div style="padding: 10px 0;">
+        <div style="display: flex; align-items: center; justify-content: space-between; background: var(--bg-surface-elevated); padding: 18px; border-radius: var(--radius-md); border: 1px solid var(--border-color); margin-bottom: 20px;">
+          <div>
+            <span style="font-size: 0.85rem; color: var(--text-dim); text-transform: uppercase;">${I18N.t('soil_score')}</span>
+            <div style="font-size: 1.1rem; font-weight: 700; color: var(--text-main); margin-top: 4px;">${verdict}</div>
+          </div>
+          <div style="display: flex; flex-direction: column; align-items: center;">
+            <div style="width: 64px; height: 64px; border-radius: 50%; background: #F0FDF4; border: 3px solid #10B981; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; font-weight: 800; color: #166534;">
+              ${score}
+            </div>
+            <span style="font-size: 0.72rem; color: #166534; margin-top: 4px; font-weight: 600;">/ 100</span>
+          </div>
+        </div>
+
+        <h4 style="font-size: 0.95rem; font-weight: 700; margin-bottom: 12px; color: var(--text-main);">${isAr ? 'خطة العمل والتوصيات الزراعية الميدانية:' : 'Agronomic Action Plan & Recommendations:'}</h4>
+        <div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 24px;">
+          ${actions.map(act => `
+            <div style="display: flex; align-items: flex-start; gap: 10px; background: var(--bg-surface-elevated); padding: 12px 14px; border-radius: var(--radius-sm); border-inline-start: 3px solid var(--primary);">
+              <span style="color: var(--primary); font-size: 1.1rem; line-height: 1;">✓</span>
+              <span style="font-size: 0.88rem; color: var(--text-main); line-height: 1.5;">${act}</span>
+            </div>
+          `).join('')}
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 12px; border-top: 1px solid var(--border-color); padding-top: 16px;">
+          <button class="btn btn-secondary" onclick="document.getElementById('generic-modal').classList.remove('active')">
+            ${isAr ? 'إغلاق' : 'Close'}
+          </button>
+          <button class="btn btn-primary" onclick="App.openIrrigationModal();" style="display: flex; align-items: center; gap: 6px;">
+            ${Icons.droplet} <span>${I18N.t('apply_recommended_irrigation')}</span>
+          </button>
+        </div>
+      </div>
+    `;
+
+    modal.classList.add('active');
+  },
+
+  openIrrigationModal(preselectedZone = '1') {
+    const modalBox = document.getElementById('generic-modal-box');
+    const modal = document.getElementById('generic-modal');
+    if (!modalBox || !modal) return;
+
+    const isAr = I18N.isArabic();
+
+    modalBox.innerHTML = `
+      <div class="modal-header">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <div style="color: #0284C7;">${Icons.droplet}</div>
+          <h3 class="modal-title">${I18N.t('irrigation_control')}</h3>
+        </div>
+        <button class="modal-close-btn" onclick="document.getElementById('generic-modal').classList.remove('active')">&times;</button>
+      </div>
+
+      <p style="color: var(--text-muted); font-size: 0.88rem; margin: 4px 0 18px 0;">
+        ${I18N.t('irrigation_sub')}
+      </p>
+
+      <div style="display: flex; flex-direction: column; gap: 16px;">
+        <div class="form-group">
+          <label class="form-label">${isAr ? 'المنطقة الزراعية المستهدفة' : 'Target Agricultural Zone'}</label>
+          <select class="form-select" id="irrig-zone-select">
+            <option value="1" ${preselectedZone == '1' ? 'selected' : ''}>Zone A - ${isAr ? 'حقل الطماطم' : 'Tomato Field'}</option>
+            <option value="3" ${preselectedZone == '3' ? 'selected' : ''}>Zone B - ${isAr ? 'بيت الخيار المحمي' : 'Cucumber Greenhouse'}</option>
+            <option value="4" ${preselectedZone == '4' ? 'selected' : ''}>Zone C - ${isAr ? 'بستان النخيل' : 'Date Palm Grove'}</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">${I18N.t('irrigation_mode')}</label>
+          <select class="form-select" id="irrig-mode-select" onchange="App.recalculateWaterEstimate()">
+            <option value="drip">${I18N.t('drip_irrigation')} (12.5 L/min)</option>
+            <option value="sprinkler">${I18N.t('sprinkler_irrigation')} (25.0 L/min)</option>
+            <option value="mist">${I18N.t('mist_irrigation')} (8.0 L/min)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">${I18N.t('irrigation_duration')}</label>
+          <div style="display: flex; gap: 8px;">
+            <button type="button" class="btn btn-secondary irrig-dur-btn" onclick="App.setIrrigDuration(15, this)">15 ${isAr ? 'دقيقة' : 'min'}</button>
+            <button type="button" class="btn btn-primary irrig-dur-btn" onclick="App.setIrrigDuration(30, this)">30 ${isAr ? 'دقيقة' : 'min'}</button>
+            <button type="button" class="btn btn-secondary irrig-dur-btn" onclick="App.setIrrigDuration(45, this)">45 ${isAr ? 'دقيقة' : 'min'}</button>
+            <button type="button" class="btn btn-secondary irrig-dur-btn" onclick="App.setIrrigDuration(60, this)">60 ${isAr ? 'دقيقة' : 'min'}</button>
+          </div>
+          <input type="hidden" id="irrig-duration-val" value="30">
+        </div>
+
+        <div style="background: var(--bg-surface-elevated); padding: 14px; border-radius: var(--radius-md); border: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center;">
+          <div>
+            <div style="font-size: 0.82rem; color: var(--text-dim);">${I18N.t('est_water_consumption')}</div>
+            <div style="font-size: 1.3rem; font-weight: 800; color: #0284C7; margin-top: 2px;" id="irrig-est-water">375.0 L</div>
+          </div>
+          <div style="text-align: end;">
+            <div style="font-size: 0.82rem; color: var(--text-dim);">${isAr ? 'ضغط الصمام' : 'Valve Pressure'}</div>
+            <div style="font-size: 1.1rem; font-weight: 700; color: #10B981; margin-top: 2px;">2.4 BAR (OK)</div>
+          </div>
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 10px;">
+          <button type="button" class="btn btn-secondary" onclick="document.getElementById('generic-modal').classList.remove('active')">
+            ${isAr ? 'إلغاء' : 'Cancel'}
+          </button>
+          <button type="button" class="btn btn-primary" id="btn-submit-irrig" onclick="App.submitIrrigationCycle()" style="display: flex; align-items: center; gap: 6px;">
+            ${Icons.droplet} <span>${I18N.t('start_cycle_now')}</span>
+          </button>
+        </div>
+      </div>
+    `;
+
+    modal.classList.add('active');
+  },
+
+  setIrrigDuration(mins, btnElem) {
+    document.getElementById('irrig-duration-val').value = mins;
+    document.querySelectorAll('.irrig-dur-btn').forEach(b => {
+      b.classList.remove('btn-primary');
+      b.classList.add('btn-secondary');
+    });
+    btnElem.classList.remove('btn-secondary');
+    btnElem.classList.add('btn-primary');
+    this.recalculateWaterEstimate();
+  },
+
+  recalculateWaterEstimate() {
+    const mode = document.getElementById('irrig-mode-select')?.value || 'drip';
+    const mins = parseInt(document.getElementById('irrig-duration-val')?.value || 30);
+    const flowRate = mode === 'drip' ? 12.5 : (mode === 'sprinkler' ? 25.0 : 8.0);
+    const est = (mins * flowRate).toFixed(1);
+    const elem = document.getElementById('irrig-est-water');
+    if (elem) elem.textContent = `${est} L`;
+  },
+
+  async submitIrrigationCycle() {
+    const btn = document.getElementById('btn-submit-irrig');
+    const zoneId = document.getElementById('irrig-zone-select').value;
+    const mode = document.getElementById('irrig-mode-select').value;
+    const duration = parseInt(document.getElementById('irrig-duration-val').value);
+
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = I18N.t('btn_loading');
+    }
+
+    const res = await API.soil.irrigate({
+      zone_id: zoneId,
+      mode: mode,
+      duration_minutes: duration
+    });
+
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = I18N.t('start_cycle_now');
+    }
 
     if (res.success) {
-      alert(`PLANTIQ Agronomic Evaluation:\n\nScore: ${res.npk_balance_score}/100 (${res.health_verdict})\n\nRecommendations:\n• ${res.action_plan.join('\n• ')}`);
+      document.getElementById('generic-modal').classList.remove('active');
+      const isAr = I18N.isArabic();
+      this.showToast(isAr ? (res.message_ar || res.message) : res.message, 'optimal');
+      await this.renderSoil(document.getElementById('app-viewport'));
+      if (typeof this.fetchNotifications === 'function') {
+        this.fetchNotifications();
+      }
+    } else {
+      this.showToast(res.error || (I18N.isArabic() ? 'فشل بدء دورة الري' : 'Failed to start irrigation cycle'), 'critical');
     }
   },
 
@@ -2621,7 +2828,7 @@ const App = {
 
             <div style="display: flex; justify-content: space-between; align-items: center;">
               <div style="font-size: 0.8rem; color: var(--text-dim);">Detected in Zone B - 2 hours ago</div>
-              <button class="btn btn-sm btn-secondary" onclick="alert('Viewing detailed high-resolution spectral leaf scan.')" data-i18n="view_details">${I18N.t('view_details')}</button>
+              <button class="btn btn-sm btn-secondary" onclick="App.openLeafDiagnosticModal()" data-i18n="view_details">${I18N.t('view_details')}</button>
             </div>
           </div>
         </div>
@@ -2647,7 +2854,7 @@ const App = {
               </tr>
             </thead>
             <tbody id="disease-history-tbody">
-              ${history.map(h => `
+              ${history.map((h, idx) => `
                 <tr>
                   <td>
                     <img src="${h.image_url}" alt="Leaf" style="width: 40px; height: 40px; border-radius: var(--radius-sm); object-fit: cover;" onerror="this.onerror=null;this.src='/assets/leaves/early_blight_sample.jpg';">
@@ -2662,7 +2869,7 @@ const App = {
                   <td><span class="badge ${h.confidence >= 90 ? 'badge-optimal' : 'badge-warning'}">${h.confidence}%</span></td>
                   <td style="color: var(--text-dim);">${h.timestamp ? h.timestamp.substring(0, 16) : 'Today'}</td>
                   <td>
-                    <button class="btn btn-sm btn-secondary" onclick="alert('${h.recommendation || 'Foliage normal'}')" data-i18n="review">
+                    <button class="btn btn-sm btn-secondary" onclick="App.openHistoryLeafModal(${idx})" data-i18n="review">
                       ${I18N.t('review')}
                     </button>
                   </td>
@@ -2673,6 +2880,101 @@ const App = {
         </div>
       </div>
     `;
+
+    this.cachedDiseaseHistory = history;
+  },
+
+  openHistoryLeafModal(idx) {
+    if (!this.cachedDiseaseHistory || !this.cachedDiseaseHistory[idx]) return;
+    const item = this.cachedDiseaseHistory[idx];
+    this.openLeafDiagnosticModal({
+      image_url: item.image_url,
+      analysis: {
+        disease_name: item.disease_name,
+        scientific_name: item.scientific_name,
+        confidence: item.confidence,
+        recommendation: item.recommendation,
+        health_status: item.health_status
+      }
+    });
+  },
+
+  openLeafDiagnosticModal(customResult = null) {
+    const res = customResult || this.currentLeafResult || {
+      image_url: '/assets/leaves/early_blight_sample.jpg',
+      analysis: {
+        disease_name: 'Early Blight',
+        disease_name_ar: 'اللفحة المبكرة (Early Blight)',
+        scientific_name: 'Alternaria solani',
+        health_status: 'DISEASED',
+        confidence: 94.0,
+        recommendation: 'Apply copper-based fungicide immediately. Remove and destroy affected leaves. Avoid overhead watering to reduce foliage moisture.',
+        recommendation_ar: 'رش مبيد فطري نحاسي فوراً. إزالة وإتلاف الأوراق المصابة لتفادي انتشار العدوى. تجنب الري بالرش العلوي للحد من رطوبة الأوراق.'
+      }
+    };
+
+    const modalBox = document.getElementById('generic-modal-box');
+    const modal = document.getElementById('generic-modal');
+    if (!modalBox || !modal) return;
+
+    const isAr = I18N.isArabic();
+    const a = res.analysis || {};
+    const dName = isAr ? (a.disease_name_ar || a.disease_name) : a.disease_name;
+    const rec = isAr ? (a.recommendation_ar || a.recommendation) : a.recommendation;
+
+    modalBox.innerHTML = `
+      <div class="modal-header">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <div style="color: var(--primary);">${Icons.plantHealth}</div>
+          <h3 class="modal-title">${isAr ? 'التقرير الطيفي لتشخيص أمراض النبات' : 'Leaf Spectral Disease Diagnostics'}</h3>
+        </div>
+        <button class="modal-close-btn" onclick="document.getElementById('generic-modal').classList.remove('active')">&times;</button>
+      </div>
+
+      <div style="padding: 10px 0;">
+        <div style="display: grid; grid-template-columns: 140px 1fr; gap: 16px; margin-bottom: 20px; align-items: center;">
+          <img src="${res.image_url}" alt="Leaf Scan" style="width: 140px; height: 140px; border-radius: var(--radius-md); object-fit: cover; border: 2px solid var(--border-color);" onerror="this.onerror=null;this.src='/assets/leaves/early_blight_sample.jpg';">
+          <div>
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span class="badge ${a.health_status === 'HEALTHY' ? 'badge-optimal' : 'badge-critical'}">${I18N.translateHealthStatus(a.health_status || 'DISEASED')}</span>
+              <span style="font-size: 0.8rem; color: var(--text-dim);">${isAr ? 'دقة التشخيص:' : 'Confidence:'} <strong>${a.confidence}%</strong></span>
+            </div>
+            <h3 style="font-size: 1.3rem; font-weight: 800; color: var(--text-main); margin: 6px 0 2px 0;">${dName}</h3>
+            <div style="font-size: 0.88rem; font-style: italic; color: var(--text-muted);">${a.scientific_name || 'Alternaria solani'}</div>
+          </div>
+        </div>
+
+        <div style="background: var(--bg-surface-elevated); border-inline-start: 4px solid var(--primary); padding: 14px 16px; border-radius: var(--radius-sm); margin-bottom: 18px;">
+          <strong style="color: var(--primary); font-size: 0.88rem;">${I18N.t('recommended_action')}</strong>
+          <p style="font-size: 0.88rem; color: var(--text-main); margin-top: 6px; line-height: 1.6;">${rec}</p>
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 10px; border-top: 1px solid var(--border-color); padding-top: 16px;">
+          <button class="btn btn-secondary" onclick="document.getElementById('generic-modal').classList.remove('active')">
+            ${isAr ? 'إغلاق' : 'Close'}
+          </button>
+          <button class="btn btn-primary" onclick="App.consultAIForDisease('${a.disease_name}')" style="display: flex; align-items: center; gap: 6px;">
+            ${Icons.sparkles} <span>${isAr ? 'استشارة المرشد الذكي PlantIQ AI' : 'Consult PlantIQ AI'}</span>
+          </button>
+        </div>
+      </div>
+    `;
+
+    modal.classList.add('active');
+  },
+
+  consultAIForDisease(diseaseName) {
+    document.getElementById('generic-modal').classList.remove('active');
+    this.navigate('ai-chat');
+    setTimeout(() => {
+      const input = document.getElementById('ai-chat-input');
+      if (input) {
+        input.value = I18N.isArabic()
+          ? `تم رصد أعراض مرض (${diseaseName}) في حقل المزرعة. ما هي أفضل خطة علاجية متكاملة وجدول الرش الموصى به؟`
+          : `Symptoms of (${diseaseName}) were detected in the field. What is the recommended integrated spray schedule and treatment plan?`;
+        input.focus();
+      }
+    }, 400);
   },
 
   async handleLeafUpload(input) {
@@ -2690,12 +2992,15 @@ const App = {
     btn.textContent = I18N.t('analyze_image');
 
     if (res.success) {
+      this.currentLeafResult = res;
+      const isAr = I18N.isArabic();
+      const a = res.analysis || {};
       document.getElementById('res-leaf-img').src = res.image_url;
-      document.getElementById('res-disease-name').textContent = res.analysis.disease_name;
-      document.getElementById('res-scientific-name').textContent = res.analysis.scientific_name;
-      document.getElementById('res-confidence').textContent = `${res.analysis.confidence}%`;
-      document.getElementById('res-recommendation').textContent = res.analysis.recommendation;
-      this.showToast(`Analysis complete: ${res.analysis.disease_name} diagnosed.`, 'optimal');
+      document.getElementById('res-disease-name').textContent = isAr ? (a.disease_name_ar || a.disease_name) : a.disease_name;
+      document.getElementById('res-scientific-name').textContent = a.scientific_name;
+      document.getElementById('res-confidence').textContent = `${a.confidence}%`;
+      document.getElementById('res-recommendation').textContent = isAr ? (a.recommendation_ar || a.recommendation) : a.recommendation;
+      this.showToast(isAr ? `اكتمل الفحص: تم تشخيص ${a.disease_name_ar || a.disease_name}` : `Analysis complete: ${a.disease_name} diagnosed.`, 'optimal');
     }
   },
 
@@ -2710,12 +3015,15 @@ const App = {
     btn.textContent = I18N.t('analyze_image');
 
     if (res.success) {
+      this.currentLeafResult = res;
+      const isAr = I18N.isArabic();
+      const a = res.analysis || {};
       document.getElementById('res-leaf-img').src = res.image_url;
-      document.getElementById('res-disease-name').textContent = res.analysis.disease_name;
-      document.getElementById('res-scientific-name').textContent = res.analysis.scientific_name;
-      document.getElementById('res-confidence').textContent = `${res.analysis.confidence}%`;
-      document.getElementById('res-recommendation').textContent = res.analysis.recommendation;
-      this.showToast(`Analysis complete: ${res.analysis.disease_name} (${res.analysis.confidence}%)`, 'optimal');
+      document.getElementById('res-disease-name').textContent = isAr ? (a.disease_name_ar || a.disease_name) : a.disease_name;
+      document.getElementById('res-scientific-name').textContent = a.scientific_name;
+      document.getElementById('res-confidence').textContent = `${a.confidence}%`;
+      document.getElementById('res-recommendation').textContent = isAr ? (a.recommendation_ar || a.recommendation) : a.recommendation;
+      this.showToast(isAr ? `اكتمل الفحص: تم تشخيص ${a.disease_name_ar || a.disease_name} (${a.confidence}%)` : `Analysis complete: ${a.disease_name} (${a.confidence}%)`, 'optimal');
     }
   },
 
@@ -2777,9 +3085,14 @@ const App = {
                 <div style="font-size: 0.78rem; color: var(--status-critical);">${I18N.t('currently_active_pattern_b')}</div>
               </div>
             </div>
-            <button class="btn btn-sm btn-danger" onclick="App.stopAcousticDeterrent('SN-305')" id="btn-stop-sound" data-i18n="stop_sound">
-              ${Icons.speakerMute} ${I18N.t('stop_sound')}
-            </button>
+            <div style="display: flex; gap: 6px;">
+              <button class="btn btn-sm btn-secondary" onclick="App.openAcousticDeterrentModal('SN-305')" title="Tune Pattern">
+                ${Icons.speaker}
+              </button>
+              <button class="btn btn-sm btn-danger" onclick="App.stopAcousticDeterrent('SN-305')" id="btn-stop-sound" data-i18n="stop_sound">
+                ${Icons.speakerMute} ${I18N.t('stop_sound')}
+              </button>
+            </div>
           </div>
         </div>
 
@@ -2801,7 +3114,7 @@ const App = {
                 <div style="font-size: 0.78rem; color: var(--text-dim);" data-i18n="standby">${I18N.t('standby')}</div>
               </div>
             </div>
-            <button class="btn btn-sm btn-secondary" onclick="App.testAcousticDeterrent('SN-101')" data-i18n="test_sound">
+            <button class="btn btn-sm btn-primary" onclick="App.openAcousticDeterrentModal('SN-101')" data-i18n="test_sound">
               ${Icons.speaker} ${I18N.t('test_sound')}
             </button>
           </div>
@@ -2873,15 +3186,119 @@ const App = {
     `;
   },
 
+  openAcousticDeterrentModal(deviceId = 'SN-101') {
+    const modalBox = document.getElementById('generic-modal-box');
+    const modal = document.getElementById('generic-modal');
+    if (!modalBox || !modal) return;
+
+    const isAr = I18N.isArabic();
+
+    modalBox.innerHTML = `
+      <div class="modal-header">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <div style="color: #EF4444;">${Icons.speaker}</div>
+          <h3 class="modal-title">${I18N.t('acoustic_control_title')}</h3>
+        </div>
+        <button class="modal-close-btn" onclick="document.getElementById('generic-modal').classList.remove('active')">&times;</button>
+      </div>
+
+      <p style="color: var(--text-muted); font-size: 0.88rem; margin: 4px 0 16px 0;">
+        ${I18N.t('acoustic_sub')}
+      </p>
+
+      <!-- Animated Soundwave Visualization -->
+      <div style="background: #0F172A; border-radius: var(--radius-md); padding: 18px; text-align: center; margin-bottom: 18px; position: relative; overflow: hidden;">
+        <div style="display: flex; align-items: center; justify-content: center; gap: 4px; height: 50px;">
+          <div style="width: 4px; height: 18px; background: #10B981; border-radius: 2px; animation: pulse 0.8s infinite alternate ease-in-out;"></div>
+          <div style="width: 4px; height: 35px; background: #06B6D4; border-radius: 2px; animation: pulse 0.6s infinite alternate ease-in-out 0.1s;"></div>
+          <div style="width: 4px; height: 48px; background: #3B82F6; border-radius: 2px; animation: pulse 0.7s infinite alternate ease-in-out 0.2s;"></div>
+          <div style="width: 4px; height: 28px; background: #F59E0B; border-radius: 2px; animation: pulse 0.5s infinite alternate ease-in-out 0.3s;"></div>
+          <div style="width: 4px; height: 45px; background: #EF4444; border-radius: 2px; animation: pulse 0.9s infinite alternate ease-in-out 0.15s;"></div>
+          <div style="width: 4px; height: 32px; background: #10B981; border-radius: 2px; animation: pulse 0.6s infinite alternate ease-in-out 0.25s;"></div>
+          <div style="width: 4px; height: 20px; background: #06B6D4; border-radius: 2px; animation: pulse 0.8s infinite alternate ease-in-out 0.05s;"></div>
+        </div>
+        <div style="display: flex; justify-content: space-between; font-size: 0.75rem; color: #94A3B8; margin-top: 8px;">
+          <span>${isAr ? 'العقدة النشطة:' : 'Target Node:'} <strong style="color: #FFF;">${deviceId}</strong></span>
+          <span>${isAr ? 'مستوى الصوت:' : 'SPL Level:'} <strong style="color: #38BDF8;">108 dB</strong></span>
+        </div>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 14px;">
+        <div class="form-group">
+          <label class="form-label">${I18N.t('frequency_pattern')}</label>
+          <select class="form-select" id="deterrent-pattern-select">
+            <option value="Pattern B">${isAr ? 'نمط B: موجات فوق صوتية نابضة (22.5 kHz - طرد القوارض)' : 'Pattern B: Ultrasonic Pulsed Wave (22.5 kHz)'}</option>
+            <option value="Pattern A">${isAr ? 'نمط A: صيحات الصقور الحيوية (4.5 kHz - طرد الطيور)' : 'Pattern A: Bio-Acoustic Falcon Shriek (4.5 kHz)'}</option>
+            <option value="Pattern C">${isAr ? 'نمط C: مسح ترددي متغير (1.2 - 15 kHz - منع اعتياد الآفات)' : 'Pattern C: Multi-Frequency Strobe Sweep (1.2-15 kHz)'}</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">${isAr ? 'مدة إطلاق النبضة الصوتية' : 'Emission Duration'}</label>
+          <div style="display: flex; gap: 8px;">
+            <button type="button" class="btn btn-primary pest-dur-btn" onclick="App.setPestDuration(5, this)">5s</button>
+            <button type="button" class="btn btn-secondary pest-dur-btn" onclick="App.setPestDuration(15, this)">15s</button>
+            <button type="button" class="btn btn-secondary pest-dur-btn" onclick="App.setPestDuration(30, this)">30s</button>
+            <button type="button" class="btn btn-secondary pest-dur-btn" onclick="App.setPestDuration(60, this)">60s</button>
+          </div>
+          <input type="hidden" id="pest-duration-val" value="5">
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 10px;">
+          <button type="button" class="btn btn-secondary" onclick="document.getElementById('generic-modal').classList.remove('active')">
+            ${isAr ? 'إلغاء' : 'Cancel'}
+          </button>
+          <button type="button" class="btn btn-primary" id="btn-broadcast-sound" onclick="App.executeAcousticDeterrent('${deviceId}')" style="display: flex; align-items: center; gap: 6px;">
+            ${Icons.speaker} <span>${I18N.t('broadcast_sound_now')}</span>
+          </button>
+        </div>
+      </div>
+    `;
+
+    modal.classList.add('active');
+  },
+
+  setPestDuration(secs, btnElem) {
+    document.getElementById('pest-duration-val').value = secs;
+    document.querySelectorAll('.pest-dur-btn').forEach(b => {
+      b.classList.remove('btn-primary');
+      b.classList.add('btn-secondary');
+    });
+    btnElem.classList.remove('btn-secondary');
+    btnElem.classList.add('btn-primary');
+  },
+
+  async executeAcousticDeterrent(deviceId) {
+    const btn = document.getElementById('btn-broadcast-sound');
+    const pattern = document.getElementById('deterrent-pattern-select')?.value || 'Pattern B';
+    const duration = parseInt(document.getElementById('pest-duration-val')?.value || 5);
+
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = I18N.t('btn_loading');
+    }
+
+    const res = await API.pest.triggerDeterrent(deviceId, pattern, duration);
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = I18N.t('broadcast_sound_now');
+    }
+
+    document.getElementById('generic-modal').classList.remove('active');
+    const isAr = I18N.isArabic();
+    this.showToast(isAr ? `تم إطلاق الموجة الصوتية (${pattern}) بنجاح إلى العقدة ${deviceId}` : `Acoustic waveform (${pattern}) dispatched to node ${deviceId}.`, 'warning');
+    await this.renderPest(document.getElementById('app-viewport'));
+  },
+
   async testAcousticDeterrent(deviceId) {
-    this.showToast(`Sound test dispatched to node ${deviceId}. (Pattern B audible for 5 seconds)`, 'warning');
-    await API.pest.triggerDeterrent(deviceId, 'Pattern B', 5);
+    this.openAcousticDeterrentModal(deviceId);
   },
 
   async stopAcousticDeterrent(deviceId) {
     await API.pest.stopDeterrent(deviceId);
-    this.showToast('Acoustic alarm silenced.', 'optimal');
-    this.renderScreen('pest');
+    const isAr = I18N.isArabic();
+    this.showToast(isAr ? 'تم إيقاف الإنذار الصوتي وإعادة النظام لوضع الاستعداد.' : 'Acoustic alarm silenced.', 'optimal');
+    await this.renderPest(document.getElementById('app-viewport'));
   },
 
   async handleSensitivityChange(val) {
@@ -2900,7 +3317,8 @@ const App = {
       smart_pattern: smart,
       sensitivity: sens
     });
-    this.showToast('Settings saved.', 'optimal');
+    const isAr = I18N.isArabic();
+    this.showToast(isAr ? 'تم حفظ إعدادات مكافحة الآفات بنجاح.' : 'Settings saved successfully.', 'optimal');
   },
 
   // -------------------------------------------------------------
@@ -3521,18 +3939,35 @@ const App = {
   async renderAlerts(container) {
     container.innerHTML = this.getLoadingHTML();
 
-    const res = await API.alerts.list('ALL', 'ALL');
+    const isAr = I18N.isArabic();
+    const severityFilter = this.activeAlertSeverity || 'ALL';
+    const statusFilter = this.activeAlertStatus || 'ALL';
+
+    const res = await API.alerts.list(severityFilter, statusFilter);
     const alerts = res.alerts || [];
 
     container.innerHTML = `
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px;">
         <div>
           <h2 style="font-size: 1.75rem; font-weight: 800;" data-i18n="alerts_title">${I18N.t('alerts_title')}</h2>
           <p style="color: var(--text-muted); font-size: 0.9rem;" data-i18n="alerts_sub">${I18N.t('alerts_sub')}</p>
         </div>
-        <button class="btn btn-secondary" onclick="App.resolveAllAlerts()">
-          ${Icons.check} <span data-i18n="mark_all_resolved">${I18N.t('mark_all_resolved')}</span>
-        </button>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+          <select class="form-select" style="width: 140px;" onchange="App.filterAlertSeverity(this.value)">
+            <option value="ALL" ${severityFilter === 'ALL' ? 'selected' : ''}>${isAr ? 'كافة المستويات' : 'All Severities'}</option>
+            <option value="CRITICAL" ${severityFilter === 'CRITICAL' ? 'selected' : ''}>${isAr ? 'حرجة (Critical)' : 'Critical'}</option>
+            <option value="WARNING" ${severityFilter === 'WARNING' ? 'selected' : ''}>${isAr ? 'تحذيرية (Warning)' : 'Warning'}</option>
+            <option value="INFO" ${severityFilter === 'INFO' ? 'selected' : ''}>${isAr ? 'معلوماتية (Info)' : 'Info'}</option>
+          </select>
+          <select class="form-select" style="width: 130px;" onchange="App.filterAlertStatus(this.value)">
+            <option value="ALL" ${statusFilter === 'ALL' ? 'selected' : ''}>${isAr ? 'كافة الحالات' : 'All Status'}</option>
+            <option value="ACTIVE" ${statusFilter === 'ACTIVE' ? 'selected' : ''}>${isAr ? 'نشط (Active)' : 'Active'}</option>
+            <option value="RESOLVED" ${statusFilter === 'RESOLVED' ? 'selected' : ''}>${isAr ? 'تم الحل (Resolved)' : 'Resolved'}</option>
+          </select>
+          <button class="btn btn-secondary" onclick="App.resolveAllAlerts()">
+            ${Icons.check} <span data-i18n="mark_all_resolved">${I18N.t('mark_all_resolved')}</span>
+          </button>
+        </div>
       </div>
 
       <div class="card">
@@ -3572,16 +4007,28 @@ const App = {
     `;
   },
 
+  filterAlertSeverity(val) {
+    this.activeAlertSeverity = val;
+    this.renderAlerts(document.getElementById('app-viewport'));
+  },
+
+  filterAlertStatus(val) {
+    this.activeAlertStatus = val;
+    this.renderAlerts(document.getElementById('app-viewport'));
+  },
+
   async resolveAlert(id) {
     await API.alerts.resolve(id);
-    this.showToast('Alert resolved.', 'optimal');
-    this.renderScreen('alerts');
+    const isAr = I18N.isArabic();
+    this.showToast(isAr ? 'تمت معالجة التنبيه بنجاح.' : 'Alert marked as resolved.', 'optimal');
+    await this.renderAlerts(document.getElementById('app-viewport'));
   },
 
   async resolveAllAlerts() {
     await API.alerts.resolveAll();
-    this.showToast('All alerts resolved.', 'optimal');
-    this.renderScreen('alerts');
+    const isAr = I18N.isArabic();
+    this.showToast(isAr ? 'تمت معالجة كافة التنبيهات بنجاح.' : 'All alerts marked as resolved.', 'optimal');
+    await this.renderAlerts(document.getElementById('app-viewport'));
   },
 
   // -------------------------------------------------------------

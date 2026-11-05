@@ -113,7 +113,7 @@ def get_temperature_trends():
 @soil_bp.route('/deep-analysis', methods=['POST'])
 @token_required
 def run_deep_soil_analysis():
-    """Performs algorithmic agronomic evaluation on current soil chemistry."""
+    """Performs algorithmic agronomic evaluation on current soil chemistry with bilingual recommendations."""
     latest = query_db("""
         SELECT moisture_value, temperature, humidity, ph_level, ec_salinity, nitrogen, phosphorus, potassium 
         FROM sensor_data 
@@ -134,37 +134,161 @@ def run_deep_soil_analysis():
     ec = float(latest.get('ec_salinity', 1.85))
     humidity = float(latest.get('humidity', 62.0))
 
-    recommendations = []
+    recs_en = []
+    recs_ar = []
+
     if moisture < 35.0:
-        recommendations.append("Immediate 45-minute drip irrigation recommended to restore root zone moisture.")
+        recs_en.append("Immediate 30-45 minute drip irrigation recommended to restore root zone moisture.")
+        recs_ar.append("يوصى ببدء ري بالتنقيط فوراً لمدة 30-45 دقيقة لاستعادة رطوبة الجذور.")
     elif moisture > 65.0:
-        recommendations.append("Foliage and soil are saturated; delay next watering cycle to prevent root rot.")
+        recs_en.append("Soil is saturated; delay next watering cycle to prevent root hypoxia.")
+        recs_ar.append("التربة مشبعة بالماء؛ يُنصح بتأجيل دورة الري التالية لتفادي اختناق الجذور.")
+    else:
+        recs_en.append("Soil moisture level is within the optimal vegetative range (40%-60%).")
+        recs_ar.append("مستوى رطوبة التربة ضمن النطاق النباتي المثالي (40%-60%).")
 
     if ec > 2.8:
-        recommendations.append(f"Soil Electrical Conductivity is high ({ec:.2f} mS/cm). Perform leaching irrigation with low-salinity water to flush salts.")
+        recs_en.append(f"Electrical Conductivity is high ({ec:.2f} mS/cm). Perform leaching irrigation to flush excess salts.")
+        recs_ar.append(f"ملوحة التربة الكهربائية مرتفعة ({ec:.2f} mS/cm). يوصى بري غسيل خفيف للتخلص من الأملاح.")
     elif ec < 0.8:
-        recommendations.append(f"Electrical Conductivity is low ({ec:.2f} mS/cm), indicating dilute nutrients. Supplement with balanced fertigation.")
+        recs_en.append(f"Electrical Conductivity is low ({ec:.2f} mS/cm). Supplement with balanced NPK fertigation.")
+        recs_ar.append(f"الملوحة الكهربائية منخفضة ({ec:.2f} mS/cm). يُفضل تعزيز التسميد المتوازن NPK.")
 
     if humidity > 80.0:
-        recommendations.append(f"High canopy humidity ({humidity:.1f}%). Increase greenhouse ventilation or prune lower foliage to deter foliar pathogens.")
+        recs_en.append(f"High canopy humidity ({humidity:.1f}%). Increase ventilation to deter fungal spores.")
+        recs_ar.append(f"رطوبة الهواء مرتفعة ({humidity:.1f}%). زد التهوية للوقاية من الفطريات.")
 
     if n < 60.0:
-        recommendations.append("Nitrogen levels are low; top-dress with calcium nitrate or organic compost tea.")
+        recs_en.append("Nitrogen concentration is low; apply calcium nitrate or compost tea.")
+        recs_ar.append("تركيز النيتروجين منخفض؛ يوصى بإضافة نترات الكالسيوم أو سماد عضوي سائل.")
     else:
-        recommendations.append("Nitrogen concentration is well balanced for vigorous vegetative foliage.")
+        recs_en.append("Nitrogen concentration is well balanced for vigorous foliage growth.")
+        recs_ar.append("تركيز النيتروجين ممتاز ومتوازن لدعم النمو الخضري القوي.")
 
     if p < 50.0:
-        recommendations.append("Phosphorus deficit observed; apply bone meal or superphosphate to encourage bloom.")
-    
+        recs_en.append("Phosphorus deficit observed; apply bone meal or superphosphate.")
+        recs_ar.append("نقص في الفوسفور؛ يوصى بإضافة سوبر فوسفات لتقوية الجذور والأزهار.")
+
     if k < 75.0:
-        recommendations.append("Potassium levels require supplementation to bolster disease resistance.")
+        recs_en.append("Potassium levels require supplementation to bolster crop resilience.")
+        recs_ar.append("عنصر البوتاسيوم يحتاج تدعيماً لرفع مناعة النبات ومقاومة الجفاف.")
 
     return jsonify({
         'success': True,
         'analysis_timestamp': 'Now',
         'health_verdict': 'Adequate with minor micronutrient tuning',
+        'health_verdict_ar': 'التربة بحالة صحية جيدة مع حاجة لضبط طفيف للمغذيات',
         'npk_balance_score': 88,
-        'action_plan': recommendations
+        'action_plan': recs_en,
+        'action_plan_ar': recs_ar
+    })
+
+@soil_bp.route('/irrigate', methods=['POST'])
+@token_required
+def trigger_irrigation():
+    """Triggers smart irrigation cycle for a target zone."""
+    from flask import g
+    data = request.get_json() or {}
+    zone_id = data.get('zone_id', 1)
+    duration = int(data.get('duration_minutes', 30))
+    mode = data.get('mode', 'drip')
+    current_user = getattr(g, 'current_user', {}) or {}
+    user_id = current_user.get('user_id', 1)
+
+    # Fetch zone details
+    zone = query_db("SELECT * FROM zones WHERE zone_id = %s", (zone_id,), one=True)
+    zone_name = zone['zone_name'] if zone else f"Zone {zone_id}"
+
+    # Calculate estimated water delivery (e.g. 12.5 L/min for drip)
+    flow_rate = 12.5 if mode == 'drip' else (25.0 if mode == 'sprinkler' else 8.0)
+    water_liters = round(duration * flow_rate, 1)
+
+    # 1. Log to audit_logs
+    import json
+    details_json = json.dumps({
+        'zone_name': zone_name,
+        'mode': mode,
+        'duration_minutes': duration,
+        'water_liters': water_liters
+    })
+    execute_db("""
+        INSERT INTO audit_logs (user_id, username, role, action, entity_type, entity_id, details, ip_address, user_agent)
+        VALUES (%s, %s, %s, 'TRIGGER_IRRIGATION', 'ZONE', %s, %s, %s, %s)
+    """, (
+        user_id,
+        current_user.get('username', 'farmer'),
+        current_user.get('role', 'USER'),
+        str(zone_id),
+        details_json,
+        request.remote_addr or '127.0.0.1',
+        request.user_agent.string if request.user_agent else 'Browser'
+    ))
+
+    # 2. Add notification
+    msg_ar = f"تم بدء دورة الري الذكي بالتنقيط لمنطقة {zone_name} بنجاح لمدة {duration} دقيقة (تقدير الاستهلاك: {water_liters} لتر)."
+    msg_en = f"Smart {mode} irrigation successfully initiated for {zone_name} for {duration} min (Est. Water: {water_liters} L)."
+    execute_db("""
+        INSERT INTO notifications (user_id, title, message, category, severity, is_read, action_url)
+        VALUES (%s, %s, %s, 'SYSTEM', 'INFO', 0, '#/soil')
+    """, (user_id, "دورة ري ذكي نشطة • Smart Irrigation", msg_ar))
+
+    # 3. Simulate sensor telemetry boost for the zone
+    target_dev = query_db("SELECT device_id FROM devices WHERE zone_id = %s LIMIT 1", (zone_id,), one=True)
+    device_id = target_dev['device_id'] if target_dev else 'SN-101'
+    execute_db("""
+        INSERT INTO sensor_data (device_id, moisture_value, temperature, humidity, ph_level, ec_salinity, nitrogen, phosphorus, potassium, battery_level, is_simulated)
+        VALUES (%s, 56.5, 26.5, 65.0, 6.7, 1.70, 75.0, 60.0, 88.0, 94.0, 1)
+    """, (device_id,))
+
+    return jsonify({
+        'success': True,
+        'message': msg_en,
+        'message_ar': msg_ar,
+        'zone_id': zone_id,
+        'zone_name': zone_name,
+        'duration_minutes': duration,
+        'mode': mode,
+        'water_liters': water_liters,
+        'timestamp': 'Just now'
+    }), 200
+
+@soil_bp.route('/schedule', methods=['POST'])
+@token_required
+def save_irrigation_schedule():
+    """Saves smart automated irrigation threshold schedule."""
+    from flask import g
+    data = request.get_json() or {}
+    zone_id = data.get('zone_id', 1)
+    min_moisture = float(data.get('min_moisture', 35.0))
+    target_moisture = float(data.get('target_moisture', 55.0))
+    auto_enabled = bool(data.get('auto_enabled', True))
+
+    current_user = getattr(g, 'current_user', {}) or {}
+    user_id = current_user.get('user_id', 1)
+
+    import json
+    schedule_details = json.dumps({
+        'min_moisture': min_moisture,
+        'target_moisture': target_moisture,
+        'auto_enabled': auto_enabled
+    })
+    execute_db("""
+        INSERT INTO audit_logs (user_id, username, role, action, entity_type, entity_id, details, ip_address, user_agent)
+        VALUES (%s, %s, %s, 'UPDATE_IRRIGATION_SCHEDULE', 'ZONE', %s, %s, %s, %s)
+    """, (
+        user_id,
+        current_user.get('username', 'farmer'),
+        current_user.get('role', 'USER'),
+        str(zone_id),
+        schedule_details,
+        request.remote_addr or '127.0.0.1',
+        'Browser'
+    ))
+
+    return jsonify({
+        'success': True,
+        'message': 'Irrigation schedule saved successfully.',
+        'message_ar': 'تم حفظ جدول وإعدادات الري الذكي بنجاح.'
     })
 
 @soil_bp.route('/telemetry', methods=['POST'])
