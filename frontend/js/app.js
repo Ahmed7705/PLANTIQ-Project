@@ -1100,37 +1100,48 @@ const App = {
               </h2>
               <blockquote class="jada-quote">
                 "${isAr 
-                  ? 'تصميم روبوت وجهاز مقياس زراعي متكامل ليسهل الاستخدام للمزارعين في الكشف عن صحة النباتات ومراقبة حالتها' 
-                  : 'Designing an integrated agricultural robot and measurement device to empower farmers in early plant disease detection and real-time monitoring.'}"
+                  ? 'منظومة زراعية ذكية متكاملة ومصممة لتناسب جميع الفئات العمرية، تجمع بين الذكاء الاصطناعي ورعاية نبتة الخزامى السعودية' 
+                  : 'An integrated smart agritech system accessible to all age groups, combining AI precision and specialized Saudi lavender care.'}"
               </blockquote>
               <p class="about-p">
                 ${isAr 
-                  ? 'استعرض فريق مشروع PlantIQ النموذج الأولي الميداني للروبوت وجهاز الاستشعار المتكامل، حيث تم اختبار دقة المستشعرات والكشف المبكر عن الآفات والرؤية الحاسوبية على محاصيل حقيقية لدعم المزارعين في منطقة جازان.' 
-                  : 'The PlantIQ team demonstrated the live physical robot and integrated sensing hardware, validating telemetry sensors and computer-vision disease detection on real crops.'}
+                  ? 'PLANTIQ جهاز زراعي ذكي متكامل يجمع بين أهم المميزات لأصحاب المزارع والنباتات، مدعوم بالذكاء الاصطناعي والتقنيات المتقدمة الذكية لقطاع الزراعة والبيئة، ويتميز جهازنا بمعرفة التربة والبيئة المناسبة للعناية بنبتة الخزامى التي تتميز بها المملكة العربية السعودية.' 
+                  : 'PlantIQ is an integrated smart agricultural system combining premier features for farm and crop owners, powered by AI and advanced smart technologies for agriculture and the environment, specialized in soil and environmental analysis for lavender cultivation in Saudi Arabia.'}
               </p>
               
+              <div style="font-weight: 800; color: var(--text-color); margin-top: 20px; margin-bottom: 6px; font-size: 0.95rem;">
+                ${isAr ? 'يعمل الجهاز على:' : 'The PlantIQ device operates to provide:'}
+              </div>
+
               <div class="jada-pillars-grid">
-                <div class="pillar-box">
-                  <div class="pillar-icon">${Icons.soil}</div>
-                  <div>
-                    <strong>${isAr ? 'ترشيد مياه الري' : 'Water Conservation'}</strong>
-                    <p>${isAr ? 'توفير حتى 40% من مياه الري عبر المعايرة الدقيقة لرطوبة التربة' : 'Saves up to 40% irrigation water via precision soil telemetry'}</p>
-                  </div>
-                </div>
-                <div class="pillar-box">
-                  <div class="pillar-icon">${Icons.plantHealth}</div>
-                  <div>
-                    <strong>${isAr ? 'كشف فوري للأمراض' : 'Early Pathology'}</strong>
-                    <p>${isAr ? 'تحليل بصري متقدم بنسبة دقة تصل إلى 98% عبر الذكاء الاصطناعي' : '98% foliar diagnostic accuracy using deep learning computer vision'}</p>
-                  </div>
-                </div>
                 <div class="pillar-box">
                   <div class="pillar-icon">${Icons.shield}</div>
                   <div>
-                    <strong>${isAr ? 'حماية آلية من الآفات' : 'Eco Pest Shield'}</strong>
-                    <p>${isAr ? 'رادع صوتي ذكي يطرد القوارض والطيور الضارة دون مبيدات كيميائية' : 'Targeted ultrasonic acoustic deterrent without chemical pesticides'}</p>
+                    <strong>${isAr ? 'مراقبة الحقول والمزارع' : 'Field & Farm Monitoring'}</strong>
+                    <p>${isAr ? 'يرصد اقتراب الطيور أو الحيوانات الضارة ويصدر إنذارات صوتية مخصصة بأصوات الحيوانات التي تخيفها لإبعادها قبل أن تضر المحصول.' : 'Monitors bird and animal intrusions, issuing tailored acoustic deterrents that frighten harmful wildlife away before damaging crops.'}</p>
                   </div>
                 </div>
+                <div class="pillar-box">
+                  <div class="pillar-icon">${Icons.soil}</div>
+                  <div>
+                    <strong>${isAr ? 'مقياس يغرز لتحليل التربة' : 'Soil Analysis Insertion Probe'}</strong>
+                    <p>${isAr ? 'يقيس الرطوبة، العناصر الغذائية، نسبة الأكسدة، ويحدد احتياجات التربة من الماء أو الأسمدة، مع اقتراح النباتات الأنسب للزراعة في كل جزء من الحقل.' : 'Inserted soil probe measuring moisture, nutrients, and oxidation to determine precise water and fertilizer needs while recommending optimal crops for each field section.'}</p>
+                  </div>
+                </div>
+                <div class="pillar-box">
+                  <div class="pillar-icon">${Icons.camera}</div>
+                  <div>
+                    <strong>${isAr ? 'كاميرا للكشف عن صحة النباتات' : 'Optical Plant Health Camera'}</strong>
+                    <p>${isAr ? 'تحلل نمو النباتات وتشخيص الأمراض وتعرض النتائج على شاشة الجهاز متصل بنظام متكامل يعرض جميع النتائج.' : 'Analyzes plant growth, diagnoses diseases, and displays outputs on the device screen synchronized to an integrated cloud dashboard.'}</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="jada-age-highlight" style="margin-top: 18px; padding: 12px 18px; background: rgba(16, 185, 129, 0.08); border: 1.5px solid rgba(16, 185, 129, 0.35); border-radius: 12px; display: flex; align-items: center; gap: 10px;">
+                <span style="display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; background: #10B981; color: #fff; flex-shrink: 0;">${Icons.users}</span>
+                <span style="font-weight: 700; font-size: 0.92rem; color: var(--text-color);">
+                  ${isAr ? 'الجهاز سهل الاستخدام ومصمم ليناسب جميع الفئات العمرية' : 'The device is intuitive, user-friendly, and designed for all age groups'}
+                </span>
               </div>
             </div>
           </div>
@@ -1300,10 +1311,10 @@ const App = {
           <div class="auth-studio-form-panel">
             <div class="auth-form-inner">
               <!-- Mobile-Only Centered Brand Header -->
-              <div class="auth-brand-header">
+              <a href="#/landing" class="auth-brand-header" onclick="App.navigate('landing'); return false;" role="button" title="${isAr ? 'العودة للرئيسية' : 'Back to Home'}">
                 <img src="/assets/branding/plantiq-logo-light.png" alt="PlantIQ" class="site-brand-logo light-only">
                 <img src="/assets/branding/plantiq-logo-dark.png" alt="PlantIQ" class="site-brand-logo dark-only">
-              </div>
+              </a>
 
               <div class="auth-header-pill">
                 <span class="hud-pulse-dot"></span>
@@ -1420,10 +1431,10 @@ const App = {
           <div class="auth-studio-form-panel">
             <div class="auth-form-inner">
               <!-- Mobile-Only Centered Brand Header -->
-              <div class="auth-brand-header">
+              <a href="#/landing" class="auth-brand-header" onclick="App.navigate('landing'); return false;" role="button" title="${isAr ? 'العودة للرئيسية' : 'Back to Home'}">
                 <img src="/assets/branding/plantiq-logo-light.png" alt="PlantIQ" class="site-brand-logo light-only">
                 <img src="/assets/branding/plantiq-logo-dark.png" alt="PlantIQ" class="site-brand-logo dark-only">
-              </div>
+              </a>
 
               <div class="auth-header-pill">
                 <span class="hud-pulse-dot"></span>
@@ -1578,10 +1589,10 @@ const App = {
         <!-- Centered Modern Studio Card (No chopped images) -->
         <div class="auth-single-card">
           <!-- Mobile-Only Centered Brand Header -->
-          <div class="auth-brand-header">
+          <a href="#/landing" class="auth-brand-header" onclick="App.navigate('landing'); return false;" role="button" title="${isAr ? 'العودة للرئيسية' : 'Back to Home'}">
             <img src="/assets/branding/plantiq-logo-light.png" alt="PlantIQ" class="site-brand-logo light-only">
             <img src="/assets/branding/plantiq-logo-dark.png" alt="PlantIQ" class="site-brand-logo dark-only">
-          </div>
+          </a>
 
           <div class="auth-icon-badge-round" style="background: rgba(16, 185, 129, 0.12); color: #10B981; border-color: rgba(16, 185, 129, 0.35);">
             ${Icons.mail}
@@ -1696,10 +1707,10 @@ const App = {
         <!-- Centered Modern Studio Card (No chopped images) -->
         <div class="auth-single-card">
           <!-- Mobile-Only Centered Brand Header -->
-          <div class="auth-brand-header">
+          <a href="#/landing" class="auth-brand-header" onclick="App.navigate('landing'); return false;" role="button" title="${isAr ? 'العودة للرئيسية' : 'Back to Home'}">
             <img src="/assets/branding/plantiq-logo-light.png" alt="PlantIQ" class="site-brand-logo light-only">
             <img src="/assets/branding/plantiq-logo-dark.png" alt="PlantIQ" class="site-brand-logo dark-only">
-          </div>
+          </a>
 
           <div class="auth-icon-badge-round">
             ${Icons.key}
