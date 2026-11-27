@@ -1358,11 +1358,111 @@ const App = {
           </div>
         </div>
 
-        <!-- 5. البحث الميداني والنموذج الفعلي (آخر شي - Field Research & Physical Hardware Prototype) -->
+        <!-- 5. مكونات وتصميم النموذج الأولي للجهاز الفعلي (Physical Hardware Prototype Architecture) -->
+        <div class="about-card hardware-architecture-card" id="about-hardware-section">
+          <div class="about-card-title-row">
+            <div>
+              <span class="proto-tag hardware-tag">${isAr ? '5. المواصفات الفنية للعتاد الفعلي' : '5. Physical Hardware Architecture'}</span>
+              <h2 class="about-section-heading" style="margin-top: 6px;">
+                ${isAr ? 'مكونات وتصميم النموذج الأولي للجهاز الفعلي' : 'Components & Design of Physical Prototype Device'}
+              </h2>
+            </div>
+            <span class="badge badge-optimal" style="padding: 6px 14px; font-size: 0.85rem;">
+              ${isAr ? 'جاهز للاختبار الميداني' : 'Field Calibrated & Tested'}
+            </span>
+          </div>
+          <p class="about-p">
+            ${isAr 
+              ? 'صُممت العقدة الذكية (IoT Station) كوحدة متكاملة تجمع بين وحدة المعالجة، الحساسات الدقيقة، الكاميرا، شاشة العرض الميدانية، والرادع الصوتي في هيكل موحد خفيف الوزن قابل للتثبيت في الحقل.' 
+              : 'The PlantIQ IoT Station is engineered as a self-contained node integrating processing, high-precision sensors, optical vision, local display, and acoustic deterrent in an ergonomic field enclosure.'}
+          </p>
+
+          <!-- Dual Photo Gallery -->
+          <div class="hardware-photos-grid">
+            <div class="hardware-photo-card">
+              <div class="photo-frame">
+                <img src="/assets/prototype/proto_dual_view.jpg" alt="Hardware Dual Perspective" class="hardware-img">
+                <div class="photo-caption-pill">
+                  ${isAr ? 'الوجهان الأمامي والخلفي: الكاميرا، المعالج، الشاشة، حساس الحركة' : 'Front & Rear Architecture: Camera, MCU, Display, PIR Sensor'}
+                </div>
+              </div>
+              <div class="photo-info-box">
+                <h4>${isAr ? 'التصميم المدمج ذو الوجهين' : 'Integrated Dual-View Architecture'}</h4>
+                <p>${isAr ? 'الجانب الخلفي يضم كاميرا الفحص البصري وحجرة الطاقة، بينما يضم الجانب الأمامي الشاشة الدائرية ومستشعر PIR ومؤشرات الحالة ومجس التربة.' : 'Back view houses the optical pathology camera and power unit; front houses circular HUD, PIR sentinel, diagnostic LEDs, and dual moisture prongs.'}</p>
+              </div>
+            </div>
+
+            <div class="hardware-photo-card">
+              <div class="photo-frame">
+                <img src="/assets/prototype/proto_soil_test.jpg" alt="Soil Calibration Chamber" class="hardware-img">
+                <div class="photo-caption-pill">
+                  ${isAr ? 'المعايرة المعملية الحية مع عينات تربة متباينة الرطوبة' : 'Live Laboratory Calibration in Multi-Chamber Soil Samples'}
+                </div>
+              </div>
+              <div class="photo-info-box">
+                <h4>${isAr ? 'معايرة مجسات التربة الحية' : 'Empirical Soil Moisture Calibration'}</h4>
+                <p>${isAr ? 'اختبار دقيق لقراءات المجس الثنائي في عينات تربة مختلفة لمقارنة مستويات الرطوبة والتأكد من سرعة استجابة الشاشة واللوحة السحابية.' : 'Rigorous laboratory testing comparing soil moisture thresholds across calibrated sample beds with instant validation on the HUD display.'}</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Component Technical Breakdown Grid -->
+          <div class="component-specs-grid">
+            <div class="component-spec-item">
+              <div class="spec-icon-box mcu">${Icons.cpu || Icons.devices}</div>
+              <div>
+                <h5>${isAr ? 'معالج Arduino المدمج' : 'Arduino Processing Core'}</h5>
+                <p>${isAr ? 'لوحة تحكم دقيقة منخفضة الاستهلاك لإدارة استشعار البيانات ومعالجة إشارات الحساسات.' : 'Low-power microcontroller handling real-time sensor polling and edge actuation logic.'}</p>
+              </div>
+            </div>
+
+            <div class="component-spec-item">
+              <div class="spec-icon-box camera">${Icons.camera}</div>
+              <div>
+                <h5>${isAr ? 'كاميرا فحص الأوراق (Keyestudio)' : 'Keyestudio Optical Camera'}</h5>
+                <p>${isAr ? 'كاميرا بصرية مدمجة لالتقاط صور دقيقة لأوراق المحاصيل وتحليلها عبر الذكاء الاصطناعي.' : 'Compact optical camera capturing high-resolution foliar pathology images for AI.'}</p>
+              </div>
+            </div>
+
+            <div class="component-spec-item">
+              <div class="spec-icon-box soil">${Icons.soil}</div>
+              <div>
+                <h5>${isAr ? 'مجس رطوبة التربة ثنائي الأقطاب' : 'Dual-Prong Soil Probe'}</h5>
+                <p>${isAr ? 'أقطاب مقاومة للتآكل تقيس النسبة المئوية لرطوبة التربة بدقة متناهية.' : 'Corrosion-resistant dual prongs measuring dielectric soil permittivity and moisture percentage.'}</p>
+              </div>
+            </div>
+
+            <div class="component-spec-item">
+              <div class="spec-icon-box pir">${Icons.activity}</div>
+              <div>
+                <h5>${isAr ? 'مستشعر الحركة بالأشعة تحت الحمراء (PIR)' : 'PIR Motion Sentinel'}</h5>
+                <p>${isAr ? 'رصد اقتراب الحيوانات والآفات الليلية ضمن زاوية تغطية واسعة في الحقل.' : 'Passive infrared motion detector monitoring crop perimeter for wildlife and nocturnal pests.'}</p>
+              </div>
+            </div>
+
+            <div class="component-spec-item">
+              <div class="spec-icon-box buzzer">${Icons.speaker}</div>
+              <div>
+                <h5>${isAr ? 'الرادع الصوتي الذكي (Acoustic Buzzer)' : 'Acoustic Pest Deterrent'}</h5>
+                <p>${isAr ? 'مكبر صوتي ينبعث منه ترددات ذبذبية تشتت الآفات وتمنع تلف المحاصيل بدون مواد سامة.' : 'Emits targeted acoustic frequencies to safely deter destructive pests without chemicals.'}</p>
+              </div>
+            </div>
+
+            <div class="component-spec-item">
+              <div class="spec-icon-box display">${Icons.sparkles}</div>
+              <div>
+                <h5>${isAr ? 'شاشة العرض الدائرية ومؤشرات LED' : 'Circular Field HUD & LEDs'}</h5>
+                <p>${isAr ? 'شاشة رقمية دائرية مع مؤشرات ضوئية (أحمر/أخضر) لعرض حالة المحصول فورياً للمزارع.' : 'On-board circular display and dual status LEDs providing instant local diagnostics.'}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 6. البحث الميداني والتحقق الواقعي في جادة 30 (آخر شي - Field Research at Jada 30) -->
         <div class="about-card jada-spotlight-card" id="about-field-research-section">
           <div class="about-card-title-row" style="margin-bottom: 20px;">
             <div>
-              <span class="proto-tag jada-tag">${isAr ? '5. البحث الميداني والتحقق الفعلي' : '5. Field Research & Empirical Testing'}</span>
+              <span class="proto-tag jada-tag">${isAr ? '6. البحث الميداني والتحقق الفعلي' : '6. Field Research & Empirical Testing'}</span>
               <h2 class="about-section-heading" style="margin-top: 6px;">
                 ${isAr ? 'العرض الميداني واختبار المنظومة في جادة 30' : 'Field Research & System Demonstration at Jada 30'}
               </h2>
@@ -1396,106 +1496,6 @@ const App = {
                 <span style="font-weight: 700; font-size: 0.92rem; color: var(--text-color);">
                   ${isAr ? 'الجهاز سهل الاستخدام ومصمم ليناسب جميع الفئات العمرية' : 'The device is intuitive, user-friendly, and designed for all age groups'}
                 </span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Physical Hardware Architecture Sub-Section -->
-          <div style="margin-top: 36px; padding-top: 28px; border-top: 1px solid var(--border-color);">
-            <div class="about-card-title-row">
-              <div>
-                <span class="proto-tag hardware-tag">${isAr ? 'المواصفات الفنية للعتاد الفعلي' : 'Physical Hardware Architecture'}</span>
-                <h3 style="font-size: 1.35rem; font-weight: 800; margin-top: 6px;">
-                  ${isAr ? 'مكونات وتصميم النموذج الأولي للجهاز الفعلي' : 'Components & Design of Physical Prototype Device'}
-                </h3>
-              </div>
-              <span class="badge badge-optimal" style="padding: 6px 14px; font-size: 0.85rem;">
-                ${isAr ? 'جاهز للاختبار الميداني' : 'Field Calibrated & Tested'}
-              </span>
-            </div>
-            <p class="about-p">
-              ${isAr 
-                ? 'صُممت العقدة الذكية (IoT Station) كوحدة متكاملة تجمع بين وحدة المعالجة، الحساسات الدقيقة، الكاميرا، شاشة العرض الميدانية، والرادع الصوتي في هيكل موحد خفيف الوزن قابل للتثبيت في الحقل.' 
-                : 'The PlantIQ IoT Station is engineered as a self-contained node integrating processing, high-precision sensors, optical vision, local display, and acoustic deterrent in an ergonomic field enclosure.'}
-            </p>
-
-            <!-- Dual Photo Gallery -->
-            <div class="hardware-photos-grid">
-              <div class="hardware-photo-card">
-                <div class="photo-frame">
-                  <img src="/assets/prototype/proto_dual_view.jpg" alt="Hardware Dual Perspective" class="hardware-img">
-                  <div class="photo-caption-pill">
-                    ${isAr ? 'الوجهان الأمامي والخلفي: الكاميرا، المعالج، الشاشة، حساس الحركة' : 'Front & Rear Architecture: Camera, MCU, Display, PIR Sensor'}
-                  </div>
-                </div>
-                <div class="photo-info-box">
-                  <h4>${isAr ? 'التصميم المدمج ذو الوجهين' : 'Integrated Dual-View Architecture'}</h4>
-                  <p>${isAr ? 'الجانب الخلفي يضم كاميرا الفحص البصري وحجرة الطاقة، بينما يضم الجانب الأمامي الشاشة الدائرية ومستشعر PIR ومؤشرات الحالة ومجس التربة.' : 'Back view houses the optical pathology camera and power unit; front houses circular HUD, PIR sentinel, diagnostic LEDs, and dual moisture prongs.'}</p>
-                </div>
-              </div>
-
-              <div class="hardware-photo-card">
-                <div class="photo-frame">
-                  <img src="/assets/prototype/proto_soil_test.jpg" alt="Soil Calibration Chamber" class="hardware-img">
-                  <div class="photo-caption-pill">
-                    ${isAr ? 'المعايرة المعملية الحية مع عينات تربة متباينة الرطوبة' : 'Live Laboratory Calibration in Multi-Chamber Soil Samples'}
-                  </div>
-                </div>
-                <div class="photo-info-box">
-                  <h4>${isAr ? 'معايرة مجسات التربة الحية' : 'Empirical Soil Moisture Calibration'}</h4>
-                  <p>${isAr ? 'اختبار دقيق لقراءات المجس الثنائي في عينات تربة مختلفة لمقارنة مستويات الرطوبة والتأكد من سرعة استجابة الشاشة واللوحة السحابية.' : 'Rigorous laboratory testing comparing soil moisture thresholds across calibrated sample beds with instant validation on the HUD display.'}</p>
-                </div>
-              </div>
-            </div>
-
-            <!-- Component Technical Breakdown Grid -->
-            <div class="component-specs-grid">
-              <div class="component-spec-item">
-                <div class="spec-icon-box mcu">${Icons.cpu || Icons.devices}</div>
-                <div>
-                  <h5>${isAr ? 'معالج Arduino المدمج' : 'Arduino Processing Core'}</h5>
-                  <p>${isAr ? 'لوحة تحكم دقيقة منخفضة الاستهلاك لإدارة استشعار البيانات ومعالجة إشارات الحساسات.' : 'Low-power microcontroller handling real-time sensor polling and edge actuation logic.'}</p>
-                </div>
-              </div>
-
-              <div class="component-spec-item">
-                <div class="spec-icon-box camera">${Icons.camera}</div>
-                <div>
-                  <h5>${isAr ? 'كاميرا فحص الأوراق (Keyestudio)' : 'Keyestudio Optical Camera'}</h5>
-                  <p>${isAr ? 'كاميرا بصرية مدمجة لالتقاط صور دقيقة لأوراق المحاصيل وتحليلها عبر الذكاء الاصطناعي.' : 'Compact optical camera capturing high-resolution foliar pathology images for AI.'}</p>
-                </div>
-              </div>
-
-              <div class="component-spec-item">
-                <div class="spec-icon-box soil">${Icons.soil}</div>
-                <div>
-                  <h5>${isAr ? 'مجس رطوبة التربة ثنائي الأقطاب' : 'Dual-Prong Soil Probe'}</h5>
-                  <p>${isAr ? 'أقطاب مقاومة للتآكل تقيس النسبة المئوية لرطوبة التربة بدقة متناهية.' : 'Corrosion-resistant dual prongs measuring dielectric soil permittivity and moisture percentage.'}</p>
-                </div>
-              </div>
-
-              <div class="component-spec-item">
-                <div class="spec-icon-box pir">${Icons.activity}</div>
-                <div>
-                  <h5>${isAr ? 'مستشعر الحركة بالأشعة تحت الحمراء (PIR)' : 'PIR Motion Sentinel'}</h5>
-                  <p>${isAr ? 'رصد اقتراب الحيوانات والآفات الليلية ضمن زاوية تغطية واسعة في الحقل.' : 'Passive infrared motion detector monitoring crop perimeter for wildlife and nocturnal pests.'}</p>
-                </div>
-              </div>
-
-              <div class="component-spec-item">
-                <div class="spec-icon-box buzzer">${Icons.speaker}</div>
-                <div>
-                  <h5>${isAr ? 'الرادع الصوتي الذكي (Acoustic Buzzer)' : 'Acoustic Pest Deterrent'}</h5>
-                  <p>${isAr ? 'مكبر صوتي ينبعث منه ترددات ذبذبية تشتت الآفات وتمنع تلف المحاصيل بدون مواد سامة.' : 'Emits targeted acoustic frequencies to safely deter destructive pests without chemicals.'}</p>
-                </div>
-              </div>
-
-              <div class="component-spec-item">
-                <div class="spec-icon-box display">${Icons.sparkles}</div>
-                <div>
-                  <h5>${isAr ? 'شاشة العرض الدائرية ومؤشرات LED' : 'Circular Field HUD & LEDs'}</h5>
-                  <p>${isAr ? 'شاشة رقمية دائرية مع مؤشرات ضوئية (أحمر/أخضر) لعرض حالة المحصول فورياً للمزارع.' : 'On-board circular display and dual status LEDs providing instant local diagnostics.'}</p>
-                </div>
               </div>
             </div>
           </div>
