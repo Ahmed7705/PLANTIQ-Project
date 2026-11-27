@@ -1082,8 +1082,296 @@ const App = {
           </div>
         </div>
 
-        <!-- Section 1: Prototype Demonstration & Field Verification -->
-        <div class="about-card jada-spotlight-card">
+        <!-- 1. فكرة المشروع والمشكلة المعالجة (Concept & Problem Statement) -->
+        <div class="about-card" id="about-concept-section">
+          <div class="proto-tag" style="background: rgba(133, 112, 159, 0.12); color: #85709F; border-color: rgba(133, 112, 159, 0.3);">
+            ${isAr ? '1. فكرة المشروع والمشكلة المعالجة' : '1. Project Concept & Problem Statement'}
+          </div>
+          <h2 class="about-section-heading" style="margin-top: 8px;">
+            ${isAr ? 'فكرة المنظومة وتحديات الزراعة التقليدية' : 'System Concept & Traditional Agriculture Challenges'}
+          </h2>
+          <p class="about-p">
+            ${isAr 
+              ? 'تواجه الممارسات الزراعية التقليدية تحديات جسيمة تستنزف الوقت والجهد وتؤثر على وفرة المحاصيل وجودتها. ومن هنا انطلقت فكرة منظومة <strong>PLANTIQ</strong> كحل ابتكاري متكامل يدمج تقنيات إنترنت الأشياء والذكاء الاصطناعي لمعالجة التحديات الرئيسية:' 
+              : 'Traditional agricultural practices face critical challenges that exhaust resources and diminish crop yield. <strong>PLANTIQ</strong> was engineered as an innovative cyber-physical agritech solution merging IoT and Artificial Intelligence to overcome core challenges:'}
+          </p>
+
+          <!-- 5 Challenge Cards Grid -->
+          <div class="about-challenges-grid">
+            <div class="challenge-item-card">
+              <div class="challenge-icon-box" style="background: rgba(239, 68, 68, 0.12); color: #EF4444;">${Icons.alertTriangle}</div>
+              <div class="challenge-text">
+                <strong>${isAr ? 'مراقبة ميدانية محدودة ومجهدة' : 'Limited Field Monitoring'}</strong>
+                <p>${isAr ? 'المتابعة الميدانية اليدوية المستمرة للحقول تتطلب وقتاً طويلاً وجهداً وتكاليف عمالة باهظة.' : 'Continuous manual observation demands extensive time, physical effort, and costly labor.'}</p>
+              </div>
+            </div>
+
+            <div class="challenge-item-card">
+              <div class="challenge-icon-box" style="background: rgba(245, 158, 11, 0.12); color: #F59E0B;">${Icons.pest}</div>
+              <div class="challenge-text">
+                <strong>${isAr ? 'تلف المحاصيل بالطيور والحيوانات' : 'Crop Damage by Wildlife'}</strong>
+                <p>${isAr ? 'هجوم الطيور والحيوانات الضارة يفسد الثمار والشتلات ويقلل من الإنتاجية الإجمالية للمزرعة.' : 'Approaching birds and pests directly damage harvests, drastically lowering overall farm yield.'}</p>
+              </div>
+            </div>
+
+            <div class="challenge-item-card">
+              <div class="challenge-icon-box" style="background: rgba(14, 165, 233, 0.12); color: #0EA5E9;">${Icons.soil}</div>
+              <div class="challenge-text">
+                <strong>${isAr ? 'نقص بيانات التربة اللحظية' : 'Insufficient Soil Telemetry'}</strong>
+                <p>${isAr ? 'غياب القياسات الدقيقة والمستمرة للرطوبة وخصوبة التربة والأكسدة يؤدي لهدر المياه والأسمدة.' : 'Lack of real-time soil moisture and chemical readings causes inefficient irrigation and fertilizer waste.'}</p>
+              </div>
+            </div>
+
+            <div class="challenge-item-card">
+              <div class="challenge-icon-box" style="background: rgba(168, 85, 247, 0.12); color: #A855F7;">${Icons.plantHealth}</div>
+              <div class="challenge-text">
+                <strong>${isAr ? 'تأخر تشخيص أمراض النباتات' : 'Delayed Pathology Detection'}</strong>
+                <p>${isAr ? 'صعوبة رصد الآفات والأمراض الورقية مبكراً بالعين المجردة يؤدي لتفشي العدوى وفقدان المحصول.' : 'Manual foliar inspection is late to detect early pathogens, causing uncontrolled contagion.'}</p>
+              </div>
+            </div>
+
+            <div class="challenge-item-card">
+              <div class="challenge-icon-box" style="background: rgba(100, 116, 139, 0.12); color: #64748B;">${Icons.devices}</div>
+              <div class="challenge-text">
+                <strong>${isAr ? 'غياب المتابعة المركزية عن بُعد' : 'Limited Remote Oversight'}</strong>
+                <p>${isAr ? 'افتقار المزارع لنظام موحد يربط الحقل بهاتفه أو حاسوبه لمتابعة مزرعته أثناء غيابه.' : 'Absence of an integrated IoT cloud dashboard to monitor agricultural conditions remotely.'}</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Proposed System Concept Summary Box -->
+          <div class="concept-solution-banner">
+            <div class="concept-solution-badge">
+              ${Icons.sparkles} <span>${isAr ? 'الحل المقترح من منظومة PlantIQ' : 'The PlantIQ Proposed Solution'}</span>
+            </div>
+            <p>
+              ${isAr 
+                ? 'تتكامل منظومة <strong>PLANTIQ</strong> من خلال محطة حقلية ذكية مجهزة بمجسات دقيقة، كاميرا رؤية حاسوبية، ورادع صوتي، متصلة بنظام سحابي متطور يحلل المؤشرات اللحظية ويقدم توصيات فورية للري والتسميد، مع تخصيص متميز لبيئة وتربة نبتة الخزامى السعودية ودعم شامل لمختلف المحاصيل.'
+                : 'The <strong>PLANTIQ</strong> system synergizes a field-deployed IoT smart station equipped with precision telemetry, AI foliar camera, and an acoustic deterrent, linked to a real-time cloud analytics portal with dedicated Saudi lavender care algorithms.'}
+            </p>
+          </div>
+        </div>
+
+        <!-- 2. أهداف المشروع (Project Objectives) -->
+        <div class="about-card" id="about-objectives-section">
+          <div class="proto-tag" style="background: rgba(16, 185, 129, 0.12); color: #10B981; border-color: rgba(16, 185, 129, 0.3);">
+            ${isAr ? '2. أهداف المشروع الاستراتيجية' : '2. Strategic Project Objectives'}
+          </div>
+          <h2 class="about-section-heading" style="margin-top: 8px;">
+            ${isAr ? 'أهداف منظومة PlantIQ' : 'Core Objectives of PlantIQ'}
+          </h2>
+          <p class="about-p">
+            ${isAr 
+              ? 'تسعى المنظومة إلى تسخير حلول الثورة الصناعية الرابعة لخدمة القطاع الزراعي والاستدامة عبر 9 أهداف محورية:' 
+              : 'PlantIQ is driven by 9 core engineering and operational objectives leveraging Industry 4.0 agritech innovations:'}
+          </p>
+
+          <div class="about-objectives-grid">
+            <div class="objective-card">
+              <div class="obj-number">01</div>
+              <h5>${isAr ? 'تطوير جهاز زراعي ذكي متكامل' : 'Integrated IoT Smart Device'}</h5>
+              <p>${isAr ? 'بناء وحدة مراقبة حقلية متكاملة العتاد منخفضة استهلاك الطاقة تجمع الحساسات والكاميرا والمعالج.' : 'Develop a self-contained low-power field station integrating sensing, edge compute, and imaging.'}</p>
+            </div>
+
+            <div class="objective-card">
+              <div class="obj-number">02</div>
+              <h5>${isAr ? 'الردع الصوتي الذكي للطيور والحيوانات' : 'Targeted Acoustic Deterrent'}</h5>
+              <p>${isAr ? 'رصد اقتراب الحيوانات الضارة وتفعيل إنذارات صوتية مخصصة لإبعادها دون مبيدات كيميائية.' : 'Detect approaching pests and activate targeted sound deterrence to safeguard crops non-chemically.'}</p>
+            </div>
+
+            <div class="objective-card">
+              <div class="obj-number">03</div>
+              <h5>${isAr ? 'تحليل خصائص التربة بالمجسات' : 'Precision Soil Telemetry'}</h5>
+              <p>${isAr ? 'قياس نسبة رطوبة التربة والأكسدة والعناصر بدقة فائقة عبر مجس غرس متخصص.' : 'Analyze dielectric moisture, oxidation, and key soil parameters via a specialized insertion probe.'}</p>
+            </div>
+
+            <div class="objective-card">
+              <div class="obj-number">04</div>
+              <h5>${isAr ? 'توصيات الري واختيار المحاصيل' : 'Agronomic Guidance & Plant Choice'}</h5>
+              <p>${isAr ? 'تقديم توصيات دقيقة لجدولة مياه الري، إدارة الأسمدة، واقتراح النباتات الأنسب لكل قطعة أرض.' : 'Provide smart irrigation schedules, fertilizer guidelines, and optimal crop match recommendations.'}</p>
+            </div>
+
+            <div class="objective-card">
+              <div class="obj-number">05</div>
+              <h5>${isAr ? 'تشخيص أمراض النبات بالذكاء الاصطناعي' : 'AI-Driven Foliar Pathology'}</h5>
+              <p>${isAr ? 'تحليل بصري دقيق لصور أوراق النباتات لتحديد الأمراض ومسبباتها وتقديم بروتوكول العلاج.' : 'Apply deep learning computer vision to diagnose foliar pathologies and deliver actionable remedies.'}</p>
+            </div>
+
+            <div class="objective-card">
+              <div class="obj-number">06</div>
+              <h5>${isAr ? 'مراقبة الأشعة فوق البنفسجية (UV)' : 'Ultraviolet (UV) Radiation Index'}</h5>
+              <p>${isAr ? 'رصد ومراقبة مؤشر الأشعة الشمسية لحماية المحاصيل الحساسة من الإجهاد الضوئي والحراري.' : 'Monitor solar UV index in real time to prevent environmental photo-inhibition and heat stress.'}</p>
+            </div>
+
+            <div class="objective-card">
+              <div class="obj-number">07</div>
+              <h5>${isAr ? 'شاشة عرض ميدانية HUD سهلة للجميع' : 'Intuitive Local HUD Display'}</h5>
+              <p>${isAr ? 'شاشة مدمجة بالجهاز تعرض القياسات والتشخيصات بوضوح لتناسب المزارعين من كافة الفئات العمرية.' : 'Provide an accessible local display presenting instant metrics tailored for all user demographics.'}</p>
+            </div>
+
+            <div class="objective-card">
+              <div class="obj-number">08</div>
+              <h5>${isAr ? 'منصة سحابية متقدمة للمتابعة عن بُعد' : 'Cloud Web Monitoring Platform'}</h5>
+              <p>${isAr ? 'منظومة ويب متطورة تتيح إدارة الحقول والاطلاع على التقارير والتنبيهات المباشرة من أي مكان.' : 'Full-stack cloud dashboard providing live telemetry streams, instant alerts, and remote device control.'}</p>
+            </div>
+
+            <div class="objective-card">
+              <div class="obj-number">09</div>
+              <h5>${isAr ? 'وحدة رعاية متخصصة لنبتة الخزامى' : 'Dedicated Lavender Care Module'}</h5>
+              <p>${isAr ? 'خوارزميات مخصصة للظروف المثالية لزراعة الخزامى السعودية مع دعم متكامل لمختلف المحاصيل.' : 'Dedicated agricultural knowledge base and threshold models for Saudi lavender alongside diverse crops.'}</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. المميزات الرئيسية للجهاز والمنظومة (Key Features) -->
+        <div class="about-card" id="about-features-section">
+          <div class="proto-tag" style="background: rgba(14, 165, 233, 0.12); color: #0EA5E9; border-color: rgba(14, 165, 233, 0.3);">
+            ${isAr ? '3. مميزات العتاد والمنظومة الذكية' : '3. Key Hardware & System Features'}
+          </div>
+          <h2 class="about-section-heading" style="margin-top: 8px;">
+            ${isAr ? 'أهم مميزات جهاز PlantIQ' : 'Core Features of PlantIQ Hardware & Platform'}
+          </h2>
+          <p class="about-p">
+            ${isAr 
+              ? 'يجمع جهاز PlantIQ بين القوة الهندسية وسهولة الاستخدام ليقدم حزمة متكاملة لأصحاب المزارع والمشاتل:' 
+              : 'PlantIQ unites robust engineering with effortless accessibility, delivering a comprehensive suite for farms and plant growers:'}
+          </p>
+
+          <div class="jada-pillars-grid">
+            <div class="pillar-box">
+              <div class="pillar-icon">${Icons.shield}</div>
+              <div>
+                <strong>${isAr ? 'مراقبة الحقول ورادع الآفات الذكي' : 'Field Sentinel & Acoustic Deterrent'}</strong>
+                <p>${isAr ? 'مستشعر PIR يرصد اقتراب الطيور والحيوانات ويصدر نغمات صوتية مخصصة بأصوات حيوانات تخيفها وتبعدها قبل إيذاء المحصول دون أي مبيدات.' : 'Infrared motion sentinel triggering tailored wildlife-scaring acoustic bursts to safeguard crops non-invasively.'}</p>
+              </div>
+            </div>
+
+            <div class="pillar-box">
+              <div class="pillar-icon">${Icons.soil}</div>
+              <div>
+                <strong>${isAr ? 'مقياس غرس لتحليل التربة' : 'Soil Analysis Insertion Probe'}</strong>
+                <p>${isAr ? 'يقيس رطوبة التربة ونسبة الأكسدة والعناصر، ويحدد احتياجات التربة من الماء أو الأسمدة، مع اقتراح النباتات الأنسب للزراعة في كل جزء من الحقل.' : 'Inserted multi-telemetry probe assessing moisture, oxidation, and nutrition to drive precision irrigation.'}</p>
+              </div>
+            </div>
+
+            <div class="pillar-box">
+              <div class="pillar-icon">${Icons.camera}</div>
+              <div>
+                <strong>${isAr ? 'كاميرا الرؤية الحاسوبية لصحة النبات' : 'AI Optical Pathology Camera'}</strong>
+                <p>${isAr ? 'تحلل نمو النبات وتشخص الأمراض بدقة فائقة وتظهر النتائج على شاشة الجهاز والمنصة السحابية فورياً.' : 'High-resolution edge camera performing visual pathology with 98% diagnostic accuracy.'}</p>
+              </div>
+            </div>
+
+            <div class="pillar-box">
+              <div class="pillar-icon">${Icons.sparkles}</div>
+              <div>
+                <strong>${isAr ? 'شاشة HUD سهلة لجميع الفئات العمرية' : 'All-Ages Accessible Interface'}</strong>
+                <p>${isAr ? 'واجهة تفاعلية بسيطة وشاشة رقمية واضحة ومؤشرات LED تمكن أي مزارع أو هاوٍ من فهم حالة النبات والتربة دون تعقيد.' : 'Ergonomic display and intuitive visual indicators designed to be effortlessly operable by all ages.'}</p>
+              </div>
+            </div>
+
+            <div class="pillar-box">
+              <div class="pillar-icon">${Icons.sun}</div>
+              <div>
+                <strong>${isAr ? 'استشعار الأشعة فوق البنفسجية والبيئة' : 'UV & Environmental Intelligence'}</strong>
+                <p>${isAr ? 'مستشعرات دقيقة لمراقبة درجات الحرارة والرطوبة النسبية ومستويات UV لضمان بيئة مثالية لنمو النباتات الحساسة كـ الخزامى.' : 'Real-time UV index and microclimate sensors optimizing growth environments for lavender.'}</p>
+              </div>
+            </div>
+
+            <div class="pillar-box">
+              <div class="pillar-icon">${Icons.dashboard}</div>
+              <div>
+                <strong>${isAr ? 'المنصة السحابية والتحكم عن بُعد' : 'Cloud Management Platform'}</strong>
+                <p>${isAr ? 'بوابة ويب تفاعلية متزامنة لحظياً تتيح للمزارعين متابعة بيانات مزارعهم وتلقي التنبيهات الفورية من أي مكان.' : 'Comprehensive web suite offering real-time synchronization, historical telemetry, and crop management.'}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. الجوائز، التكريمات، والاعتماد الأكاديمي (Awards, Recognitions & Academic Endorsement) -->
+        <div class="about-card" id="about-awards-section">
+          <div class="proto-tag" style="background: rgba(245, 158, 11, 0.12); color: #D97706; border-color: rgba(245, 158, 11, 0.3);">
+            ${isAr ? '4. الجوائز والاعتراف بالابتكار والاعتماد الأكاديمي' : '4. Awards, Innovation Honors & Academic Accreditation'}
+          </div>
+          <h2 class="about-section-heading" style="margin-top: 8px;">
+            ${isAr ? 'الجوائز والتكريم والاعتماد الأكاديمي' : 'Awards, Innovation Honors & Academic Accreditation'}
+          </h2>
+          <p class="about-p">
+            ${isAr 
+              ? 'حصد مشروع PLANTIQ تقديراً واسعاً على المستوى الميداني وريادة الأعمال، وتوج بالاعتماد الرسمي كمشروع تخرج نوعي رائد في جامعة جازان:' 
+              : 'PLANTIQ has received significant honors and institutional recognition across agritech innovation accelerators and academic committees:'}
+          </p>
+
+          <div class="about-awards-grid">
+            <div class="award-card">
+              <div class="award-icon-box">${Icons.award}</div>
+              <div class="award-content">
+                <span class="award-badge">${isAr ? 'ريادة الأعمال والابتكار' : 'Innovation & Entrepreneurship'}</span>
+                <h4>${isAr ? 'الاحتضان والتكريم في جادة 30 (Jada 30)' : 'Jada 30 Innovation Showcase Recognition'}</h4>
+                <p>${isAr ? 'تم استعراض واختيار نموذج PlantIQ ضمن أبرز المشاريع الابتكارية في جادة 30، تقديراً لجدوى الحل الهندسي الميداني وقدرته على دعم المزارعين وحماية المحاصيل.' : 'Selected and honored at Jada 30 Innovation Hub for engineering excellence and impactful field validation serving local farms.'}</p>
+              </div>
+            </div>
+
+            <div class="award-card">
+              <div class="award-icon-box" style="background: rgba(16, 185, 129, 0.15); color: #10B981;">${Icons.leaf}</div>
+              <div class="award-content">
+                <span class="award-badge" style="background: rgba(16, 185, 129, 0.1); color: #10B981;">${isAr ? 'الاستدامة والأمن الغذائي' : 'National Sustainability'}</span>
+                <h4>${isAr ? 'مواءمة مستهدفات رؤية المملكة 2030 والسعودية الخضراء' : 'Saudi Vision 2030 & Green Initiative Alignment'}</h4>
+                <p>${isAr ? 'المساهمة في ترشيد مياه الري بنسبة تصل إلى 40% وحماية نبتة الخزامى السعودية العطرية كرمز وطني أصيل ودعم الزراعة الدقيقة المستدامة.' : 'Contributing to national water rationalization (up to 40% savings) and the preservation of native Saudi lavender.'}</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Academic Endorsement Banner -->
+          <div class="academic-endorsement-banner" style="margin-top: 24px; padding: 24px; background: var(--bg-hover, rgba(0,0,0,0.02)); border: 1px solid var(--border-color); border-radius: 14px;">
+            <div class="academic-grid">
+              <div class="academic-badge-col">
+                <div class="univ-logo-box">
+                  <img src="/assets/branding/jazan_university_logo.png" alt="جامعة جازان - Jazan University" class="univ-official-logo">
+                </div>
+              </div>
+              <div class="academic-details-col">
+                <span class="proto-tag jada-tag">${isAr ? 'الاعتماد الأكاديمي الرسمي' : 'Official Academic Accreditation'}</span>
+                <h3 style="font-size: 1.25rem; font-weight: 800; margin-top: 6px; margin-bottom: 6px;">
+                  ${isAr ? 'جامعة جازان – كلية علوم الحاسب وتقنية المعلومات' : 'Jazan University – College of Computer Science & Information Technology'}
+                </h3>
+                <div style="font-weight: 700; color: var(--primary); font-size: 0.95rem; margin-bottom: 8px;">
+                  ${isAr ? 'قسم تقنية المعلومات • مشروع التخرج رقم 2486 (1446-1447هـ / 2025-2026م)' : 'Department of Information Technology • Graduation Project 2486 (2025–2026)'}
+                </div>
+                <p class="about-p" style="margin-bottom: 14px;">
+                  ${isAr 
+                    ? 'مشروع تخرج نوعي يجمع بين الحوسبة الفيزيائية والذكاء الاصطناعي وإنترنت الأشياء لدعم القطاع الزراعي الوطني، بإشراف الأستاذ المشارك الدكتور علاء إبراهيم السوري.' 
+                    : 'An exemplar capstone initiative merging cyber-physical systems, AI, and IoT for sustainable agriculture, supervised by Assoc. Prof. Dr. Ala Ibrahim Alsuri.'}
+                </p>
+                <div class="credits-meta-row">
+                  <div class="meta-item">
+                    <span class="meta-label">${isAr ? 'المشرف الأكاديمي:' : 'Academic Supervisor:'}</span>
+                    <strong class="meta-val">${isAr ? 'د. علاء إبراهيم السوري' : 'Dr. Ala Ibrahim Alsuri'}</strong>
+                  </div>
+                  <div class="meta-item">
+                    <span class="meta-label">${isAr ? 'فريق العمل:' : 'Project Team:'}</span>
+                    <strong class="meta-val">${isAr ? 'فريق مشروع التخرج 2486 (يارا غازي وزملاؤها)' : 'Graduation Team 2486 (Yara Ghazi & Team)'}</strong>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. البحث الميداني والنموذج الفعلي (آخر شي - Field Research & Physical Hardware Prototype) -->
+        <div class="about-card jada-spotlight-card" id="about-field-research-section">
+          <div class="about-card-title-row" style="margin-bottom: 20px;">
+            <div>
+              <span class="proto-tag jada-tag">${isAr ? '5. البحث الميداني والتحقق الفعلي' : '5. Field Research & Empirical Testing'}</span>
+              <h2 class="about-section-heading" style="margin-top: 6px;">
+                ${isAr ? 'العرض الميداني واختبار المنظومة في جادة 30' : 'Field Research & System Demonstration at Jada 30'}
+              </h2>
+            </div>
+            <span class="badge badge-optimal" style="padding: 6px 14px; font-size: 0.85rem;">
+              ${isAr ? 'تحقق ميداني واقعي' : 'Live Field Validated'}
+            </span>
+          </div>
+
           <div class="jada-spotlight-grid">
             <div class="jada-img-container">
               <img src="/assets/prototype/jada30_stage_presentation.jpg" alt="Field Prototype Demonstration" class="jada-stage-img">
@@ -1092,12 +1380,6 @@ const App = {
               </div>
             </div>
             <div class="jada-content-col">
-              <div class="proto-tag jada-tag" style="display: inline-block; margin-bottom: 14px;">
-                ${isAr ? 'الابتكار والتحقق الميداني بجازان' : 'Agritech Innovation in Jazan'}
-              </div>
-              <h2 class="about-section-heading">
-                ${isAr ? 'العرض الميداني واختبار المنظومة' : 'Field Demonstration & System Testing'}
-              </h2>
               <blockquote class="jada-quote">
                 "${isAr 
                   ? 'منظومة زراعية ذكية متكاملة ومصممة لتناسب جميع الفئات العمرية، تجمع بين الذكاء الاصطناعي ورعاية نبتة الخزامى السعودية' 
@@ -1105,37 +1387,9 @@ const App = {
               </blockquote>
               <p class="about-p">
                 ${isAr 
-                  ? 'PLANTIQ جهاز زراعي ذكي متكامل يجمع بين أهم المميزات لأصحاب المزارع والنباتات، مدعوم بالذكاء الاصطناعي والتقنيات المتقدمة الذكية لقطاع الزراعة والبيئة، ويتميز جهازنا بمعرفة التربة والبيئة المناسبة للعناية بنبتة الخزامى التي تتميز بها المملكة العربية السعودية.' 
-                  : 'PlantIQ is an integrated smart agricultural system combining premier features for farm and crop owners, powered by AI and advanced smart technologies for agriculture and the environment, specialized in soil and environmental analysis for lavender cultivation in Saudi Arabia.'}
+                  ? 'استعرض فريق مشروع PlantIQ النموذج الميداني الأولي للروبوت ومحطة الاستشعار المتكاملة أمام المزارعين والخبراء والمحكمين في جادة 30 بجازان، حيث خضع النظام لاختبارات دقيقة لمعايرة المستشعرات الحية، الرؤية الحاسوبية، والرادع الصوتي على محاصيل حقيقية لدعم المزارعين في المنطقة.' 
+                  : 'The PlantIQ team demonstrated the live physical robot and integrated sensing hardware before farmers and evaluators at Jada 30 in Jazan, rigorously validating sensor telemetry, computer vision foliar diagnostics, and acoustic deterrence on actual crops.'}
               </p>
-              
-              <div style="font-weight: 800; color: var(--text-color); margin-top: 20px; margin-bottom: 6px; font-size: 0.95rem;">
-                ${isAr ? 'يعمل الجهاز على:' : 'The PlantIQ device operates to provide:'}
-              </div>
-
-              <div class="jada-pillars-grid">
-                <div class="pillar-box">
-                  <div class="pillar-icon">${Icons.shield}</div>
-                  <div>
-                    <strong>${isAr ? 'مراقبة الحقول والمزارع' : 'Field & Farm Monitoring'}</strong>
-                    <p>${isAr ? 'يرصد اقتراب الطيور أو الحيوانات الضارة ويصدر إنذارات صوتية مخصصة بأصوات الحيوانات التي تخيفها لإبعادها قبل أن تضر المحصول.' : 'Monitors bird and animal intrusions, issuing tailored acoustic deterrents that frighten harmful wildlife away before damaging crops.'}</p>
-                  </div>
-                </div>
-                <div class="pillar-box">
-                  <div class="pillar-icon">${Icons.soil}</div>
-                  <div>
-                    <strong>${isAr ? 'مقياس يغرز لتحليل التربة' : 'Soil Analysis Insertion Probe'}</strong>
-                    <p>${isAr ? 'يقيس الرطوبة، العناصر الغذائية، نسبة الأكسدة، ويحدد احتياجات التربة من الماء أو الأسمدة، مع اقتراح النباتات الأنسب للزراعة في كل جزء من الحقل.' : 'Inserted soil probe measuring moisture, nutrients, and oxidation to determine precise water and fertilizer needs while recommending optimal crops for each field section.'}</p>
-                  </div>
-                </div>
-                <div class="pillar-box">
-                  <div class="pillar-icon">${Icons.camera}</div>
-                  <div>
-                    <strong>${isAr ? 'كاميرا للكشف عن صحة النباتات' : 'Optical Plant Health Camera'}</strong>
-                    <p>${isAr ? 'تحلل نمو النباتات وتشخيص الأمراض وتعرض النتائج على شاشة الجهاز متصل بنظام متكامل يعرض جميع النتائج.' : 'Analyzes plant growth, diagnoses diseases, and displays outputs on the device screen synchronized to an integrated cloud dashboard.'}</p>
-                  </div>
-                </div>
-              </div>
 
               <div class="jada-age-highlight" style="margin-top: 18px; padding: 12px 18px; background: rgba(16, 185, 129, 0.08); border: 1.5px solid rgba(16, 185, 129, 0.35); border-radius: 12px; display: flex; align-items: center; gap: 10px;">
                 <span style="display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; background: #10B981; color: #fff; flex-shrink: 0;">${Icons.users}</span>
@@ -1145,137 +1399,102 @@ const App = {
               </div>
             </div>
           </div>
-        </div>
 
-        <!-- Section 2: Physical Hardware Prototype Architecture -->
-        <div class="about-card hardware-architecture-card">
-          <div class="about-card-title-row">
-            <div>
-              <span class="proto-tag hardware-tag">${isAr ? 'المواصفات الفنية للعتاد' : 'Hardware Architecture'}</span>
-              <h2 class="about-section-heading" style="margin-top: 6px;">
-                ${isAr ? 'مكونات وتصميم النموذج الأولي للجهاز الفعلي' : 'Physical Hardware Prototype Architecture'}
-              </h2>
+          <!-- Physical Hardware Architecture Sub-Section -->
+          <div style="margin-top: 36px; padding-top: 28px; border-top: 1px solid var(--border-color);">
+            <div class="about-card-title-row">
+              <div>
+                <span class="proto-tag hardware-tag">${isAr ? 'المواصفات الفنية للعتاد الفعلي' : 'Physical Hardware Architecture'}</span>
+                <h3 style="font-size: 1.35rem; font-weight: 800; margin-top: 6px;">
+                  ${isAr ? 'مكونات وتصميم النموذج الأولي للجهاز الفعلي' : 'Components & Design of Physical Prototype Device'}
+                </h3>
+              </div>
+              <span class="badge badge-optimal" style="padding: 6px 14px; font-size: 0.85rem;">
+                ${isAr ? 'جاهز للاختبار الميداني' : 'Field Calibrated & Tested'}
+              </span>
             </div>
-            <span class="badge badge-optimal" style="padding: 6px 14px; font-size: 0.85rem;">
-              ${isAr ? 'جاهز للاختبار الميداني' : 'Field Calibrated & Tested'}
-            </span>
-          </div>
-          <p class="about-p">
-            ${isAr 
-              ? 'صُممت العقدة الذكية (IoT Station) كوحدة متكاملة تجمع بين وحدة المعالجة، الحساسات الدقيقة، الكاميرا، شاشة العرض الميدانية، والرادع الصوتي في هيكل موحد خفيف الوزن.' 
-              : 'The PlantIQ IoT Station is engineered as a self-contained node integrating processing, high-precision sensors, optical vision, local display, and acoustic deterrent in an ergonomic field enclosure.'}
-          </p>
+            <p class="about-p">
+              ${isAr 
+                ? 'صُممت العقدة الذكية (IoT Station) كوحدة متكاملة تجمع بين وحدة المعالجة، الحساسات الدقيقة، الكاميرا، شاشة العرض الميدانية، والرادع الصوتي في هيكل موحد خفيف الوزن قابل للتثبيت في الحقل.' 
+                : 'The PlantIQ IoT Station is engineered as a self-contained node integrating processing, high-precision sensors, optical vision, local display, and acoustic deterrent in an ergonomic field enclosure.'}
+            </p>
 
-          <!-- Dual Photo Gallery -->
-          <div class="hardware-photos-grid">
-            <div class="hardware-photo-card">
-              <div class="photo-frame">
-                <img src="/assets/prototype/proto_dual_view.jpg" alt="Hardware Dual Perspective" class="hardware-img">
-                <div class="photo-caption-pill">
-                  ${isAr ? 'الوجهان الأمامي والخلفي: الكاميرا، المعالج، الشاشة، حساس الحركة' : 'Front & Rear Architecture: Camera, MCU, Display, PIR Sensor'}
+            <!-- Dual Photo Gallery -->
+            <div class="hardware-photos-grid">
+              <div class="hardware-photo-card">
+                <div class="photo-frame">
+                  <img src="/assets/prototype/proto_dual_view.jpg" alt="Hardware Dual Perspective" class="hardware-img">
+                  <div class="photo-caption-pill">
+                    ${isAr ? 'الوجهان الأمامي والخلفي: الكاميرا، المعالج، الشاشة، حساس الحركة' : 'Front & Rear Architecture: Camera, MCU, Display, PIR Sensor'}
+                  </div>
+                </div>
+                <div class="photo-info-box">
+                  <h4>${isAr ? 'التصميم المدمج ذو الوجهين' : 'Integrated Dual-View Architecture'}</h4>
+                  <p>${isAr ? 'الجانب الخلفي يضم كاميرا الفحص البصري وحجرة الطاقة، بينما يضم الجانب الأمامي الشاشة الدائرية ومستشعر PIR ومؤشرات الحالة ومجس التربة.' : 'Back view houses the optical pathology camera and power unit; front houses circular HUD, PIR sentinel, diagnostic LEDs, and dual moisture prongs.'}</p>
                 </div>
               </div>
-              <div class="photo-info-box">
-                <h4>${isAr ? 'التصميم المدمج ذو الوجهين' : 'Integrated Dual-View Architecture'}</h4>
-                <p>${isAr ? 'الجانب الخلفي يضم كاميرا الفحص البصري وحجرة الطاقة، بينما يضم الجانب الأمامي الشاشة الدائرية ومستشعر PIR ومؤشرات الحالة ومجس التربة.' : 'Back view houses the optical pathology camera and power unit; front houses circular HUD, PIR sentinel, diagnostic LEDs, and dual moisture prongs.'}</p>
-              </div>
-            </div>
 
-            <div class="hardware-photo-card">
-              <div class="photo-frame">
-                <img src="/assets/prototype/proto_soil_test.jpg" alt="Soil Calibration Chamber" class="hardware-img">
-                <div class="photo-caption-pill">
-                  ${isAr ? 'المعايرة المعملية الحية مع عينات تربة متباينة الرطوبة' : 'Live Laboratory Calibration in Multi-Chamber Soil Samples'}
+              <div class="hardware-photo-card">
+                <div class="photo-frame">
+                  <img src="/assets/prototype/proto_soil_test.jpg" alt="Soil Calibration Chamber" class="hardware-img">
+                  <div class="photo-caption-pill">
+                    ${isAr ? 'المعايرة المعملية الحية مع عينات تربة متباينة الرطوبة' : 'Live Laboratory Calibration in Multi-Chamber Soil Samples'}
+                  </div>
+                </div>
+                <div class="photo-info-box">
+                  <h4>${isAr ? 'معايرة مجسات التربة الحية' : 'Empirical Soil Moisture Calibration'}</h4>
+                  <p>${isAr ? 'اختبار دقيق لقراءات المجس الثنائي في عينات تربة مختلفة لمقارنة مستويات الرطوبة والتأكد من سرعة استجابة الشاشة واللوحة السحابية.' : 'Rigorous laboratory testing comparing soil moisture thresholds across calibrated sample beds with instant validation on the HUD display.'}</p>
                 </div>
               </div>
-              <div class="photo-info-box">
-                <h4>${isAr ? 'معايرة مجسات التربة الحية' : 'Empirical Soil Moisture Calibration'}</h4>
-                <p>${isAr ? 'اختبار دقيق لقراءات المجس الثنائي في عينات تربة مختلفة لمقارنة مستويات الرطوبة والتأكد من سرعة استجابة الشاشة واللوحة السحابية.' : 'Rigorous laboratory testing comparing soil moisture thresholds across calibrated sample beds with instant validation on the HUD display.'}</p>
-              </div>
-            </div>
-          </div>
-
-          <!-- Component Technical Breakdown Grid -->
-          <div class="component-specs-grid">
-            <div class="component-spec-item">
-              <div class="spec-icon-box mcu">${Icons.cpu || Icons.devices}</div>
-              <div>
-                <h5>${isAr ? 'معالج Arduino المدمج' : 'Arduino Processing Core'}</h5>
-                <p>${isAr ? 'لوحة تحكم دقيقة منخفضة الاستهلاك لإدارة استشعار البيانات ومعالجة إشارات الحساسات.' : 'Low-power microcontroller handling real-time sensor polling and edge actuation logic.'}</p>
-              </div>
             </div>
 
-            <div class="component-spec-item">
-              <div class="spec-icon-box camera">${Icons.camera}</div>
-              <div>
-                <h5>${isAr ? 'كاميرا فحص الأوراق (Keyestudio)' : 'Keyestudio Optical Camera'}</h5>
-                <p>${isAr ? 'كاميرا بصرية مدمجة لالتقاط صور دقيقة لأوراق المحاصيل وتحليلها عبر الذكاء الاصطناعي.' : 'Compact optical camera capturing high-resolution foliar pathology images for AI.'}</p>
-              </div>
-            </div>
-
-            <div class="component-spec-item">
-              <div class="spec-icon-box soil">${Icons.soil}</div>
-              <div>
-                <h5>${isAr ? 'مجس رطوبة التربة ثنائي الأقطاب' : 'Dual-Prong Soil Probe'}</h5>
-                <p>${isAr ? 'أقطاب مقاومة للتآكل تقيس النسبة المئوية لرطوبة التربة بدقة متناهية.' : 'Corrosion-resistant dual prongs measuring dielectric soil permittivity and moisture percentage.'}</p>
-              </div>
-            </div>
-
-            <div class="component-spec-item">
-              <div class="spec-icon-box pir">${Icons.activity}</div>
-              <div>
-                <h5>${isAr ? 'مستشعر الحركة بالأشعة تحت الحمراء (PIR)' : 'PIR Motion Sentinel'}</h5>
-                <p>${isAr ? 'رصد اقتراب الحيوانات والآفات الليلية ضمن زاوية تغطية واسعة في الحقل.' : 'Passive infrared motion detector monitoring crop perimeter for wildlife and nocturnal pests.'}</p>
-              </div>
-            </div>
-
-            <div class="component-spec-item">
-              <div class="spec-icon-box buzzer">${Icons.speaker}</div>
-              <div>
-                <h5>${isAr ? 'الرادع الصوتي الذكي (Acoustic Buzzer)' : 'Acoustic Pest Deterrent'}</h5>
-                <p>${isAr ? 'مكبر صوتي ينبعث منه ترددات ذبذبية تشتت الآفات وتمنع تلف المحاصيل بدون مواد سامة.' : 'Emits targeted acoustic frequencies to safely deter destructive pests without chemicals.'}</p>
-              </div>
-            </div>
-
-            <div class="component-spec-item">
-              <div class="spec-icon-box display">${Icons.sparkles}</div>
-              <div>
-                <h5>${isAr ? 'شاشة العرض الدائرية ومؤشرات LED' : 'Circular Field HUD & LEDs'}</h5>
-                <p>${isAr ? 'شاشة رقمية دائرية مع مؤشرات ضوئية (أحمر/أخضر) لعرض حالة المحصول فورياً للمزارع.' : 'On-board circular display and dual status LEDs providing instant local diagnostics.'}</p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Section 3: Academic Affiliation & Supervision -->
-        <div class="about-card academic-card">
-          <div class="academic-grid">
-            <div class="academic-badge-col">
-              <div class="univ-logo-box">
-                <img src="/assets/branding/jazan_university_logo.png" alt="جامعة جازان - Jazan University" class="univ-official-logo">
-              </div>
-            </div>
-            <div class="academic-details-col">
-              <span class="proto-tag jada-tag">${isAr ? 'الاعتماد الأكاديمي' : 'Academic Credentials'}</span>
-              <h3 style="font-size: 1.4rem; font-weight: 800; margin-top: 6px; margin-bottom: 8px;">
-                ${isAr ? 'جامعة جازان – كلية علوم الحاسب وتقنية المعلومات' : 'Jazan University – College of Computer Science & Information Technology'}
-              </h3>
-              <div style="font-weight: 700; color: var(--primary); font-size: 1.05rem; margin-bottom: 8px;">
-                ${isAr ? 'قسم تقنية المعلومات' : 'Department of Information Technology'}
-              </div>
-              <p class="about-p" style="margin-bottom: 16px;">
-                ${isAr 
-                  ? 'مشروع تخرج رقم 2486 للعام الجامعي 1446-1447هـ (2025-2026م)، بإشراف الأستاذ المشارك الدكتور علاء إبراهيم السوري، ضمن مبادرات الذكاء الاصطناعي وإنترنت الأشياء لدعم القطاع الزراعي في المملكة العربية السعودية.' 
-                  : 'Graduation Project 2486 (Academic Year 2025–2026), supervised by Dr. Ala Ibrahim Alsuri, developing cutting-edge AI and IoT technologies for precision agriculture in Saudi Arabia.'}
-              </p>
-              <div class="credits-meta-row">
-                <div class="meta-item">
-                  <span class="meta-label">${isAr ? 'المشرف الأكاديمي:' : 'Academic Supervisor:'}</span>
-                  <strong class="meta-val">${isAr ? 'د. علاء إبراهيم السوري' : 'Dr. Ala Ibrahim Alsuri'}</strong>
+            <!-- Component Technical Breakdown Grid -->
+            <div class="component-specs-grid">
+              <div class="component-spec-item">
+                <div class="spec-icon-box mcu">${Icons.cpu || Icons.devices}</div>
+                <div>
+                  <h5>${isAr ? 'معالج Arduino المدمج' : 'Arduino Processing Core'}</h5>
+                  <p>${isAr ? 'لوحة تحكم دقيقة منخفضة الاستهلاك لإدارة استشعار البيانات ومعالجة إشارات الحساسات.' : 'Low-power microcontroller handling real-time sensor polling and edge actuation logic.'}</p>
                 </div>
-                <div class="meta-item">
-                  <span class="meta-label">${isAr ? 'فريق العمل:' : 'Project Team:'}</span>
-                  <strong class="meta-val">${isAr ? 'فريق مشروع التخرج 2486' : 'Graduation Team 2486'}</strong>
+              </div>
+
+              <div class="component-spec-item">
+                <div class="spec-icon-box camera">${Icons.camera}</div>
+                <div>
+                  <h5>${isAr ? 'كاميرا فحص الأوراق (Keyestudio)' : 'Keyestudio Optical Camera'}</h5>
+                  <p>${isAr ? 'كاميرا بصرية مدمجة لالتقاط صور دقيقة لأوراق المحاصيل وتحليلها عبر الذكاء الاصطناعي.' : 'Compact optical camera capturing high-resolution foliar pathology images for AI.'}</p>
+                </div>
+              </div>
+
+              <div class="component-spec-item">
+                <div class="spec-icon-box soil">${Icons.soil}</div>
+                <div>
+                  <h5>${isAr ? 'مجس رطوبة التربة ثنائي الأقطاب' : 'Dual-Prong Soil Probe'}</h5>
+                  <p>${isAr ? 'أقطاب مقاومة للتآكل تقيس النسبة المئوية لرطوبة التربة بدقة متناهية.' : 'Corrosion-resistant dual prongs measuring dielectric soil permittivity and moisture percentage.'}</p>
+                </div>
+              </div>
+
+              <div class="component-spec-item">
+                <div class="spec-icon-box pir">${Icons.activity}</div>
+                <div>
+                  <h5>${isAr ? 'مستشعر الحركة بالأشعة تحت الحمراء (PIR)' : 'PIR Motion Sentinel'}</h5>
+                  <p>${isAr ? 'رصد اقتراب الحيوانات والآفات الليلية ضمن زاوية تغطية واسعة في الحقل.' : 'Passive infrared motion detector monitoring crop perimeter for wildlife and nocturnal pests.'}</p>
+                </div>
+              </div>
+
+              <div class="component-spec-item">
+                <div class="spec-icon-box buzzer">${Icons.speaker}</div>
+                <div>
+                  <h5>${isAr ? 'الرادع الصوتي الذكي (Acoustic Buzzer)' : 'Acoustic Pest Deterrent'}</h5>
+                  <p>${isAr ? 'مكبر صوتي ينبعث منه ترددات ذبذبية تشتت الآفات وتمنع تلف المحاصيل بدون مواد سامة.' : 'Emits targeted acoustic frequencies to safely deter destructive pests without chemicals.'}</p>
+                </div>
+              </div>
+
+              <div class="component-spec-item">
+                <div class="spec-icon-box display">${Icons.sparkles}</div>
+                <div>
+                  <h5>${isAr ? 'شاشة العرض الدائرية ومؤشرات LED' : 'Circular Field HUD & LEDs'}</h5>
+                  <p>${isAr ? 'شاشة رقمية دائرية مع مؤشرات ضوئية (أحمر/أخضر) لعرض حالة المحصول فورياً للمزارع.' : 'On-board circular display and dual status LEDs providing instant local diagnostics.'}</p>
                 </div>
               </div>
             </div>

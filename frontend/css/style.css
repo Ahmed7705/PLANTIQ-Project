@@ -5350,6 +5350,208 @@ body.dark-mode .univ-logo-box {
   color: var(--text-color);
 }
 
+/* ==========================================================================
+   ABOUT SCREEN EXPANDED SECTIONS (Challenges, Objectives, Awards)
+   ========================================================================== */
+/* 1. Challenges Grid */
+.about-challenges-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+  margin: 20px 0;
+}
+
+.challenge-item-card {
+  display: flex;
+  gap: 14px;
+  padding: 16px 18px;
+  background: var(--bg-hover, rgba(0,0,0,0.02));
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.challenge-item-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(0,0,0,0.05);
+}
+
+.challenge-icon-box {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.challenge-text strong {
+  display: block;
+  font-size: 0.95rem;
+  font-weight: 750;
+  margin-bottom: 4px;
+  color: var(--text-color);
+}
+
+.challenge-text p {
+  font-size: 0.83rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+  margin: 0;
+}
+
+/* Proposed Solution Concept Box */
+.concept-solution-banner {
+  margin-top: 20px;
+  padding: 20px 24px;
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.08) 0%, rgba(133, 112, 159, 0.08) 100%);
+  border: 1.5px solid rgba(16, 185, 129, 0.3);
+  border-radius: 14px;
+}
+
+.concept-solution-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 800;
+  font-size: 0.92rem;
+  color: #10B981;
+  margin-bottom: 8px;
+}
+
+.concept-solution-banner p {
+  font-size: 0.95rem;
+  color: var(--text-color);
+  line-height: 1.7;
+  margin: 0;
+}
+
+/* 2. Objectives Grid */
+.about-objectives-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-top: 20px;
+}
+
+@media (max-width: 900px) {
+  .about-objectives-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 580px) {
+  .about-objectives-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.objective-card {
+  position: relative;
+  padding: 20px 18px;
+  background: var(--bg-hover, rgba(0,0,0,0.02));
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.objective-card:hover {
+  transform: translateY(-2px);
+  border-color: #10B981;
+}
+
+.obj-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: rgba(16, 185, 129, 0.12);
+  color: #10B981;
+  font-weight: 850;
+  font-size: 0.82rem;
+  margin-bottom: 12px;
+}
+
+.objective-card h5 {
+  font-size: 0.95rem;
+  font-weight: 750;
+  margin-bottom: 6px;
+  color: var(--text-color);
+}
+
+.objective-card p {
+  font-size: 0.83rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+  margin: 0;
+}
+
+/* 4. Awards Grid */
+.about-awards-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  margin: 20px 0;
+}
+
+@media (max-width: 768px) {
+  .about-awards-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.award-card {
+  display: flex;
+  gap: 16px;
+  padding: 22px;
+  background: var(--bg-surface);
+  border: 1.5px solid rgba(245, 158, 11, 0.3);
+  border-radius: 16px;
+  box-shadow: 0 6px 20px rgba(245, 158, 11, 0.05);
+}
+
+.award-icon-box {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: rgba(245, 158, 11, 0.15);
+  color: #D97706;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.award-badge {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 9999px;
+  background: rgba(245, 158, 11, 0.12);
+  color: #D97706;
+  margin-bottom: 8px;
+}
+
+.award-content h4 {
+  font-size: 1.05rem;
+  font-weight: 800;
+  margin-bottom: 6px;
+  color: var(--text-color);
+}
+
+.award-content p {
+  font-size: 0.86rem;
+  color: var(--text-muted);
+  line-height: 1.55;
+  margin: 0;
+}
+
 /* Responsive Brand Logo Matching Light/Dark Mode */
 .site-brand-logo {
   height: 38px;
