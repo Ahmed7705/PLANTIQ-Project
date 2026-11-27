@@ -1288,81 +1288,11 @@ const App = {
           </div>
         </div>
 
-        <!-- 4. الجوائز، التكريمات، والاعتماد الأكاديمي (Awards, Recognitions & Academic Endorsement) -->
-        <div class="about-card" id="about-awards-section">
-          <div class="proto-tag" style="background: rgba(245, 158, 11, 0.12); color: #D97706; border-color: rgba(245, 158, 11, 0.3);">
-            ${isAr ? '4. الجوائز والاعتراف بالابتكار والاعتماد الأكاديمي' : '4. Awards, Innovation Honors & Academic Accreditation'}
-          </div>
-          <h2 class="about-section-heading" style="margin-top: 8px;">
-            ${isAr ? 'الجوائز والتكريم والاعتماد الأكاديمي' : 'Awards, Innovation Honors & Academic Accreditation'}
-          </h2>
-          <p class="about-p">
-            ${isAr 
-              ? 'حصد مشروع PLANTIQ تقديراً واسعاً على المستوى الميداني وريادة الأعمال، وتوج بالاعتماد الرسمي كمشروع تخرج نوعي رائد في جامعة جازان:' 
-              : 'PLANTIQ has received significant honors and institutional recognition across agritech innovation accelerators and academic committees:'}
-          </p>
-
-          <div class="about-awards-grid">
-            <div class="award-card">
-              <div class="award-icon-box">${Icons.award}</div>
-              <div class="award-content">
-                <span class="award-badge">${isAr ? 'ريادة الأعمال والابتكار' : 'Innovation & Entrepreneurship'}</span>
-                <h4>${isAr ? 'الاحتضان والتكريم في جادة 30 (Jada 30)' : 'Jada 30 Innovation Showcase Recognition'}</h4>
-                <p>${isAr ? 'تم استعراض واختيار نموذج PlantIQ ضمن أبرز المشاريع الابتكارية في جادة 30، تقديراً لجدوى الحل الهندسي الميداني وقدرته على دعم المزارعين وحماية المحاصيل.' : 'Selected and honored at Jada 30 Innovation Hub for engineering excellence and impactful field validation serving local farms.'}</p>
-              </div>
-            </div>
-
-            <div class="award-card">
-              <div class="award-icon-box" style="background: rgba(16, 185, 129, 0.15); color: #10B981;">${Icons.leaf}</div>
-              <div class="award-content">
-                <span class="award-badge" style="background: rgba(16, 185, 129, 0.1); color: #10B981;">${isAr ? 'الاستدامة والأمن الغذائي' : 'National Sustainability'}</span>
-                <h4>${isAr ? 'مواءمة مستهدفات رؤية المملكة 2030 والسعودية الخضراء' : 'Saudi Vision 2030 & Green Initiative Alignment'}</h4>
-                <p>${isAr ? 'المساهمة في ترشيد مياه الري بنسبة تصل إلى 40% وحماية نبتة الخزامى السعودية العطرية كرمز وطني أصيل ودعم الزراعة الدقيقة المستدامة.' : 'Contributing to national water rationalization (up to 40% savings) and the preservation of native Saudi lavender.'}</p>
-              </div>
-            </div>
-          </div>
-
-          <!-- Academic Endorsement Banner -->
-          <div class="academic-endorsement-banner" style="margin-top: 24px; padding: 24px; background: var(--bg-hover, rgba(0,0,0,0.02)); border: 1px solid var(--border-color); border-radius: 14px;">
-            <div class="academic-grid">
-              <div class="academic-badge-col">
-                <div class="univ-logo-box">
-                  <img src="/assets/branding/jazan_university_logo.png" alt="جامعة جازان - Jazan University" class="univ-official-logo">
-                </div>
-              </div>
-              <div class="academic-details-col">
-                <span class="proto-tag jada-tag">${isAr ? 'الاعتماد الأكاديمي الرسمي' : 'Official Academic Accreditation'}</span>
-                <h3 style="font-size: 1.25rem; font-weight: 800; margin-top: 6px; margin-bottom: 6px;">
-                  ${isAr ? 'جامعة جازان – كلية علوم الحاسب وتقنية المعلومات' : 'Jazan University – College of Computer Science & Information Technology'}
-                </h3>
-                <div style="font-weight: 700; color: var(--primary); font-size: 0.95rem; margin-bottom: 8px;">
-                  ${isAr ? 'قسم تقنية المعلومات • مشروع التخرج رقم 2486 (1446-1447هـ / 2025-2026م)' : 'Department of Information Technology • Graduation Project 2486 (2025–2026)'}
-                </div>
-                <p class="about-p" style="margin-bottom: 14px;">
-                  ${isAr 
-                    ? 'مشروع تخرج نوعي يجمع بين الحوسبة الفيزيائية والذكاء الاصطناعي وإنترنت الأشياء لدعم القطاع الزراعي الوطني، بإشراف الأستاذ المشارك الدكتور علاء إبراهيم السوري.' 
-                    : 'An exemplar capstone initiative merging cyber-physical systems, AI, and IoT for sustainable agriculture, supervised by Assoc. Prof. Dr. Ala Ibrahim Alsuri.'}
-                </p>
-                <div class="credits-meta-row">
-                  <div class="meta-item">
-                    <span class="meta-label">${isAr ? 'المشرف الأكاديمي:' : 'Academic Supervisor:'}</span>
-                    <strong class="meta-val">${isAr ? 'د. علاء إبراهيم السوري' : 'Dr. Ala Ibrahim Alsuri'}</strong>
-                  </div>
-                  <div class="meta-item">
-                    <span class="meta-label">${isAr ? 'فريق العمل:' : 'Project Team:'}</span>
-                    <strong class="meta-val">${isAr ? 'فريق مشروع التخرج 2486 (يارا غازي وزملاؤها)' : 'Graduation Team 2486 (Yara Ghazi & Team)'}</strong>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- 5. مكونات وتصميم النموذج الأولي للجهاز الفعلي (Physical Hardware Prototype Architecture) -->
+        <!-- 4. مكونات وتصميم النموذج الأولي للجهاز الفعلي (Physical Hardware Prototype Architecture) -->
         <div class="about-card hardware-architecture-card" id="about-hardware-section">
           <div class="about-card-title-row">
             <div>
-              <span class="proto-tag hardware-tag">${isAr ? '5. المواصفات الفنية للعتاد الفعلي' : '5. Physical Hardware Architecture'}</span>
+              <span class="proto-tag hardware-tag">${isAr ? '4. المواصفات الفنية للعتاد الفعلي' : '4. Physical Hardware Architecture'}</span>
               <h2 class="about-section-heading" style="margin-top: 6px;">
                 ${isAr ? 'مكونات وتصميم النموذج الأولي للجهاز الفعلي' : 'Components & Design of Physical Prototype Device'}
               </h2>
@@ -1453,6 +1383,76 @@ const App = {
               <div>
                 <h5>${isAr ? 'شاشة العرض الدائرية ومؤشرات LED' : 'Circular Field HUD & LEDs'}</h5>
                 <p>${isAr ? 'شاشة رقمية دائرية مع مؤشرات ضوئية (أحمر/أخضر) لعرض حالة المحصول فورياً للمزارع.' : 'On-board circular display and dual status LEDs providing instant local diagnostics.'}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. الجوائز، التكريمات، والاعتماد الأكاديمي (Awards, Recognitions & Academic Endorsement) -->
+        <div class="about-card" id="about-awards-section">
+          <div class="proto-tag" style="background: rgba(245, 158, 11, 0.12); color: #D97706; border-color: rgba(245, 158, 11, 0.3);">
+            ${isAr ? '5. الجوائز والاعتراف بالابتكار والاعتماد الأكاديمي' : '5. Awards, Innovation Honors & Academic Accreditation'}
+          </div>
+          <h2 class="about-section-heading" style="margin-top: 8px;">
+            ${isAr ? 'الجوائز والتكريم والاعتماد الأكاديمي' : 'Awards, Innovation Honors & Academic Accreditation'}
+          </h2>
+          <p class="about-p">
+            ${isAr 
+              ? 'حصد مشروع PLANTIQ تقديراً واسعاً على المستوى الميداني وريادة الأعمال، وتوج بالاعتماد الرسمي كمشروع تخرج نوعي رائد في جامعة جازان:' 
+              : 'PLANTIQ has received significant honors and institutional recognition across agritech innovation accelerators and academic committees:'}
+          </p>
+
+          <div class="about-awards-grid">
+            <div class="award-card">
+              <div class="award-icon-box">${Icons.award}</div>
+              <div class="award-content">
+                <span class="award-badge">${isAr ? 'ريادة الأعمال والابتكار' : 'Innovation & Entrepreneurship'}</span>
+                <h4>${isAr ? 'الاحتضان والتكريم في جادة 30 (Jada 30)' : 'Jada 30 Innovation Showcase Recognition'}</h4>
+                <p>${isAr ? 'تم استعراض واختيار نموذج PlantIQ ضمن أبرز المشاريع الابتكارية في جادة 30، تقديراً لجدوى الحل الهندسي الميداني وقدرته على دعم المزارعين وحماية المحاصيل.' : 'Selected and honored at Jada 30 Innovation Hub for engineering excellence and impactful field validation serving local farms.'}</p>
+              </div>
+            </div>
+
+            <div class="award-card">
+              <div class="award-icon-box" style="background: rgba(16, 185, 129, 0.15); color: #10B981;">${Icons.leaf}</div>
+              <div class="award-content">
+                <span class="award-badge" style="background: rgba(16, 185, 129, 0.1); color: #10B981;">${isAr ? 'الاستدامة والأمن الغذائي' : 'National Sustainability'}</span>
+                <h4>${isAr ? 'مواءمة مستهدفات رؤية المملكة 2030 والسعودية الخضراء' : 'Saudi Vision 2030 & Green Initiative Alignment'}</h4>
+                <p>${isAr ? 'المساهمة في ترشيد مياه الري بنسبة تصل إلى 40% وحماية نبتة الخزامى السعودية العطرية كرمز وطني أصيل ودعم الزراعة الدقيقة المستدامة.' : 'Contributing to national water rationalization (up to 40% savings) and the preservation of native Saudi lavender.'}</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Academic Endorsement Banner -->
+          <div class="academic-endorsement-banner" style="margin-top: 24px; padding: 24px; background: var(--bg-hover, rgba(0,0,0,0.02)); border: 1px solid var(--border-color); border-radius: 14px;">
+            <div class="academic-grid">
+              <div class="academic-badge-col">
+                <div class="univ-logo-box">
+                  <img src="/assets/branding/jazan_university_logo.png" alt="جامعة جازان - Jazan University" class="univ-official-logo">
+                </div>
+              </div>
+              <div class="academic-details-col">
+                <span class="proto-tag jada-tag">${isAr ? 'الاعتماد الأكاديمي الرسمي' : 'Official Academic Accreditation'}</span>
+                <h3 style="font-size: 1.25rem; font-weight: 800; margin-top: 6px; margin-bottom: 6px;">
+                  ${isAr ? 'جامعة جازان – كلية علوم الحاسب وتقنية المعلومات' : 'Jazan University – College of Computer Science & Information Technology'}
+                </h3>
+                <div style="font-weight: 700; color: var(--primary); font-size: 0.95rem; margin-bottom: 8px;">
+                  ${isAr ? 'قسم تقنية المعلومات • مشروع التخرج رقم 2486 (1446-1447هـ / 2025-2026م)' : 'Department of Information Technology • Graduation Project 2486 (2025–2026)'}
+                </div>
+                <p class="about-p" style="margin-bottom: 14px;">
+                  ${isAr 
+                    ? 'مشروع تخرج نوعي يجمع بين الحوسبة الفيزيائية والذكاء الاصطناعي وإنترنت الأشياء لدعم القطاع الزراعي الوطني، بإشراف الأستاذ المشارك الدكتور علاء إبراهيم السوري.' 
+                    : 'An exemplar capstone initiative merging cyber-physical systems, AI, and IoT for sustainable agriculture, supervised by Assoc. Prof. Dr. Ala Ibrahim Alsuri.'}
+                </p>
+                <div class="credits-meta-row">
+                  <div class="meta-item">
+                    <span class="meta-label">${isAr ? 'المشرف الأكاديمي:' : 'Academic Supervisor:'}</span>
+                    <strong class="meta-val">${isAr ? 'د. علاء إبراهيم السوري' : 'Dr. Ala Ibrahim Alsuri'}</strong>
+                  </div>
+                  <div class="meta-item">
+                    <span class="meta-label">${isAr ? 'فريق العمل:' : 'Project Team:'}</span>
+                    <strong class="meta-val">${isAr ? 'فريق مشروع التخرج 2486 (يارا غازي وزملاؤها)' : 'Graduation Team 2486 (Yara Ghazi & Team)'}</strong>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
