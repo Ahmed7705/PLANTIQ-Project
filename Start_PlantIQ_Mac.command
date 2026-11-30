@@ -80,10 +80,11 @@ EOF
   echo "      Created local .env for XAMPP MySQL (127.0.0.1 / root / plantiq_db)."
 fi
 
-# 3. Stop old server on port 5000 if running & ensure database is initialized
-if lsof -iTCP:5000 -sTCP:LISTEN >/dev/null 2>&1; then
-  echo "[3/4] Restarting existing PlantIQ server on port 5000..."
-  kill -9 $(lsof -t -iTCP:5000 -sTCP:LISTEN) >/dev/null 2>&1 || true
+# 3. Use port 5050 on macOS to avoid AirPlay Receiver conflict on port 5000
+export PORT=5050
+if lsof -iTCP:$PORT -sTCP:LISTEN >/dev/null 2>&1; then
+  echo "[3/4] Restarting existing PlantIQ server on port $PORT..."
+  kill -9 $(lsof -t -iTCP:$PORT -sTCP:LISTEN) >/dev/null 2>&1 || true
   sleep 1
 else
   echo "[3/4] Checking local database (plantiq_db)..."
@@ -122,17 +123,17 @@ export PYTHONPATH="$DIR"
 SERVER_PID=$!
 
 for i in {1..20}; do
-  if curl -s http://127.0.0.1:5000 >/dev/null 2>&1; then break; fi
+  if curl -s "http://127.0.0.1:$PORT" >/dev/null 2>&1; then break; fi
   sleep 1
 done
 
 echo ""
 echo "=================================================="
 echo "  PlantIQ is LIVE! Open this URL in your browser:"
-echo "  http://127.0.0.1:5000"
+echo "  http://127.0.0.1:$PORT"
 echo "=================================================="
 echo "  (Keep this window open while using the site)"
 echo ""
-open "http://127.0.0.1:5000"
+open "http://127.0.0.1:$PORT"
 
-wait $SERVER_PID
+wait $SERVER_PID || read -p "Press Enter to close..."
