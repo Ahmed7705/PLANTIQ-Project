@@ -306,16 +306,16 @@ def ingest_pest_event():
             device_name=data.get('device_name'),
             zone_id=int(data.get('zone_id', 3))
         )
-        camera_name = str(data.get('camera_name', f'Field Cam ({device_id})'))[:100]
-        pest_type = str(data.get('pest_type', 'Bird (Sparrow / Starling Flock)'))[:80]
+        camera_name = str(data.get('camera_name', f'Field Cam ({device_id})'))[:50]
+        pest_type = str(data.get('pest_type', 'Bird (Sparrow Flock)'))[:80]
         confidence = float(data.get('confidence', 92.0))
         threat_level = str(data.get('threat_level', 'HIGH')).upper()
         if threat_level not in {'LOW', 'MEDIUM', 'HIGH', 'CRITICAL'}:
             threat_level = 'HIGH'
 
         sound_pattern = str(
-            data.get('sound_pattern', 'Pattern B (Falcon Predator Call + 22.5 kHz Ultrasonic)')
-        )[:100]
+            data.get('sound_pattern', 'Pattern B (Falcon + 22.5 kHz Ultrasonic)')
+        )[:50]
         duration_seconds = int(data.get('duration_seconds', 15))
         triggered = 1 if data.get('acoustic_deterrent_triggered', True) else 0
         deterrent_status = 'ACTIVE' if triggered else 'STANDBY'
@@ -429,7 +429,7 @@ def ingest_plant_health():
 
         img_id, _ = execute_db("""
             INSERT INTO images (device_id, user_id, image_url, original_filename, file_size_bytes, category, source_type)
-            VALUES (%s, %s, %s, %s, %s, 'PLANT_LEAF', 'CAMERA_STREAM')
+            VALUES (%s, %s, %s, %s, %s, 'PLANT_LEAF', 'CAMERA_AUTO')
         """, (device_id, user_id, image_url, filename, file_size))
 
         rec_text = ai_res.get('recommendation_ar') or ai_res.get('recommendation')
@@ -438,7 +438,7 @@ def ingest_plant_health():
                 image_id, device_id, user_id, plant_type, disease_name,
                 scientific_name, confidence, health_status, affected_region,
                 recommendation, status
-            ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'REVIEWED')
+            ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'PENDING_REVIEW')
         """, (
             img_id, device_id, user_id, ai_res['plant_type'], ai_res['disease_name'],
             ai_res.get('scientific_name', ''), ai_res['confidence'], ai_res['health_status'],
