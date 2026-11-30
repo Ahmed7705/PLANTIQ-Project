@@ -26,10 +26,23 @@ env/
 .DS_Store
 Thumbs.db
 
-# Scratch text files
+# Scratch text & temp files
 scratch_*.txt
 New Folder/
-
 tmp_*
 tmp_*/**
 *.tmp
+
+# Internal AI agent workspace & private documentation (do not expose on GitHub)
+.agents/
+.gemini/
+GEMINI.md
+doc/
+docs/
+doc_screenshots/
+scripts/
+CREDENTIALS.md
+PLANTIQ_Core_Code_Architecture_and_Database.docx
+PLANTIQ_Core_Code_Architecture_and_Database.md
+PLANTIQ_PROJECT_ACCESS_AND_CREDENTIALS.md
+PLANTIQ_User_Manual_and_Screens_Guide.docx

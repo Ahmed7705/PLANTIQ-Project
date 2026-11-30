@@ -206,10 +206,9 @@ const App = {
 
     const isAuthPage = screenName === 'login' || screenName === 'register' || screenName === 'landing' || screenName === 'about' || screenName === 'verify-email' || screenName === 'forgot-password';
 
-    // Redirect unlinked accounts away from device data screens to #/pair-device
+    // Strictly enforce mandatory #/pair-device before accessing ANY feature
     if (!isAuthPage && this.currentUser && this.currentUser.role !== 'ADMIN' && this.currentUser.has_paired_device === false) {
-      const allowedUnpaired = ['pair-device', 'profile', 'settings', 'ai-chat'];
-      if (!allowedUnpaired.includes(screenName)) {
+      if (screenName !== 'pair-device') {
         screenName = 'pair-device';
       }
     }
@@ -285,13 +284,13 @@ const App = {
     if (!isPaired) {
       menuContainer.innerHTML = `
         <div class="nav-section-title" data-i18n="nav_system">${I18N.t('nav_system')}</div>
-        <button class="nav-item ${this.currentScreen === 'pair-device' ? 'active' : ''}" onclick="App.navigate('pair-device')">
+        <button class="nav-item active" onclick="App.navigate('pair-device')">
           ${Icons.devices}
           <span>${I18N.t('nav_pair_device')}</span>
         </button>
-        <button class="nav-item ${this.currentScreen === 'profile' ? 'active' : ''}" onclick="App.navigate('profile')">
-          ${Icons.settings}
-          <span data-i18n="nav_settings">${I18N.t('nav_settings')}</span>
+        <button class="nav-item" onclick="App.handleLogout()" style="color: #EF4444; margin-top: 8px;">
+          ${Icons.logout || Icons.shield}
+          <span data-i18n="logout">${I18N.t('logout')}</span>
         </button>
       `;
       return;
@@ -999,7 +998,7 @@ const App = {
             <!-- Dual Hardware Node Card -->
             <div class="prototype-card">
               <div class="prototype-card-img-wrap">
-                <img src="/assets/prototype/proto_dual_view.jpg" alt="Physical Hardware Dual View" class="prototype-card-img">
+                <img src="/assets/prototype/plantiq_device_unit.jpg" alt="PlantIQ Hardware Unit" class="prototype-card-img">
                 <div class="prototype-badge-overlay">
                   <span class="proto-tag hardware-tag">Arduino • Camera • PIR Sensor</span>
                 </div>
@@ -1371,7 +1370,7 @@ const App = {
           <div class="hardware-photos-grid">
             <div class="hardware-photo-card">
               <div class="photo-frame">
-                <img src="/assets/prototype/proto_dual_view.jpg" alt="Hardware Dual Perspective" class="hardware-img">
+                <img src="/assets/prototype/plantiq_device_unit.jpg" alt="PlantIQ Integrated Field Unit" class="hardware-img">
                 <div class="photo-caption-pill">
                   ${isAr ? 'الوجهان الأمامي والخلفي: الكاميرا، المعالج، الشاشة، حساس الحركة' : 'Front & Rear Architecture: Camera, MCU, Display, PIR Sensor'}
                 </div>
@@ -3844,33 +3843,38 @@ const App = {
                 </span>
               </div>
 
-              <!-- Hardware Specs Grid -->
-              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-block: 12px; font-size: 0.84rem; background: var(--bg-surface, #F8FAFC); padding: 12px; border-radius: 10px; border: 1px solid var(--border-color);">
-                <div>
-                  <span style="color: var(--text-dim); font-size: 0.75rem; display: block;">${isAr ? 'المنطقة الحقلية' : 'Field Zone'}</span>
-                  <strong style="color: var(--text-main);">${I18N.translateZone(d.zone_name || (isAr ? 'القطاع الرئيسي' : 'Main Sector'))}</strong>
+              <!-- Physical Device Preview & Hardware Specs Grid -->
+              <div class="device-node-body-split">
+                <div class="device-hardware-preview">
+                  <img src="/assets/prototype/plantiq_device_unit.jpg" alt="${d.device_id}" class="device-hardware-img">
                 </div>
-                <div>
-                  <span style="color: var(--text-dim); font-size: 0.75rem; display: block;">${isAr ? 'البطارية والطاقة' : 'Battery & Power'}</span>
-                  <strong style="color: ${d.battery_level < 25 ? '#EF4444' : '#10B981'}; display: inline-flex; align-items: center; gap: 4px;">
-                    ${d.battery_level}% ${d.solar_charging ? `<span style="display: inline-flex; align-items: center; gap: 2px;">${Icons.zap} ${isAr ? 'شمسي' : 'Solar'}</span>` : ''}
-                  </strong>
-                </div>
-                <div>
-                  <span style="color: var(--text-dim); font-size: 0.75rem; display: block;">${isAr ? 'المعالج' : 'MCU Architecture'}</span>
-                  <span style="color: var(--text-main); font-weight: 500;">${d.microcontroller_type || 'ESP32'}</span>
-                </div>
-                <div>
-                  <span style="color: var(--text-dim); font-size: 0.75rem; display: block;">${isAr ? 'البرنامج الثابت' : 'Firmware'}</span>
-                  <span style="color: var(--text-main); font-weight: 500;">${d.firmware_version || 'v1.2.0'}</span>
-                </div>
-                <div>
-                  <span style="color: var(--text-dim); font-size: 0.75rem; display: block;">${isAr ? 'الحساسات الموصولة' : 'Attached Sensors'}</span>
-                  <strong style="color: var(--primary);">${d.sensors_count || 4} ${I18N.t('sensors_suffix')}</strong>
-                </div>
-                <div>
-                  <span style="color: var(--text-dim); font-size: 0.75rem; display: block;">${isAr ? 'قوة الإشارة' : 'Signal (RSSI)'}</span>
-                  <span style="color: var(--text-main); font-weight: 500;">${d.signal_rssi || -65} dBm</span>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 0.84rem; background: var(--bg-surface, #F8FAFC); padding: 12px; border-radius: 10px; border: 1px solid var(--border-color); flex: 1;">
+                  <div>
+                    <span style="color: var(--text-dim); font-size: 0.75rem; display: block;">${isAr ? 'المنطقة الحقلية' : 'Field Zone'}</span>
+                    <strong style="color: var(--text-main);">${I18N.translateZone(d.zone_name || (isAr ? 'القطاع الرئيسي' : 'Main Sector'))}</strong>
+                  </div>
+                  <div>
+                    <span style="color: var(--text-dim); font-size: 0.75rem; display: block;">${isAr ? 'البطارية والطاقة' : 'Battery & Power'}</span>
+                    <strong style="color: ${d.battery_level < 25 ? '#EF4444' : '#10B981'}; display: inline-flex; align-items: center; gap: 4px;">
+                      ${d.battery_level}% ${d.solar_charging ? `<span style="display: inline-flex; align-items: center; gap: 2px;">${Icons.zap} ${isAr ? 'شمسي' : 'Solar'}</span>` : ''}
+                    </strong>
+                  </div>
+                  <div>
+                    <span style="color: var(--text-dim); font-size: 0.75rem; display: block;">${isAr ? 'المعالج والعتاد' : 'Hardware Core'}</span>
+                    <span style="color: var(--text-main); font-weight: 500;">${d.microcontroller_type || 'Arduino / ESP32'}</span>
+                  </div>
+                  <div>
+                    <span style="color: var(--text-dim); font-size: 0.75rem; display: block;">${isAr ? 'البرنامج الثابت' : 'Firmware'}</span>
+                    <span style="color: var(--text-main); font-weight: 500;">${d.firmware_version || 'v2.1.0'}</span>
+                  </div>
+                  <div>
+                    <span style="color: var(--text-dim); font-size: 0.75rem; display: block;">${isAr ? 'الحساسات الموصولة' : 'Attached Sensors'}</span>
+                    <strong style="color: var(--primary);">${d.sensors_count || 6} ${I18N.t('sensors_suffix')}</strong>
+                  </div>
+                  <div>
+                    <span style="color: var(--text-dim); font-size: 0.75rem; display: block;">${isAr ? 'قوة الإشارة' : 'Signal (RSSI)'}</span>
+                    <span style="color: var(--text-main); font-weight: 500;">${d.signal_rssi || -56} dBm</span>
+                  </div>
                 </div>
               </div>
             </div>

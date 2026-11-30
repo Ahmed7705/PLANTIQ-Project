@@ -120,17 +120,17 @@ def token_required(f):
 
         g.current_user = user
 
-        # Enforce Device Pairing Data Isolation: unlinked accounts cannot access device telemetry/cameras/reports
+        # Enforce Device Pairing Data Isolation: unlinked accounts cannot access ANY feature until paired
         if not user.get('has_paired_device') and user.get('role') != 'ADMIN':
             req_path = request.path or ''
-            allowed_prefixes = ('/api/auth/', '/api/devices/pair', '/api/notifications', '/api/ai/chat')
-            is_allowed = any(req_path.startswith(p) for p in allowed_prefixes) or (req_path == '/api/devices' and request.method == 'GET')
+            allowed_prefixes = ('/api/auth/', '/api/devices/pair')
+            is_allowed = any(req_path.startswith(p) for p in allowed_prefixes)
             if not is_allowed:
                 return jsonify({
                     'success': False,
                     'requires_device_pairing': True,
-                    'error': 'Please pair your PlantIQ device first to view field data.',
-                    'error_ar': 'يرجى ربط جهاز PlantIQ بحسابك أولاً للوصول إلى قراءات وصور الجهاز.'
+                    'error': 'Please pair your PlantIQ device first to unlock system features.',
+                    'error_ar': 'يرجى ربط جهاز PlantIQ بحسابك أولاً لتفعيل خصائص المنظومة.'
                 }), 403
 
         return f(*args, **kwargs)

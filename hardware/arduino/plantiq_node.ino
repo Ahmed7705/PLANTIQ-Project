@@ -37,10 +37,10 @@
 // ------------------------------------------------------------------------------
 // Configuration Parameters
 // ------------------------------------------------------------------------------
-const char* DEVICE_ID = "SN-101";
-const char* SERVER_HOST = "192.168.1.10";
-const int SERVER_PORT = 5000;
-const char* TELEMETRY_ENDPOINT = "/api/soil/telemetry";
+const char* DEVICE_ID = "PIQ-2026-001";
+const char* SERVER_HOST = "plantiq-three.vercel.app";
+const int SERVER_PORT = 443;
+const char* TELEMETRY_ENDPOINT = "/api/iot/soil";
 
 const unsigned long TELEMETRY_INTERVAL_MS = 30000; // 30 seconds
 unsigned long lastTelemetryTime = 0;
