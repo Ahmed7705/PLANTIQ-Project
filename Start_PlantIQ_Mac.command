@@ -80,15 +80,21 @@ EOF
   echo "      Created local .env for XAMPP MySQL (127.0.0.1 / root / plantiq_db)."
 fi
 
-# 3. Use port 5050 on macOS to avoid AirPlay Receiver conflict on port 5000
-export PORT=5050
-if lsof -iTCP:$PORT -sTCP:LISTEN >/dev/null 2>&1; then
-  echo "[3/4] Restarting existing PlantIQ server on port $PORT..."
+# 3. Pick a completely free port on macOS (avoiding AirPlay Receiver on port 5000)
+PORT=""
+for candidate in 5050 5055 8050 8085 8888 9050; do
+  if ! lsof -iTCP:$candidate -sTCP:LISTEN >/dev/null 2>&1; then
+    PORT=$candidate
+    break
+  fi
+done
+if [ -z "$PORT" ]; then
+  PORT=5050
   kill -9 $(lsof -t -iTCP:$PORT -sTCP:LISTEN) >/dev/null 2>&1 || true
   sleep 1
-else
-  echo "[3/4] Checking local database (plantiq_db)..."
 fi
+export PORT
+echo "[3/4] Checking local database (plantiq_db) on port $PORT..."
 
 "$PYTHON_BIN" -c "
 import os, pymysql
