@@ -27,7 +27,11 @@ echo [2/4] Checking Python dependencies...
 python -c "import flask, pymysql, werkzeug, dotenv, PIL" >nul 2>&1
 if errorlevel 1 (
     echo Installing required packages...
-    pip install -r backend\requirements.txt
+    if exist "requirements.txt" (
+        pip install -r requirements.txt
+    ) else (
+        pip install Flask python-dotenv PyMySQL Pillow requests
+    )
 )
 
 :: 3. Ensure local DB exists & has initial records

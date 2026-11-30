@@ -12,8 +12,16 @@ echo "=================================================="
 echo "   PlantIQ Smart Agriculture System (macOS)       "
 echo "=================================================="
 
-# 1. Start XAMPP MySQL if port 3306 is not already listening
-if ! lsof -iTCP:3306 -sTCP:LISTEN >/dev/null 2>&1; then
+is_mysql_up() {
+  nc -z 127.0.0.1 3306 >/dev/null 2>&1 && return 0
+  if command -v python3 >/dev/null 2>&1; then
+    python3 -c "import socket; s=socket.socket(); s.settimeout(1); s.connect(('127.0.0.1',3306)); s.close()" >/dev/null 2>&1 && return 0
+  fi
+  return 1
+}
+
+# 1. Start XAMPP MySQL only if port 3306 is not already listening
+if ! is_mysql_up; then
   echo "[1/4] Starting XAMPP MySQL server..."
   if [ -x "/Applications/XAMPP/xamppfiles/bin/mysql.server" ]; then
     sudo /Applications/XAMPP/xamppfiles/bin/mysql.server start || open -a XAMPP
@@ -23,7 +31,7 @@ if ! lsof -iTCP:3306 -sTCP:LISTEN >/dev/null 2>&1; then
     open -a XAMPP || echo "[WARN] Please start XAMPP MySQL manually if needed."
   fi
   for i in {1..15}; do
-    if lsof -iTCP:3306 -sTCP:LISTEN >/dev/null 2>&1; then break; fi
+    if is_mysql_up; then break; fi
     sleep 1
   done
 else
@@ -50,7 +58,26 @@ fi
 if ! "$PYTHON_BIN" -c "import flask, pymysql, werkzeug, dotenv, PIL" >/dev/null 2>&1; then
   echo "      Installing required Python packages..."
   "$PYTHON_BIN" -m pip install --upgrade pip >/dev/null 2>&1 || true
-  "$PYTHON_BIN" -m pip install -r backend/requirements.txt
+  if [ -f "$DIR/requirements.txt" ]; then
+    "$PYTHON_BIN" -m pip install -r "$DIR/requirements.txt"
+  elif [ -f "$DIR/backend/requirements.txt" ]; then
+    "$PYTHON_BIN" -m pip install -r "$DIR/backend/requirements.txt"
+  else
+    "$PYTHON_BIN" -m pip install Flask python-dotenv PyMySQL Pillow requests
+  fi
+fi
+
+# Create default local XAMPP .env on Mac if missing
+if [ ! -f "$DIR/.env" ]; then
+  cat > "$DIR/.env" <<'EOF'
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_USER=root
+DB_PASSWORD=
+DB_NAME=plantiq_db
+SECRET_KEY=plantiq-secret-key-2026-jazan-it-grad
+EOF
+  echo "      Created local .env for XAMPP MySQL (127.0.0.1 / root / plantiq_db)."
 fi
 
 # 3. Stop old server on port 5000 if running & ensure database is initialized
@@ -59,19 +86,32 @@ if lsof -iTCP:5000 -sTCP:LISTEN >/dev/null 2>&1; then
   kill -9 $(lsof -t -iTCP:5000 -sTCP:LISTEN) >/dev/null 2>&1 || true
   sleep 1
 else
-  echo "[3/4] Checking local database..."
+  echo "[3/4] Checking local database (plantiq_db)..."
 fi
 
 "$PYTHON_BIN" -c "
-import pymysql
+import os, pymysql
+from dotenv import load_dotenv
+load_dotenv('.env')
+host = os.getenv('DB_HOST') or '127.0.0.1'
+port = int(os.getenv('DB_PORT') or 3306)
+user = os.getenv('DB_USER') or 'root'
+pwd = os.getenv('DB_PASSWORD') or ''
+db = os.getenv('DB_NAME') or 'plantiq_db'
 try:
-    c = pymysql.connect(host='localhost', user='root', password='', database='plantiq_db')
+    c = pymysql.connect(host=host, port=port, user=user, password=pwd, database=db)
     cur = c.cursor()
     cur.execute('SELECT COUNT(*) FROM users')
     cnt = cur.fetchone()[0]
     c.close()
     raise SystemExit(0 if cnt > 0 else 2)
 except Exception:
+    try:
+        c0 = pymysql.connect(host=host, port=port, user=user, password=pwd)
+        c0.cursor().execute(f'CREATE DATABASE IF NOT EXISTS \`{db}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci')
+        c0.close()
+    except Exception:
+        pass
     raise SystemExit(2)
 " || "$PYTHON_BIN" database/init_db.py
 
