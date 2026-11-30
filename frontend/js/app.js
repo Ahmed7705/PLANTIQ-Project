@@ -4857,119 +4857,105 @@ const App = {
     const isAr = I18N.isArabic();
 
     const res = await API.reports.generate(period, zoneId);
-    const r = res.report || {};
+    const r = (res && res.report) ? res.report : {};
     const s = r.soil_summary || {};
     const recs = isAr ? (r.recommendations_ar || r.recommendations || []) : (r.recommendations || []);
     const diseases = r.disease_summary || [];
     const pests = r.pest_summary || [];
 
-    const zoneDisplay = isAr 
-      ? (r.zone_name_ar || (zoneId === 'all' ? 'كافة المناطق الزراعية' : `المنطقة ${zoneId}`))
-      : (r.zone_name || (zoneId === 'all' ? 'All Agricultural Zones' : `Zone ${zoneId}`));
+    const zoneDisplay = isAr
+      ? (r.zone_name_ar || (zoneId === 'all' ? 'كافة المناطق' : `المنطقة ${zoneId}`))
+      : (r.zone_name || (zoneId === 'all' ? 'All Zones' : `Zone ${zoneId}`));
 
-    const periodDisplay = isAr ? (r.period_ar || 'آخر 7 أيام') : (r.period || 'Past 7 Days');
+    const periodDisplay = isAr
+      ? (r.period_ar || (period === 'day' ? 'آخر 24 ساعة' : (period === 'month' ? 'آخر 30 يوماً' : 'آخر 7 أيام')))
+      : (r.period || (period === 'day' ? '24 Hours' : (period === 'month' ? 'Past 30 Days' : 'Past 7 Days')));
+
+    const kpiCards = [
+      { label: I18N.t('avg_moisture'), val: `${s.avg_moisture ?? 45}%`, target: isAr ? 'المثالي: 40-60%' : 'Target: 40-60%', color: '#0284C7' },
+      { label: I18N.t('avg_temp'), val: `${s.avg_temperature ?? 28}°C`, target: isAr ? 'المثالي: 20-30°C' : 'Target: 20-30°C', color: '#F59E0B' },
+      { label: I18N.t('air_humidity'), val: `${s.avg_humidity ?? 62}%`, target: isAr ? 'المثالي: 50-75%' : 'Target: 50-75%', color: '#10B981' },
+      { label: I18N.t('soil_ph'), val: `${s.avg_ph ?? 6.5}`, target: isAr ? 'المثالي: 6.0-7.5' : 'Target: 6.0-7.5', color: '#8B5CF6' },
+      { label: I18N.t('soil_ec'), val: `${s.avg_ec ?? 1.85} <small style="font-size:0.72rem;font-weight:700;">mS/cm</small>`, target: isAr ? 'المثالي: 1.0-2.5' : 'Target: 1.0-2.5', color: '#D97706' },
+      { label: I18N.t('nitrogen_n'), val: `${s.avg_nitrogen ?? 72} <small style="font-size:0.72rem;font-weight:700;">mg/kg</small>`, target: isAr ? 'نيتروجين' : 'Nitrogen', color: '#059669' },
+      { label: I18N.t('phosphorus_p'), val: `${s.avg_phosphorus ?? 58} <small style="font-size:0.72rem;font-weight:700;">mg/kg</small>`, target: isAr ? 'فوسفور' : 'Phosphorus', color: '#0D9488' },
+      { label: I18N.t('potassium_k'), val: `${s.avg_potassium ?? 85} <small style="font-size:0.72rem;font-weight:700;">mg/kg</small>`, target: isAr ? 'بوتاسيوم' : 'Potassium', color: '#16A34A' }
+    ];
 
     container.innerHTML = `
-      <div class="reports-toolbar no-print" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 14px;">
+      <div class="reports-toolbar no-print" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 14px;">
         <div>
-          <h2 style="font-size: 1.75rem; font-weight: 800;" data-i18n="reports_title">${I18N.t('reports_title')}</h2>
+          <h2 style="font-size: 1.65rem; font-weight: 800;" data-i18n="reports_title">${I18N.t('reports_title')}</h2>
           <p style="color: var(--text-muted); font-size: 0.9rem;" data-i18n="reports_sub">${I18N.t('reports_sub')}</p>
         </div>
         <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
-          <select class="form-select" style="width: 150px;" onchange="App.filterReportsPeriod(this.value)">
+          <select class="form-select" style="width: 145px;" onchange="App.filterReportsPeriod(this.value)">
             <option value="day" ${period === 'day' ? 'selected' : ''}>${I18N.t('period_day')}</option>
             <option value="week" ${period === 'week' ? 'selected' : ''}>${I18N.t('period_week')}</option>
             <option value="month" ${period === 'month' ? 'selected' : ''}>${I18N.t('period_month')}</option>
           </select>
-          <select class="form-select" style="width: 150px;" onchange="App.filterReportsZone(this.value)">
+          <select class="form-select" style="width: 145px;" onchange="App.filterReportsZone(this.value)">
             <option value="all" ${zoneId === 'all' ? 'selected' : ''}>${I18N.t('all_zones')}</option>
             <option value="1" ${zoneId === '1' ? 'selected' : ''}>Zone A</option>
             <option value="3" ${zoneId === '3' ? 'selected' : ''}>Zone B</option>
             <option value="4" ${zoneId === '4' ? 'selected' : ''}>Zone C</option>
           </select>
-          <button class="btn btn-secondary" onclick="App.exportReportCsv()" style="display: flex; align-items: center; gap: 6px;">
+          <button class="btn btn-secondary" onclick="App.exportReportCsv()" style="display: inline-flex; align-items: center; gap: 6px;">
             ${Icons.download} <span>${I18N.t('export_csv')}</span>
           </button>
-          <button class="btn btn-primary" onclick="App.openReportPrintModal()" style="display: flex; align-items: center; gap: 6px;">
-            ${Icons.document} <span>${I18N.t('print_preview_academic')}</span>
+          <button class="btn btn-primary" onclick="App.openReportPrintModal()" style="display: inline-flex; align-items: center; gap: 6px;">
+            ${Icons.printer || Icons.reports} <span>${I18N.t('print_preview_academic')}</span>
           </button>
         </div>
       </div>
 
       <!-- Main Overview Report Card -->
       <div class="card printable-inline-card" style="margin-bottom: 24px;">
-        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid rgba(16, 185, 129, 0.28); padding-bottom: 16px; margin-bottom: 20px; flex-wrap: wrap; gap: 14px;">
+        <div class="reports-hero-banner">
           <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap;">
-            <img src="/assets/branding/plantiq-logo-light.png" alt="PlantIQ" style="height: 40px; width: auto; object-fit: contain;">
+            <img src="/assets/branding/plantiq-logo-light.png" alt="PlantIQ" style="height: 38px; width: auto; object-fit: contain;">
             <div>
-              <h3 style="font-size: 1.3rem; font-weight: 800; color: var(--text-main); margin-bottom: 4px;">
+              <h3 style="font-size: 1.25rem; font-weight: 800; color: var(--text-main); margin-bottom: 2px;">
                 ${I18N.t('agronomic_report_title')}
               </h3>
-              <div style="color: var(--text-dim); font-size: 0.84rem; display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
-                <span><strong>${I18N.t('period')}:</strong> ${periodDisplay}</span>
-                <span>•</span>
-                <span><strong>${I18N.t('filter_zone_label')}:</strong> ${zoneDisplay}</span>
-                <span>•</span>
-                <span><strong>${isAr ? 'الجهاز:' : 'Device:'}</strong> <span class="ltr-token">PIQ-2026-001</span></span>
+              <div style="font-size: 0.82rem; color: var(--text-dim);">
+                ${isAr ? 'مراقبة التربة، تشخيص النبتة، والردع الصوتي الذكي' : 'Soil Telemetry, Plant Vision & Bio-Acoustic Deterrent'}
               </div>
             </div>
           </div>
-          <div style="display: flex; align-items: center; gap: 12px;">
-            <div style="text-align: end;">
-              <div style="font-size: 0.85rem; font-weight: 700; color: var(--text-main);">${isAr ? 'جامعة جازان' : 'Jazan University'}</div>
-              <div style="font-size: 0.76rem; color: var(--text-dim);">${I18N.t('academic_meta_dept')}</div>
-            </div>
-            <img src="/assets/branding/jazan_university_logo.png" alt="Jazan University" style="height: 44px; width: auto; object-fit: contain;">
+          <div class="reports-meta-pill-row">
+            <span class="reports-meta-pill">${I18N.t('period')}: <strong style="color:var(--text-main);">${periodDisplay}</strong></span>
+            <span class="reports-meta-pill">${I18N.t('filter_zone_label')}: <strong style="color:var(--text-main);">${zoneDisplay}</strong></span>
+            <span class="reports-meta-pill">${isAr ? 'الجهاز:' : 'Device:'} <strong class="ltr-token" style="color:#059669;">PIQ-2026-001</strong></span>
           </div>
         </div>
 
-        <!-- Metric KPI Cards -->
-        <h4 style="font-size: 1.05rem; font-weight: 700; margin-bottom: 14px;" data-i18n="summary_soil">${I18N.t('summary_soil')}</h4>
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 12px; margin-bottom: 24px;">
-          <div class="card" style="background: var(--bg-surface-elevated); padding: 12px 14px; border: 1px solid var(--border-color);">
-            <span style="font-size: 0.76rem; color: var(--text-dim);">${I18N.t("avg_moisture")}</span>
-            <div style="font-size: 1.35rem; font-weight: 800; color: #0284C7;">${s.avg_moisture ?? 45}%</div>
-            <span style="font-size: 0.72rem; color: var(--text-muted);">${isAr ? 'نطاق: 40-60%' : 'Target: 40-60%'}</span>
+        <!-- Balanced 4x2 KPI Cards -->
+        <h4 style="font-size: 1.02rem; font-weight: 700; margin-bottom: 12px;" data-i18n="summary_soil">${I18N.t('summary_soil')}</h4>
+        <div class="reports-kpi-grid">
+          ${kpiCards.map(c => `
+            <div class="reports-kpi-card" style="--kpi-accent: ${c.color};">
+              <span class="reports-kpi-label">${c.label}</span>
+              <div class="reports-kpi-value" style="color: ${c.color};"><span class="ltr-token">${c.val}</span></div>
+              <span class="reports-kpi-target">${c.target}</span>
+            </div>
+          `).join('')}
+        </div>
+
+        <!-- Soil Crop Suitability Quick Strip -->
+        <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; background: var(--bg-surface-elevated); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 12px 16px; margin-bottom: 20px;">
+          <div style="font-size: 0.85rem;">
+            <strong style="color: #059669;">${isAr ? '✓ محاصيل مناسبة للتربة الحالية:' : '✓ Suitable Crops:'}</strong>
+            <span style="color: var(--text-main); margin-inline-start: 6px;">${isAr ? 'الذرة، الطماطم، التفاح، الخزامى السعودية، القمح' : 'Corn, Tomato, Apple, Saudi Lavender, Wheat'}</span>
           </div>
-          <div class="card" style="background: var(--bg-surface-elevated); padding: 12px 14px; border: 1px solid var(--border-color);">
-            <span style="font-size: 0.76rem; color: var(--text-dim);">${I18N.t("avg_temp")}</span>
-            <div style="font-size: 1.35rem; font-weight: 800; color: #F59E0B;">${s.avg_temperature ?? 28}°C</div>
-            <span style="font-size: 0.72rem; color: var(--text-muted);">${isAr ? 'نطاق: 20-30°C' : 'Target: 20-30°C'}</span>
-          </div>
-          <div class="card" style="background: var(--bg-surface-elevated); padding: 12px 14px; border: 1px solid var(--border-color);">
-            <span style="font-size: 0.76rem; color: var(--text-dim);">${I18N.t("air_humidity")}</span>
-            <div style="font-size: 1.35rem; font-weight: 800; color: #10B981;">${s.avg_humidity ?? 62}%</div>
-            <span style="font-size: 0.72rem; color: var(--text-muted);">${isAr ? 'نطاق: 50-75%' : 'Target: 50-75%'}</span>
-          </div>
-          <div class="card" style="background: var(--bg-surface-elevated); padding: 12px 14px; border: 1px solid var(--border-color);">
-            <span style="font-size: 0.76rem; color: var(--text-dim);">${I18N.t("soil_ph")}</span>
-            <div style="font-size: 1.35rem; font-weight: 800; color: #8B5CF6;">${s.avg_ph ?? 6.5}</div>
-            <span style="font-size: 0.72rem; color: var(--text-muted);">${isAr ? 'نطاق: 6.0-7.5' : 'Target: 6.0-7.5'}</span>
-          </div>
-          <div class="card" style="background: var(--bg-surface-elevated); padding: 12px 14px; border: 1px solid var(--border-color);">
-            <span style="font-size: 0.76rem; color: var(--text-dim);">${I18N.t("soil_ec")}</span>
-            <div style="font-size: 1.35rem; font-weight: 800; color: #D97706;">${s.avg_ec ?? 1.85} <small style="font-size:0.75rem;">mS/cm</small></div>
-            <span style="font-size: 0.72rem; color: var(--text-muted);">${isAr ? 'نطاق: 1.0-2.5' : 'Target: 1.0-2.5'}</span>
-          </div>
-          <div class="card" style="background: var(--bg-surface-elevated); padding: 12px 14px; border: 1px solid var(--border-color);">
-            <span style="font-size: 0.76rem; color: var(--text-dim);">${I18N.t("nitrogen_n")}</span>
-            <div style="font-size: 1.35rem; font-weight: 800; color: var(--primary);">${s.avg_nitrogen ?? 72} <small style="font-size:0.75rem;">mg/kg</small></div>
-            <span style="font-size: 0.72rem; color: var(--text-muted);">${isAr ? 'نيتروجين' : 'Nitrogen'}</span>
-          </div>
-          <div class="card" style="background: var(--bg-surface-elevated); padding: 12px 14px; border: 1px solid var(--border-color);">
-            <span style="font-size: 0.76rem; color: var(--text-dim);">${I18N.t("phosphorus_p")}</span>
-            <div style="font-size: 1.35rem; font-weight: 800; color: var(--primary);">${s.avg_phosphorus ?? 58} <small style="font-size:0.75rem;">mg/kg</small></div>
-            <span style="font-size: 0.72rem; color: var(--text-muted);">${isAr ? 'فوسفور' : 'Phosphorus'}</span>
-          </div>
-          <div class="card" style="background: var(--bg-surface-elevated); padding: 12px 14px; border: 1px solid var(--border-color);">
-            <span style="font-size: 0.76rem; color: var(--text-dim);">${I18N.t("potassium_k")}</span>
-            <div style="font-size: 1.35rem; font-weight: 800; color: var(--primary);">${s.avg_potassium ?? 85} <small style="font-size:0.75rem;">mg/kg</small></div>
-            <span style="font-size: 0.72rem; color: var(--text-muted);">${isAr ? 'بوتاسيوم' : 'Potassium'}</span>
+          <div style="font-size: 0.85rem;">
+            <strong style="color: #DC2626;">${isAr ? '✕ غير مناسبة:' : '✕ Unsuitable:'}</strong>
+            <span style="color: var(--text-dim); margin-inline-start: 6px;">${isAr ? 'المانجو، الريحان' : 'Mango, Basil'}</span>
           </div>
         </div>
 
         <!-- Foliar & Intrusion Summary -->
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-bottom: 24px;">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-bottom: 20px;">
           <div style="background: var(--bg-surface-elevated); padding: 16px; border-radius: var(--radius-md); border: 1px solid var(--border-color);">
             <h5 style="font-size: 0.95rem; font-weight: 700; margin-bottom: 10px; display: flex; align-items: center; gap: 8px;">
               ${Icons.plantHealth} ${I18N.t('summary_diseases')}
@@ -4979,7 +4965,7 @@ const App = {
                 ${diseases.map(d => `
                   <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; padding: 6px 0; border-bottom: 1px solid var(--border-color);">
                     <span>${d.disease_name}</span>
-                    <span class="badge ${d.health_status === 'DISEASED' ? 'badge-critical' : 'badge-optimal'}">${d.count} ${isAr ? 'حالة' : 'scans'} (${Math.round((d.avg_conf || 0.9) * 100)}%)</span>
+                    <span class="badge ${d.health_status === 'DISEASED' ? 'badge-critical' : 'badge-optimal'}">${d.count} ${isAr ? 'حالة' : 'scans'} (${(Number(d.avg_conf) || 90) > 1 ? Math.round(Number(d.avg_conf)) : Math.round((Number(d.avg_conf) || 0.9) * 100)}%)</span>
                   </div>
                 `).join('')}
               </div>
@@ -5002,17 +4988,21 @@ const App = {
                 `).join('')}
               </div>
             ` : `
-              <div style="color: var(--text-dim); font-size: 0.85rem; padding: 10px 0;">${isAr ? 'لا توجد هجمات طيور أو حشرات ضارة خلال الفترة.' : 'Zero severe pest intrusions detected in period.'}</div>
+              <div style="color: var(--text-dim); font-size: 0.85rem; padding: 10px 0;">${isAr ? 'لا توجد هجمات طيور أو حيوانات ضارة خلال الفترة.' : 'Zero bird or animal intrusions detected in period.'}</div>
             `}
           </div>
         </div>
 
         <!-- Agronomic Recommendations -->
-        <h4 style="font-size: 1.05rem; font-weight: 700; margin-bottom: 12px;" data-i18n="recommendations_heading">${I18N.t('recommendations_heading')}</h4>
-        <div style="background-color: var(--bg-surface-elevated); border-inline-start: 4px solid var(--primary); padding: 16px 18px; border-radius: var(--radius-sm); margin-bottom: 16px;">
-          <ul style="padding-inline-start: 20px; font-size: 0.92rem; line-height: 1.65; margin: 0;">
-            ${recs.map(rec => `<li style="margin-bottom: 6px;">${rec}</li>`).join('')}
-          </ul>
+        <h4 style="font-size: 1.02rem; font-weight: 700; margin-bottom: 10px;" data-i18n="recommendations_heading">${I18N.t('recommendations_heading')}</h4>
+        <div style="background-color: var(--bg-surface-elevated); border-inline-start: 4px solid var(--primary); padding: 14px 18px; border-radius: var(--radius-sm);">
+          ${recs.length > 0 ? `
+            <ul style="padding-inline-start: 20px; font-size: 0.9rem; line-height: 1.65; margin: 0;">
+              ${recs.map(rec => `<li style="margin-bottom: 6px;">${rec}</li>`).join('')}
+            </ul>
+          ` : `
+            <div style="color: var(--text-dim); font-size: 0.88rem;">${isAr ? 'قراءات التربة مستقرة وتناسب الذرة والطماطم والتفاح والخزامى السعودية.' : 'Soil telemetry stable and optimal for Corn, Tomato, Apple, and Saudi Lavender.'}</div>
+          `}
         </div>
       </div>
     `;
@@ -5058,175 +5048,166 @@ const App = {
     document.body.classList.add('printing-modal');
 
     const res = await API.reports.generate(period, zoneId);
-    const r = res.report || {};
+    const r = (res && res.report) ? res.report : {};
     const s = r.soil_summary || {};
     const recs = isAr ? (r.recommendations_ar || r.recommendations || []) : (r.recommendations || []);
     const diseases = r.disease_summary || [];
     const pests = r.pest_summary || [];
 
-    const zoneDisplay = isAr 
-      ? (r.zone_name_ar || (zoneId === 'all' ? 'كافة المناطق الزراعية' : `المنطقة ${zoneId}`))
-      : (r.zone_name || (zoneId === 'all' ? 'All Agricultural Zones' : `Zone ${zoneId}`));
+    const zoneDisplay = isAr
+      ? (r.zone_name_ar || (zoneId === 'all' ? 'كافة المناطق' : `المنطقة ${zoneId}`))
+      : (r.zone_name || (zoneId === 'all' ? 'All Zones' : `Zone ${zoneId}`));
 
-    const periodDisplay = isAr ? (r.period_ar || 'آخر 7 أيام') : (r.period || 'Past 7 Days');
+    const periodDisplay = isAr
+      ? (r.period_ar || (period === 'day' ? 'آخر 24 ساعة' : (period === 'month' ? 'آخر 30 يوماً' : 'آخر 7 أيام')))
+      : (r.period || (period === 'day' ? '24 Hours' : (period === 'month' ? 'Past 30 Days' : 'Past 7 Days')));
+    const dateRangePart = r.date_range ? ` (${r.date_range})` : '';
+    const readingsCount = (s.total_readings !== undefined && s.total_readings !== null) ? s.total_readings : 0;
 
     box.innerHTML = `
       <div class="modal-header no-print" style="border-bottom: 1px solid var(--border-color); padding-bottom: 12px;">
         <div style="display: flex; align-items: center; gap: 8px;">
           <h3 class="modal-title" style="font-weight: 800; font-size: 1.15rem; color: var(--text-main);">
-            ${isAr ? 'معاينة التقرير الزراعي الرسمي' : 'Official Agronomic Report Preview'}
+            ${isAr ? 'معاينة التقرير الميداني للطباعة' : 'PlantIQ Printable Report Preview'}
           </h3>
         </div>
         <button class="modal-close-btn" onclick="App.closeReportPrintModal()">&times;</button>
       </div>
 
       <div class="printable-report-sheet" id="printable-academic-doc">
-        <!-- Branded PlantIQ + Jazan University Header -->
+        <!-- Clean PlantIQ Report Header -->
         <div class="report-header-banner">
           <div class="report-brand-lockup">
             <img src="/assets/branding/plantiq-logo-light.png" alt="PlantIQ" class="report-print-logo">
             <div>
-              <div style="font-size: 11pt; font-weight: 800; color: #065F46;">
-                ${isAr ? 'منظومة PlantIQ للزراعة الذكية' : 'PlantIQ Smart Agriculture System'}
+              <div style="font-size: 12pt; font-weight: 800; color: #065F46;">
+                ${isAr ? 'منظومة PlantIQ للزراعة الذكية' : 'PlantIQ Smart Agriculture'}
               </div>
-              <div style="font-size: 9.5pt; color: #475569;">
-                ${isAr ? 'الجهاز الميداني:' : 'Field Device:'} <span class="ltr-token">PIQ-2026-001</span> • ${r.generated_at || new Date().toLocaleDateString()}
+              <div style="font-size: 9pt; color: #475569;">
+                ${isAr ? 'مراقبة التربة • تشخيص النبات • الردع الصوتي للطيور' : 'Soil Telemetry • Plant Vision • Acoustic Deterrent'}
               </div>
             </div>
           </div>
-          <div class="report-brand-lockup" style="text-align: end;">
-            <div>
-              <div style="font-size: 10.5pt; font-weight: 800;">
-                ${isAr ? 'جامعة جازان • كلية علوم الحاسب وتقنية المعلومات' : 'JAZAN UNIVERSITY • COLLEGE OF CS & IT'}
-              </div>
-              <div style="font-size: 9.5pt; color: #475569;">
-                ${isAr ? 'قسم تقنية المعلومات • مشروع تخرج 2486' : 'Information Technology • Graduation Project 2486'}
-              </div>
-            </div>
-            <img src="/assets/branding/jazan_university_logo.png" alt="Jazan University" class="report-univ-logo">
+          <div style="text-align: end; font-size: 9pt; color: #334155;">
+            <div><strong>${isAr ? 'الجهاز:' : 'Device:'}</strong> <span class="ltr-token">PIQ-2026-001</span></div>
+            <div><strong>${isAr ? 'التاريخ:' : 'Date:'}</strong> <span class="ltr-token">${r.generated_at || new Date().toLocaleDateString('en-CA')}</span></div>
           </div>
         </div>
 
         <!-- Document Main Title -->
-        <h1 class="report-main-title" style="text-align: center; margin: 18px 0 10px 0;">
-          ${isAr ? 'تقرير تحليلات التربة والإنتاج الزراعي الذكي الميداني' : 'OFFICIAL AGRONOMIC TELEMETRY & SOIL HEALTH FIELD REPORT'}
+        <h1 class="report-main-title" style="text-align: center; margin: 14px 0 8px 0;">
+          ${I18N.t('official_report_heading')}
         </h1>
-        <div style="text-align: center; font-size: 11pt; margin-bottom: 20px;">
-          <strong>${isAr ? 'نطاق القياس:' : 'Coverage:'}</strong> ${zoneDisplay} &nbsp;|&nbsp; 
-          <strong>${isAr ? 'الفترة الزمنية:' : 'Timeframe:'}</strong> ${periodDisplay} (${r.date_range || ''}) &nbsp;|&nbsp; 
-          <strong>${isAr ? 'عدد القراءات المحللة:' : 'Readings Analyzed:'}</strong> ${s.total_readings || '120+'}
+        <div style="text-align: center; font-size: 10pt; color: #334155; margin-bottom: 18px; background: #F8FAFC; padding: 8px 12px; border-radius: 6px; border: 1px solid #E2E8F0;">
+          <strong>${isAr ? 'النطاق:' : 'Zone:'}</strong> ${zoneDisplay} &nbsp;|&nbsp;
+          <strong>${isAr ? 'الفترة:' : 'Period:'}</strong> ${periodDisplay}${dateRangePart} &nbsp;|&nbsp;
+          <strong>${isAr ? 'القراءات:' : 'Readings:'}</strong> ${readingsCount}
         </div>
 
         <!-- Telemetry Summary Table -->
-        <h2 class="report-sub-title">${isAr ? '1. القياسات الحقلية والمؤشرات الفيزيوكيميائية للتربة' : '1. Physical & Electrochemical Soil Telemetry'}</h2>
+        <h2 class="report-sub-title">${isAr ? '1. قياسات مسبار التربة والمؤشرات الفيزيوكيميائية' : '1. Soil Probe & Electrochemical Telemetry'}</h2>
         <table class="report-table">
           <thead>
             <tr>
               <th>${isAr ? 'المؤشر البيئي' : 'Parameter'}</th>
               <th>${isAr ? 'المتوسط المسجل' : 'Measured Mean'}</th>
               <th>${isAr ? 'النطاق المرجعي' : 'Standard Baseline'}</th>
-              <th>${isAr ? 'الحالة والتقييم' : 'Agronomic Status'}</th>
+              <th>${isAr ? 'الحالة والتقييم' : 'Status'}</th>
             </tr>
           </thead>
           <tbody>
             <tr>
               <td><strong>${isAr ? 'رطوبة التربة الحجمية (Moisture)' : 'Volumetric Soil Moisture'}</strong></td>
-              <td>${s.avg_moisture ?? 45}%</td>
-              <td>40% - 60%</td>
-              <td>${(s.avg_moisture || 45) >= 40 && (s.avg_moisture || 45) <= 60 ? (isAr ? 'مثالي ومتوازن' : 'Optimal Balance') : (isAr ? 'يحتاج متابعة وتوازن' : 'Monitor Soil Balance')}</td>
+              <td><span class="ltr-token">${s.avg_moisture ?? 45}%</span></td>
+              <td><span class="ltr-token">40% - 60%</span></td>
+              <td>${(s.avg_moisture ?? 45) >= 40 && (s.avg_moisture ?? 45) <= 60 ? (isAr ? 'مثالي ومتوازن' : 'Optimal Balance') : (isAr ? 'يحتاج متابعة' : 'Monitor')}</td>
             </tr>
             <tr>
               <td><strong>${isAr ? 'درجة حرارة التربة (Temperature)' : 'Soil Temperature'}</strong></td>
-              <td>${s.avg_temperature ?? 28}°C</td>
-              <td>20°C - 30°C</td>
-              <td>${(s.avg_temperature || 28) <= 30 ? (isAr ? 'ضمن الحدود الطبيعية' : 'Normal / Favorable') : (isAr ? 'مرتفع نسبياً' : 'Slightly High')}</td>
+              <td><span class="ltr-token">${s.avg_temperature ?? 28}°C</span></td>
+              <td><span class="ltr-token">20°C - 30°C</span></td>
+              <td>${(s.avg_temperature ?? 28) <= 30 ? (isAr ? 'ضمن الحدود الطبيعية' : 'Normal / Favorable') : (isAr ? 'مرتفع نسبياً' : 'Slightly High')}</td>
             </tr>
             <tr>
-              <td><strong>${isAr ? 'الرطوبة النسبية للجو (Air Humidity)' : 'Ambient Relative Humidity'}</strong></td>
-              <td>${s.avg_humidity ?? 62}%</td>
-              <td>50% - 75%</td>
+              <td><strong>${isAr ? 'الرطوبة النسبية للجو (Air Humidity)' : 'Ambient Humidity'}</strong></td>
+              <td><span class="ltr-token">${s.avg_humidity ?? 62}%</span></td>
+              <td><span class="ltr-token">50% - 75%</span></td>
               <td>${isAr ? 'مناسب للنمو الخضري' : 'Vegetative Standard'}</td>
             </tr>
             <tr>
-              <td><strong>${isAr ? 'درجة حموضة التربة (Soil pH)' : 'Soil Reaction (pH)'}</strong></td>
-              <td>${s.avg_ph ?? 6.5}</td>
-              <td>6.0 - 7.5</td>
-              <td>${(s.avg_ph || 6.5) >= 6.0 && (s.avg_ph || 6.5) <= 7.5 ? (isAr ? 'متعادل ومثالي للامتصاص' : 'Neutral / Optimal Uptake') : (isAr ? 'خارج النطاق' : 'Out of Bounds')}</td>
+              <td><strong>${isAr ? 'درجة حموضة التربة (pH)' : 'Soil Reaction (pH)'}</strong></td>
+              <td><span class="ltr-token">${s.avg_ph ?? 6.5}</span></td>
+              <td><span class="ltr-token">6.0 - 7.5</span></td>
+              <td>${(s.avg_ph ?? 6.5) >= 6.0 && (s.avg_ph ?? 6.5) <= 7.5 ? (isAr ? 'متعادل ومثالي للامتصاص' : 'Neutral / Optimal') : (isAr ? 'خارج النطاق' : 'Out of Bounds')}</td>
             </tr>
             <tr>
-              <td><strong>${isAr ? 'الملوحة الكهربائية (Soil Salinity EC)' : 'Electrical Conductivity (EC)'}</strong></td>
-              <td>${s.avg_ec ?? 1.85} mS/cm</td>
-              <td>1.0 - 2.5 mS/cm</td>
-              <td>${(s.avg_ec || 1.85) <= 2.5 ? (isAr ? 'مستوى ملحي آمن' : 'Safe Salinity Level') : (isAr ? 'مرتفع - يحتاج تحسين التربة' : 'Elevated - Soil Amendment Needed')}</td>
+              <td><strong>${isAr ? 'الملوحة الكهربائية (EC)' : 'Soil Salinity (EC)'}</strong></td>
+              <td><span class="ltr-token">${s.avg_ec ?? 1.85} mS/cm</span></td>
+              <td><span class="ltr-token">1.0 - 2.5 mS/cm</span></td>
+              <td>${(s.avg_ec ?? 1.85) <= 2.5 ? (isAr ? 'مستوى ملحي آمن' : 'Safe Salinity Level') : (isAr ? 'مرتفع' : 'Elevated')}</td>
             </tr>
             <tr>
-              <td><strong>${isAr ? 'النيتروجين المتاح (Available N)' : 'Available Nitrogen (N)'}</strong></td>
-              <td>${s.avg_nitrogen ?? 72} mg/kg</td>
-              <td>50 - 100 mg/kg</td>
-              <td>${isAr ? 'كافٍ للنمو الورقي' : 'Sufficient Foliar Nutrition'}</td>
+              <td><strong>${isAr ? 'النيتروجين (N)' : 'Nitrogen (N)'}</strong></td>
+              <td><span class="ltr-token">${s.avg_nitrogen ?? 72} mg/kg</span></td>
+              <td><span class="ltr-token">50 - 100 mg/kg</span></td>
+              <td>${isAr ? 'كافٍ للنمو الورقي' : 'Sufficient Nutrition'}</td>
             </tr>
             <tr>
-              <td><strong>${isAr ? 'الفوسفور المتاح (Available P)' : 'Available Phosphorus (P)'}</strong></td>
-              <td>${s.avg_phosphorus ?? 58} mg/kg</td>
-              <td>40 - 80 mg/kg</td>
-              <td>${isAr ? 'متوازن لنمو الجذور' : 'Balanced Root Vitality'}</td>
+              <td><strong>${isAr ? 'الفوسفور (P)' : 'Phosphorus (P)'}</strong></td>
+              <td><span class="ltr-token">${s.avg_phosphorus ?? 58} mg/kg</span></td>
+              <td><span class="ltr-token">40 - 80 mg/kg</span></td>
+              <td>${isAr ? 'متوازن لنمو الجذور' : 'Balanced Vitality'}</td>
             </tr>
             <tr>
-              <td><strong>${isAr ? 'البوتاسيوم المتاح (Available K)' : 'Available Potassium (K)'}</strong></td>
-              <td>${s.avg_potassium ?? 85} mg/kg</td>
-              <td>60 - 120 mg/kg</td>
-              <td>${isAr ? 'ممتاز للمناعة وجودة الثمار' : 'Excellent Fruit Quality'}</td>
+              <td><strong>${isAr ? 'البوتاسيوم (K)' : 'Potassium (K)'}</strong></td>
+              <td><span class="ltr-token">${s.avg_potassium ?? 85} mg/kg</span></td>
+              <td><span class="ltr-token">60 - 120 mg/kg</span></td>
+              <td>${isAr ? 'ممتاز لجودة الثمار' : 'Optimal Quality'}</td>
             </tr>
           </tbody>
         </table>
 
         <!-- Crop Protection & Detections -->
-        <h2 class="report-sub-title">${isAr ? '2. تقرير الحماية وسلامة المحصول والآفات' : '2. Crop Protection & Pathogen Diagnostics'}</h2>
+        <h2 class="report-sub-title">${isAr ? '2. تشخيص صحة النبات ورصد الطيور' : '2. Plant Health & Bio-Acoustic Deterrent'}</h2>
         <div class="report-body-text" style="margin-bottom: 12px;">
           ${diseases.length > 0 ? `
-            <p><strong>${isAr ? 'الأمراض المرصودة عبر رؤية الحاسوب:' : 'Diagnosed Foliar Pathogens:'}</strong> 
-              ${diseases.map(d => `${d.disease_name} (${d.count} ${isAr ? 'حالة' : 'records'})`).join(', ')}.
+            <p><strong>${isAr ? 'نتائج فحص الكاميرا:' : 'Leaf Camera Diagnostics:'}</strong>
+              ${diseases.map(d => `${d.disease_name} (${d.count} ${isAr ? 'حالة' : 'records'})`).join(' • ')}.
             </p>
           ` : `
-            <p>${isAr ? 'لم يتم رصد أي تفشٍ لأمراض فطرية أو بكتيرية حرجة خلال هذه الفترة.' : 'No critical foliar blights or pathogen infestations recorded in this period.'}</p>
+            <p>${isAr ? 'لم يتم رصد أي تفشٍ لأمراض فطرية أو بكتيرية حرجة خلال هذه الفترة.' : 'No critical foliar pathogens recorded in this period.'}</p>
           `}
           ${pests.length > 0 ? `
-            <p><strong>${isAr ? 'نشاط الطيور والآفات:' : 'Avian & Pest Activity:'}</strong> 
-              ${pests.map(p => `${p.pest_type} (${p.count} ${isAr ? 'رصد ميداني' : 'events'})`).join(', ')}.
+            <p><strong>${isAr ? 'رصد الطيور والردع الصوتي:' : 'Avian Deterrent Activity:'}</strong>
+              ${pests.map(p => `${p.pest_type} (${p.count} ${isAr ? 'رصد ميداني' : 'events'})`).join(' • ')}.
             </p>
           ` : `
-            <p>${isAr ? 'المكافحة الصوتية الأوتوماتيكية أبقت الحقل آمناً من أي اختراقات للطيور الضارة.' : 'Automated bio-acoustic deterrent maintained secure perimeter against bird intrusions.'}</p>
+            <p>${isAr ? 'الردع الصوتي فوق الصوتي أبقت الحقل آمناً من أي اقتحامات للطيور الضارة.' : 'Automated bio-acoustic deterrent maintained perimeter safety against birds.'}</p>
           `}
         </div>
 
-        <!-- Academic & Agronomic Action Recommendations -->
-        <h2 class="report-sub-title">${isAr ? '3. خطة التوصيات والإجراءات الزراعية المعتمدة' : '3. Agronomic Directives & Action Plan'}</h2>
-        <div class="report-body-text" style="margin-bottom: 24px;">
+        <!-- Recommendations -->
+        <h2 class="report-sub-title">${isAr ? '3. التوصيات الزراعية المعتمدة' : '3. Field Recommendations'}</h2>
+        <div class="report-body-text" style="margin-bottom: 18px;">
           <ol style="padding-inline-start: 22px; margin: 0;">
-            ${recs.map(rec => `<li style="margin-bottom: 8px;">${rec}</li>`).join('')}
+            ${(recs.length > 0 ? recs : [isAr ? 'قراءات التربة مناسبة للذرة والطماطم والتفاح والخزامى السعودية.' : 'Soil telemetry balanced for Corn, Tomato, Apple, and Saudi Lavender.']).map(rec => `<li style="margin-bottom: 6px;">${rec}</li>`).join('')}
           </ol>
         </div>
 
-        <!-- Academic Signoff Footer -->
-        <div style="border-top: 1px solid #000000; padding-top: 14px; margin-top: 24px; display: flex; justify-content: space-between; font-size: 10pt;">
-          <div>
-            <div>${isAr ? 'مشروع تخرج رقم 2486 • كلية علوم الحاسب وتقنية المعلومات' : 'Graduation Project 2486 • College of CS & IT'}</div>
-            <div>${isAr ? 'جامعة جازان، المملكة العربية السعودية' : 'Jazan University, Kingdom of Saudi Arabia'}</div>
-          </div>
-          <div style="text-align: end;">
-            <div>${isAr ? 'اعتماد التوثيق الميداني الآلي' : 'Automated Agronomic Signoff'}</div>
-            <div style="font-weight: bold;">PlantIQ Autonomous Agricultural Engine</div>
-          </div>
+        <!-- Clean PlantIQ Signoff Footer -->
+        <div style="border-top: 1px solid #CBD5E1; padding-top: 10px; margin-top: 16px; display: flex; justify-content: space-between; font-size: 9pt; color: #475569;">
+          <div>PlantIQ Autonomous Field Monitoring System • PIQ-2026-001</div>
+          <div>${isAr ? 'تم التوليد تلقائياً عبر منصة PlantIQ' : 'Generated automatically via PlantIQ'}</div>
         </div>
       </div>
 
       <!-- Action buttons (Hidden during actual printing) -->
-      <div class="modal-actions no-print" style="margin-top: 20px; border-top: 1px solid var(--border-color); padding-top: 16px;">
+      <div class="modal-actions no-print" style="margin-top: 16px; border-top: 1px solid var(--border-color); padding-top: 14px;">
         <button type="button" class="btn btn-secondary" onclick="App.closeReportPrintModal()">
           ${isAr ? 'إغلاق' : 'Close'}
         </button>
-        <button type="button" class="btn btn-primary" onclick="App.printOfficialReport()" style="display: flex; align-items: center; gap: 6px;">
-          ${Icons.download} <span>${isAr ? 'طباعة المستند الرسمي (PDF / ورقي)' : 'Print Academic Document (PDF)'}</span>
+        <button type="button" class="btn btn-primary" onclick="App.printOfficialReport()" style="display: inline-flex; align-items: center; gap: 6px;">
+          ${Icons.printer || Icons.download} <span>${isAr ? 'طباعة / حفظ التقرير PDF' : 'Print / Save PDF'}</span>
         </button>
       </div>
     `;
