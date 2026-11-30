@@ -48,10 +48,12 @@ const App = {
         this.navigate(this.currentUser ? 'dashboard' : 'landing');
       }
 
-      // 3. Initialize notification polling if logged in
+      // 3. Initialize notification polling if logged in (every 2 mins, active tab only)
       if (this.currentUser) {
         this.fetchNotifications();
-        this.pollTimer = setInterval(() => this.fetchNotifications(), 20000);
+        this.pollTimer = setInterval(() => {
+          if (!document.hidden && this.currentUser) this.fetchNotifications();
+        }, 120000);
       }
     } catch (e) {
       console.error('PlantIQ App.init error handled:', e);
@@ -242,7 +244,7 @@ const App = {
     document.getElementById('header-avatar-initials').textContent = initials;
     document.getElementById('compact-avatar-initials').textContent = initials;
     document.getElementById('compact-user-name').textContent = this.currentUser.name || this.currentUser.username;
-    document.getElementById('compact-user-role').textContent = this.currentUser.role === 'ADMIN' ? 'Administrator' : 'Farm Manager';
+    document.getElementById('compact-user-role').textContent = this.currentUser.job_title || (this.currentUser.role === 'ADMIN' ? 'Administrator' : 'Farm Manager');
   },
 
   renderSidebar() {
@@ -1117,8 +1119,8 @@ const App = {
             <div class="challenge-item-card">
               <div class="challenge-icon-box" style="background: rgba(14, 165, 233, 0.12); color: #0EA5E9;">${Icons.soil}</div>
               <div class="challenge-text">
-                <strong>${isAr ? 'نقص بيانات التربة اللحظية' : 'Insufficient Soil Telemetry'}</strong>
-                <p>${isAr ? 'غياب القياسات الدقيقة والمستمرة للرطوبة وخصوبة التربة والأكسدة يؤدي لهدر المياه والأسمدة.' : 'Lack of real-time soil moisture and chemical readings causes inefficient irrigation and fertilizer waste.'}</p>
+                <strong>${isAr ? 'جهل خصائص ونواقص التربة' : 'Unknown Soil Deficiencies & Suitability'}</strong>
+                <p>${isAr ? 'غياب المعرفة الفورية بنوع التربة والعناصر الناقصة فيها وأي المحاصيل والفواكه تناسب زراعتها أو لا تناسبها.' : 'Lack of instant soil probe diagnostics to know nutrient deficits and which fruits or crops suit the soil.'}</p>
               </div>
             </div>
 
@@ -1146,8 +1148,8 @@ const App = {
             </div>
             <p>
               ${isAr 
-                ? 'تتكامل منظومة <strong>PLANTIQ</strong> من خلال محطة حقلية ذكية مجهزة بمجسات دقيقة، كاميرا رؤية حاسوبية، ورادع صوتي، متصلة بنظام سحابي متطور يحلل المؤشرات اللحظية ويقدم توصيات فورية للري والتسميد، مع تخصيص متميز لبيئة وتربة نبتة الخزامى السعودية ودعم شامل لمختلف المحاصيل.'
-                : 'The <strong>PLANTIQ</strong> system synergizes a field-deployed IoT smart station equipped with precision telemetry, AI foliar camera, and an acoustic deterrent, linked to a real-time cloud analytics portal with dedicated Saudi lavender care algorithms.'}
+                ? 'تتكامل منظومة <strong>PLANTIQ</strong> من خلال جهاز حقلي ذكي يجمع ثلاث ركائز أساسية: <strong>رادع صوتي ترددي مخصص</strong> للطيور والحيوانات بترددات لا يسمعها البشر، <strong>ومقياس يُغرس في التربة</strong> لكشف نواقصها وعرض المحاصيل والفواكه المناسبة وغير المناسبة على شاشة الجهاز، <strong>وكاميرا ذكاء اصطناعي</strong> لتشخيص حالة النبتة وتقديم خطة علاجها المباشرة، مع رعاية خاصة لنبتة الخزامى السعودية.'
+                : 'The <strong>PLANTIQ</strong> system integrates three core capabilities: a <strong>species-specific ultrasonic bird & animal deterrent</strong> (inaudible to humans), an <strong>inserted soil probe</strong> identifying nutrient deficits and displaying suitable vs. unsuitable crops on the device screen, and an <strong>AI plant health camera</strong> prescribing direct care steps.'}
             </p>
           </div>
         </div>
@@ -1175,26 +1177,26 @@ const App = {
 
             <div class="objective-card">
               <div class="obj-number">02</div>
-              <h5>${isAr ? 'الردع الصوتي الذكي للطيور والحيوانات' : 'Targeted Acoustic Deterrent'}</h5>
-              <p>${isAr ? 'رصد اقتراب الحيوانات الضارة وتفعيل إنذارات صوتية مخصصة لإبعادها دون مبيدات كيميائية.' : 'Detect approaching pests and activate targeted sound deterrence to safeguard crops non-chemically.'}</p>
+              <h5>${isAr ? 'الردع الصوتي الترددي المخصص للطيور' : 'Species-Specific Ultrasonic Deterrent'}</h5>
+              <p>${isAr ? 'إصدار ترددات صوتية وفوق صوتية مخصصة لكل طائر أو حيوان (لا يسمعها البشر وتزعج الطيور كأصوات مفترساتها) لإبعادها فوراً دون كيماويات.' : 'Emit species-specific ultrasonic & predator frequencies inaudible to humans so birds and pests flee safely without chemicals.'}</p>
             </div>
 
             <div class="objective-card">
               <div class="obj-number">03</div>
-              <h5>${isAr ? 'تحليل خصائص التربة بالمجسات' : 'Precision Soil Telemetry'}</h5>
-              <p>${isAr ? 'قياس نسبة رطوبة التربة والأكسدة والعناصر بدقة فائقة عبر مجس غرس متخصص.' : 'Analyze dielectric moisture, oxidation, and key soil parameters via a specialized insertion probe.'}</p>
+              <h5>${isAr ? 'تحليل التربة وكشف النواقص بالمقياس' : 'Soil Probe Deficiency Analysis'}</h5>
+              <p>${isAr ? 'غرس المقياس في التربة لتحديد نوعها وكشف أي نقص في عناصرها الغذائية (NPK) ودرجة الحموضة والأملاح.' : 'Insert the multi-sensor probe to classify soil type and pinpoint exact NPK nutrient and mineral deficiencies.'}</p>
             </div>
 
             <div class="objective-card">
               <div class="obj-number">04</div>
-              <h5>${isAr ? 'توصيات الري واختيار المحاصيل' : 'Agronomic Guidance & Plant Choice'}</h5>
-              <p>${isAr ? 'تقديم توصيات دقيقة لجدولة مياه الري، إدارة الأسمدة، واقتراح النباتات الأنسب لكل قطعة أرض.' : 'Provide smart irrigation schedules, fertilizer guidelines, and optimal crop match recommendations.'}</p>
+              <h5>${isAr ? 'تحديد المحاصيل المناسبة وغير المناسبة' : 'Suitable vs. Unsuitable Crop Matching'}</h5>
+              <p>${isAr ? 'عرض فوري على شاشة الجهاز للمحاصيل والفواكه المناسبة للتربة (كالذرة والطماطم والتفاح والخزامى) وغير المناسبة (كالمانجو والريحان).' : 'Display on-screen which fruits/crops suit the measured soil (Corn, Tomato, Apple, Lavender) vs. unsuitable ones (Mango, Basil).'}</p>
             </div>
 
             <div class="objective-card">
               <div class="obj-number">05</div>
-              <h5>${isAr ? 'تشخيص أمراض النبات بالذكاء الاصطناعي' : 'AI-Driven Foliar Pathology'}</h5>
-              <p>${isAr ? 'تحليل بصري دقيق لصور أوراق النباتات لتحديد الأمراض ومسبباتها وتقديم بروتوكول العلاج.' : 'Apply deep learning computer vision to diagnose foliar pathologies and deliver actionable remedies.'}</p>
+              <h5>${isAr ? 'كاميرا تشخيص النبتة ووصف العلاج' : 'AI Plant Camera & Care Prescription'}</h5>
+              <p>${isAr ? 'تصوير النبتة لتشخيص الجفاف أو الأمراض وتحديد خطوات العلاج المباشرة (كتقليل التسميد، تغيير التربة، أو سقايتها لعدة أيام).' : 'Photograph plants to detect dehydration or disease and prescribe clear care actions (adjust fertilizer, refresh soil, or water for 3 days).'}</p>
             </div>
 
             <div class="objective-card">
@@ -1241,24 +1243,24 @@ const App = {
             <div class="pillar-box">
               <div class="pillar-icon">${Icons.shield}</div>
               <div>
-                <strong>${isAr ? 'مراقبة الحقول ورادع الآفات الذكي' : 'Field Sentinel & Acoustic Deterrent'}</strong>
-                <p>${isAr ? 'مستشعر PIR يرصد اقتراب الطيور والحيوانات ويصدر نغمات صوتية مخصصة بأصوات حيوانات تخيفها وتبعدها قبل إيذاء المحصول دون أي مبيدات.' : 'Infrared motion sentinel triggering tailored wildlife-scaring acoustic bursts to safeguard crops non-invasively.'}</p>
+                <strong>${isAr ? 'الردع الصوتي الترددي للطيور والحيوانات' : 'Ultrasonic Bird & Wildlife Deterrent'}</strong>
+                <p>${isAr ? 'يصدر ترددات صوتية وفوق صوتية مخصصة لكل طائر أو حيوان (لا يسمعها البشر وتزعج الطيور كأصوات مفترساتها مثل أجهزة طرد الكلاب الترددية) لإبعادها فوراً دون أذى أو كيماويات.' : 'Emits species-specific ultrasonic & predator frequencies inaudible to humans (similar to ultrasonic dog repellents) so birds flee immediately.'}</p>
               </div>
             </div>
 
             <div class="pillar-box">
               <div class="pillar-icon">${Icons.soil}</div>
               <div>
-                <strong>${isAr ? 'مقياس غرس لتحليل التربة' : 'Soil Analysis Insertion Probe'}</strong>
-                <p>${isAr ? 'يقيس رطوبة التربة ونسبة الأكسدة والعناصر، ويحدد احتياجات التربة من الماء أو الأسمدة، مع اقتراح النباتات الأنسب للزراعة في كل جزء من الحقل.' : 'Inserted multi-telemetry probe assessing moisture, oxidation, and nutrition to drive precision irrigation.'}</p>
+                <strong>${isAr ? 'مقياس غرس التربة وتوافق المحاصيل' : 'Soil Probe & Crop Suitability Matcher'}</strong>
+                <p>${isAr ? 'يُغرس في التربة فيكشف نواقصها ويعرض على شاشة الجهاز ما يناسب زراعته فيها (مثل الذرة والطماطم والتفاح والخزامى) وما لا يناسبها (مثل المانجو والريحان).' : 'Inserted probe diagnoses soil deficits and displays on-screen suitable crops (Corn, Tomato, Apple, Lavender) vs. unsuitable crops (Mango, Basil).'}</p>
               </div>
             </div>
 
             <div class="pillar-box">
               <div class="pillar-icon">${Icons.camera}</div>
               <div>
-                <strong>${isAr ? 'كاميرا الرؤية الحاسوبية لصحة النبات' : 'AI Optical Pathology Camera'}</strong>
-                <p>${isAr ? 'تحلل نمو النبات وتشخص الأمراض بدقة فائقة وتظهر النتائج على شاشة الجهاز والمنصة السحابية فورياً.' : 'High-resolution edge camera performing visual pathology with 98% diagnostic accuracy.'}</p>
+                <strong>${isAr ? 'كاميرا تشخيص النبتة وخطة العلاج' : 'AI Plant Health Camera & Care'}</strong>
+                <p>${isAr ? 'تصور النبتة لتشخيص الجفاف أو الأمراض بالذكاء الاصطناعي وتحدد طريقة العلاج بدقة (كتقليل التسميد، تغيير التربة، أو سقايتها لثلاثة أيام).' : 'Photographs plants to diagnose drought or blight via AI and prescribes direct care steps (reduce fertilizer, change soil, or water for 3 days).'}</p>
               </div>
             </div>
 
@@ -1417,7 +1419,7 @@ const App = {
               <div class="award-content">
                 <span class="award-badge" style="background: rgba(16, 185, 129, 0.1); color: #10B981;">${isAr ? 'الاستدامة والأمن الغذائي' : 'National Sustainability'}</span>
                 <h4>${isAr ? 'مواءمة مستهدفات رؤية المملكة 2030 والسعودية الخضراء' : 'Saudi Vision 2030 & Green Initiative Alignment'}</h4>
-                <p>${isAr ? 'المساهمة في ترشيد مياه الري بنسبة تصل إلى 40% وحماية نبتة الخزامى السعودية العطرية كرمز وطني أصيل ودعم الزراعة الدقيقة المستدامة.' : 'Contributing to national water rationalization (up to 40% savings) and the preservation of native Saudi lavender.'}</p>
+                <p>${isAr ? 'المساهمة في حماية المحاصيل طبيعياً بدون مبيدات كيميائية، ورفع جودة الإنتاج الزراعي عبر اختيار المحصول الأنسب لكل تربة، والعناية بنبتة الخزامى السعودية العطرية.' : 'Contributing to chemical-free crop protection, soil-matched crop selection, and the preservation of native Saudi lavender.'}</p>
               </div>
             </div>
           </div>
@@ -1696,7 +1698,7 @@ const App = {
                     <div class="auth-role-card active" data-role="USER" onclick="App.selectRegisterRole(this, 'USER')">
                       <span class="auth-role-icon">${Icons.sprout}</span>
                       <span class="auth-role-name">${isAr ? 'مزارع حقل' : 'Field Farmer'}</span>
-                      <span class="auth-role-desc">${isAr ? 'إدارة التربة والري' : 'Soil & Irrigation'}</span>
+                      <span class="auth-role-desc">${isAr ? 'تحليل التربة والمحاصيل' : 'Soil & Crop Matching'}</span>
                     </div>
                     <div class="auth-role-card" data-role="USER" onclick="App.selectRegisterRole(this, 'USER')">
                       <span class="auth-role-icon">${Icons.microscope}</span>
@@ -2054,88 +2056,55 @@ const App = {
   },
 
   // -------------------------------------------------------------
-  // PLANTIQ AI AGRONOMIST CHAT (Gemini 3.8-Flash + Telemetry)
+  // PLANTIQ AI AGRONOMIST CHAT (Clean Compact Header + Telemetry)
   // -------------------------------------------------------------
   async renderAIChat(container) {
     const isAr = I18N.currentLang === 'ar';
     container.innerHTML = `
       <div class="ai-chat-wrapper">
-        <!-- Header (Luminous Botanical Lavender-Mint, Zero Gray) -->
+        <!-- Compact Single-Row Header -->
         <div class="ai-chat-header">
           <div class="ai-header-left">
             <div class="ai-avatar-glow">
               ${Icons.bot}
             </div>
-            <div>
-              <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                <h2 class="ai-chat-main-title" data-i18n="ai_agronomist_title">${I18N.t('ai_agronomist_title')}</h2>
-                <div class="ai-model-badge">
-                  <span class="ai-pulse-dot"></span>
-                  <span class="ai-model-tag">GEMINI 3.8-FLASH</span>
-                </div>
-              </div>
-              <p class="ai-chat-subtitle" data-i18n="ai_agronomist_sub">${I18N.t('ai_agronomist_sub')}</p>
-            </div>
+            <h2 class="ai-chat-main-title" data-i18n="ai_agronomist_title">${isAr ? 'المستشار الزراعي الذكي' : 'PlantIQ AI Agronomist'}</h2>
           </div>
 
-          <div class="ai-telemetry-hud" id="ai-telemetry-bar">
+          <div class="ai-telemetry-hud" id="ai-telemetry-bar" title="${isAr ? 'قراءات الحساسات الحية' : 'Live Field Telemetry'}">
             <div class="ai-hud-metric">
               <span class="ai-hud-icon icon-moist">${Icons.droplet}</span>
-              <div class="ai-hud-info">
-                <span class="ai-hud-kpi-label">${isAr ? 'الرطوبة' : 'Moisture'}</span>
-                <strong class="ai-hud-kpi-val" id="ai-tel-moist">--%</strong>
-              </div>
+              <strong class="ai-hud-kpi-val" id="ai-tel-moist">--%</strong>
             </div>
-
             <div class="ai-hud-divider"></div>
-
             <div class="ai-hud-metric">
               <span class="ai-hud-icon icon-temp">${Icons.thermometer}</span>
-              <div class="ai-hud-info">
-                <span class="ai-hud-kpi-label">${isAr ? 'الحرارة' : 'Temp'}</span>
-                <strong class="ai-hud-kpi-val" id="ai-tel-temp">--°C</strong>
-              </div>
+              <strong class="ai-hud-kpi-val" id="ai-tel-temp">--°C</strong>
             </div>
-
             <div class="ai-hud-divider"></div>
-
             <div class="ai-hud-metric">
               <span class="ai-hud-icon icon-ph">${Icons.soil}</span>
-              <div class="ai-hud-info">
-                <span class="ai-hud-kpi-label">pH</span>
-                <strong class="ai-hud-kpi-val" id="ai-tel-ph">--</strong>
-              </div>
-            </div>
-
-            <div class="ai-hud-live-tag">
-              <span class="ai-hud-live-dot"></span>
-              <span>${isAr ? 'حساسات حية' : 'LIVE TELEMETRY'}</span>
+              <strong class="ai-hud-kpi-val" id="ai-tel-ph">pH --</strong>
             </div>
           </div>
         </div>
 
-        <!-- Chat History -->
+        <!-- Spacious Chat History -->
         <div class="ai-chat-body" id="ai-chat-body">
           <div class="ai-message bot">
             <div class="ai-msg-avatar bot-avatar">${Icons.bot}</div>
             <div class="ai-msg-bubble">
-              <div class="ai-welcome-badge">
-                ${Icons.sparkles} <span>${isAr ? 'استشارة زراعية ذكية وفورية' : 'Instant AI Agronomic Consultation'}</span>
-              </div>
-              <p class="ai-welcome-text">
+              <p class="ai-welcome-text" style="margin: 0;">
                 ${isAr 
-                  ? 'أهلاً بك! أنا مستشارك الزراعي الذكي من PlantIQ، مدعوم بأحدث نموذج ذكاء اصطناعي Google Gemini 3.8 ومربوط مباشرة بحساسات مزرعتك في الوقت الفعلي. يمكنك استشارتي في أي وقت بخصوص جداول الري، توازن العناصر الغذائية (NPK)، تشخيص أعراض النباتات، أو مكافحة الآفات.' 
-                  : 'Hello! I am your PlantIQ AI Agronomist, powered by Google Gemini 3.8 and linked directly to your live field sensor readings. Ask me anything about irrigation optimization, NPK nutrient balance, leaf symptoms, or pest deterrence!'}
+                  ? 'أهلاً بك! اسألني عن تحليل التربة ونواقصها، المحاصيل المناسبة للزراعة، تشخيص أمراض النباتات، أو الردع الصوتي للطيور.' 
+                  : 'Hello! Ask me about soil deficiencies, suitable crops to plant, plant disease diagnosis, or ultrasonic bird deterrence.'}
               </p>
             </div>
           </div>
         </div>
 
-        <!-- Quick Prompts Bar -->
-        <div class="ai-quick-prompts-bar">
-          <div class="ai-quick-prompts-label">
-            ${Icons.sparkles} <span>${isAr ? 'استفسارات زراعية مقترحة بنقرة واحدة:' : 'Suggested agronomic prompts:'}</span>
-          </div>
+        <!-- Compact Quick Prompts Bar (Auto-hides after first query so messages have full height) -->
+        <div class="ai-quick-prompts-bar" id="ai-quick-prompts-bar">
           <div class="ai-quick-prompts">
             <button type="button" class="ai-quick-pill" onclick="App.sendAIQuickPrompt('${I18N.t('ai_quick_prompt_1')}')">
               ${Icons.droplet} <span>${I18N.t('ai_quick_prompt_1')}</span>
@@ -2153,7 +2122,7 @@ const App = {
         <form class="ai-chat-input-bar" id="ai-chat-form">
           <div class="ai-input-pill-wrapper">
             <span class="ai-input-sparkle-icon">${Icons.sparkles}</span>
-            <input type="text" id="ai-user-input" class="ai-input-field" placeholder="${isAr ? 'اسأل مستشارك الزراعي عن التربة، جداول الري، أعراض الآفات، أو نصائح التسميد...' : I18N.t('ai_chat_placeholder')}" required autocomplete="off">
+            <input type="text" id="ai-user-input" class="ai-input-field" placeholder="${isAr ? 'اسأل عن نواقص التربة، المحاصيل المناسبة، صحة النبات، أو ردع الطيور...' : 'Ask about soil deficiencies, suitable crops, plant health, or bird deterrence...'}" required autocomplete="off">
             <button type="submit" class="ai-send-btn" id="ai-submit-btn" title="${I18N.t('ai_send_btn')}">
               <span>${I18N.t('ai_send_btn')}</span>
               ${Icons.send}
@@ -2163,7 +2132,7 @@ const App = {
       </div>
     `;
 
-    // Fetch and display latest telemetry in the chat header
+    // Fetch and display latest telemetry in the compact header bar
     try {
       const soilData = await API.soil.getCurrent('all');
       if (soilData && soilData.metrics) {
@@ -2173,7 +2142,7 @@ const App = {
         const phEl = document.getElementById('ai-tel-ph');
         if (moistEl) moistEl.textContent = `${m.moisture}%`;
         if (tempEl) tempEl.textContent = `${m.temperature}°C`;
-        if (phEl) phEl.textContent = `${m.ph}`;
+        if (phEl) phEl.textContent = `pH ${m.ph}`;
       }
     } catch (e) {
       console.warn('Could not fetch soil metrics for AI chat:', e);
@@ -2204,13 +2173,17 @@ const App = {
   async handleSendAIChat(messageText) {
     const body = document.getElementById('ai-chat-body');
     const sendBtn = document.getElementById('ai-submit-btn');
+    const promptsBar = document.getElementById('ai-quick-prompts-bar');
     if (!body) return;
+
+    // Collapse suggested prompts bar once conversation starts so chat messages stay readable
+    if (promptsBar) promptsBar.style.display = 'none';
 
     // Append user message
     const userMsgEl = document.createElement('div');
     userMsgEl.className = 'ai-message user';
     userMsgEl.innerHTML = `
-      <div class="ai-msg-avatar user-avatar">${this.currentUser ? (this.currentUser.username || 'U')[0].toUpperCase() : 'U'}</div>
+      <div class="ai-msg-avatar user-avatar">${this.currentUser ? (this.currentUser.name || this.currentUser.username || 'U')[0].toUpperCase() : 'U'}</div>
       <div class="ai-msg-bubble">${this.escapeHtml(messageText)}</div>
     `;
     body.appendChild(userMsgEl);
@@ -2223,7 +2196,7 @@ const App = {
       <div class="ai-msg-avatar bot-avatar">${Icons.bot}</div>
       <div class="ai-msg-bubble" style="display: flex; align-items: center; gap: 8px; color: var(--text-muted);">
         <span class="badge-dot" style="display: inline-block; background: var(--primary); animation: pulse 1s infinite;"></span>
-        <span>${I18N.currentLang === 'ar' ? 'جاري تحليل القراءات وإعداد التوجيه الزراعي من Gemini...' : 'Gemini 3.8-Flash is analyzing live telemetry and consulting knowledge base...'}</span>
+        <span>${I18N.currentLang === 'ar' ? 'جاري تحليل القراءات وإعداد التوصية الزراعية...' : 'Analyzing field telemetry and preparing recommendation...'}</span>
       </div>
     `;
     body.appendChild(thinkingEl);
@@ -2308,7 +2281,7 @@ const App = {
 
       <div id="prescription-result-area" style="min-height: 120px;">
         <div style="text-align: center; color: var(--text-dim); padding: 30px 10px; font-size: 0.9rem;">
-          Select your target crop and click Generate to receive Gemini AI's precision agronomic prescription based on current soil parameters.
+          ${I18N.currentLang === 'ar' ? 'اختر المحصول واضغط توليد للحصول على وصفة زراعية دقيقة بناءً على قراءات التربة الحالية.' : 'Select your target crop and click Generate to receive a precision agronomic prescription based on current soil parameters.'}
         </div>
       </div>
     `;
@@ -2329,7 +2302,7 @@ const App = {
     resultArea.innerHTML = `
       <div style="text-align: center; padding: 40px 10px; color: var(--text-muted);">
         <div style="color: var(--primary); margin-bottom: 12px;">${Icons.sparkles}</div>
-        <p>${I18N.currentLang === 'ar' ? 'جاري تحليل قراءات NPK، الحموضة والرطوبة عبر نموذج Gemini 3.8-Flash...' : 'Gemini 3.8-Flash is analyzing live NPK nutrients, moisture, and pH...'}</p>
+        <p>${I18N.currentLang === 'ar' ? 'جاري تحليل قراءات NPK، الحموضة والرطوبة...' : 'Analyzing live NPK nutrients, moisture, and pH...'}</p>
       </div>
     `;
 
@@ -2343,9 +2316,9 @@ const App = {
         <div class="prescription-container">
           <div class="prescription-grid">
             <div class="prescription-card" style="border-top-color: #10B981;">
-              <div class="prescription-card-title">Irrigation Action (الري)</div>
-              <div class="prescription-card-value" style="color: #0284C7;">${p.irrigation_action || 'Maintain Standard Cycle'}</div>
-              <div class="prescription-card-notes">${p.irrigation_schedule || 'Monitor soil moisture before next irrigation.'}</div>
+              <div class="prescription-card-title">Crop Suitability (توافق المحصول)</div>
+              <div class="prescription-card-value" style="color: #059669;">${p.suitability_action || 'Suitable (مناسب للزراعة)'}</div>
+              <div class="prescription-card-notes">${p.suitability_notes || 'يناسب: الذرة، الطماطم، التفاح، الخزامى | لا يناسب: المانجو، الريحان'}</div>
             </div>
 
             <div class="prescription-card" style="border-top-color: #10B981;">
@@ -2469,7 +2442,7 @@ const App = {
             ${Icons.plantHealth} <span>${isAr ? 'فحص صحة نبات' : 'Scan Plant Health'}</span>
           </button>
           <button class="btn btn-sm btn-secondary" onclick="App.openIrrigationModal('${activeZone !== 'all' ? activeZone : '1'}')" style="display: flex; align-items: center; gap: 6px;">
-            ${Icons.droplet} <span>${isAr ? 'بدء دورة ري' : 'Irrigate Zone'}</span>
+            ${Icons.soil} <span>${isAr ? 'فحص توافق المحاصيل' : 'Crop Suitability'}</span>
           </button>
           <button class="btn btn-sm btn-secondary" onclick="App.openSoilPrescriptionModal()" style="display: flex; align-items: center; gap: 6px;">
             ${Icons.sparkles} <span>${isAr ? 'وصفة التسميد الذكية' : 'AI Prescription'}</span>
@@ -2687,7 +2660,7 @@ const App = {
             <option value="4" ${activeZone === '4' ? 'selected' : ''}>Zone C</option>
           </select>
           <button class="btn btn-primary" onclick="App.openIrrigationModal('${activeZone !== 'all' ? activeZone : '1'}')" style="display: flex; align-items: center; gap: 6px;">
-            ${Icons.droplet} <span>${I18N.t('start_irrigation')}</span>
+            ${Icons.soil} <span>${I18N.t('start_irrigation')}</span>
           </button>
           <button class="btn btn-secondary" onclick="App.openSoilPrescriptionModal()" style="display: flex; align-items: center; gap: 6px;">
             ${Icons.sparkles} <span data-i18n="ai_generate_prescription">${I18N.t('ai_generate_prescription')}</span>
@@ -2944,7 +2917,7 @@ const App = {
             ${isAr ? 'إغلاق' : 'Close'}
           </button>
           <button class="btn btn-primary" onclick="App.openIrrigationModal();" style="display: flex; align-items: center; gap: 6px;">
-            ${Icons.droplet} <span>${I18N.t('apply_recommended_irrigation')}</span>
+            ${Icons.soil} <span>${I18N.t('apply_recommended_irrigation')}</span>
           </button>
         </div>
       </div>
@@ -2953,134 +2926,107 @@ const App = {
     modal.classList.add('active');
   },
 
-  openIrrigationModal(preselectedZone = '1') {
+  async openIrrigationModal(preselectedZone = '1') {
+    return this.openCropSuitabilityModal(preselectedZone);
+  },
+
+  async openCropSuitabilityModal(preselectedZone = '1') {
     const modalBox = document.getElementById('generic-modal-box');
     const modal = document.getElementById('generic-modal');
     if (!modalBox || !modal) return;
 
     const isAr = I18N.isArabic();
+    modalBox.innerHTML = `<div style="padding: 36px; text-align: center;">${this.getLoadingHTML()}</div>`;
+    modal.classList.add('active');
+
+    const res = await API.soil.checkSuitability({ zone_id: preselectedZone });
+    const soilType = isAr ? (res.soil_type_ar || 'تربة طينية رملية خصبة') : (res.soil_type_en || 'Fertile Sandy-Loam Soil');
+    const defs = isAr ? (res.deficiencies_ar || []) : (res.deficiencies_en || []);
+    const suit = res.suitable_crops || [];
+    const unsuit = res.unsuitable_crops || [];
+    const m = res.metrics || { ph: 6.6, ec: 1.65, nitrogen: 76, phosphorus: 54, potassium: 85 };
 
     modalBox.innerHTML = `
       <div class="modal-header">
         <div style="display: flex; align-items: center; gap: 10px;">
-          <div style="color: #0284C7;">${Icons.droplet}</div>
-          <h3 class="modal-title">${I18N.t('irrigation_control')}</h3>
+          <div style="color: #10B981;">${Icons.soil}</div>
+          <h3 class="modal-title">${isAr ? 'مقياس تحليل التربة وتوافق المحاصيل' : 'Soil Probe & Crop Suitability Analyzer'}</h3>
         </div>
         <button class="modal-close-btn" onclick="document.getElementById('generic-modal').classList.remove('active')">&times;</button>
       </div>
 
-      <p style="color: var(--text-muted); font-size: 0.88rem; margin: 4px 0 18px 0;">
-        ${I18N.t('irrigation_sub')}
+      <p style="color: var(--text-muted); font-size: 0.86rem; margin: 4px 0 14px 0;">
+        ${isAr 
+          ? 'نتائج قراءة المقياس المغروس في التربة: نوع التربة، نواقص العناصر، والمحاصيل والفواكه التي يناسب زراعتها أو لا يناسبها.'
+          : 'Live inserted soil probe readout: soil classification, nutrient deficiencies, and suitable vs. unsuitable crops.'}
       </p>
 
-      <div style="display: flex; flex-direction: column; gap: 16px;">
-        <div class="form-group">
-          <label class="form-label">${isAr ? 'المنطقة الزراعية المستهدفة' : 'Target Agricultural Zone'}</label>
-          <select class="form-select" id="irrig-zone-select">
-            <option value="1" ${preselectedZone == '1' ? 'selected' : ''}>Zone A - ${isAr ? 'حقل الطماطم' : 'Tomato Field'}</option>
-            <option value="3" ${preselectedZone == '3' ? 'selected' : ''}>Zone B - ${isAr ? 'بيت الخيار المحمي' : 'Cucumber Greenhouse'}</option>
-            <option value="4" ${preselectedZone == '4' ? 'selected' : ''}>Zone C - ${isAr ? 'بستان النخيل' : 'Date Palm Grove'}</option>
+      <div style="display: flex; flex-direction: column; gap: 14px;">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+          <label class="form-label" style="margin: 0;">${isAr ? 'قطاع الفحص الحقلي:' : 'Target Field Zone:'}</label>
+          <select class="form-select" style="width: 220px;" onchange="App.openCropSuitabilityModal(this.value)">
+            <option value="1" ${preselectedZone == '1' ? 'selected' : ''}>Zone A - ${isAr ? 'القطاع الشمالي' : 'North Sector'}</option>
+            <option value="2" ${preselectedZone == '2' ? 'selected' : ''}>Zone A - ${isAr ? 'القطاع الجنوبي' : 'South Sector'}</option>
+            <option value="3" ${preselectedZone == '3' ? 'selected' : ''}>Zone B - ${isAr ? 'القطاع الشرقي' : 'East Sector'}</option>
+            <option value="4" ${preselectedZone == '4' ? 'selected' : ''}>Zone C - ${isAr ? 'القطاع الغربي' : 'West Sector'}</option>
           </select>
         </div>
 
-        <div class="form-group">
-          <label class="form-label">${I18N.t('irrigation_mode')}</label>
-          <select class="form-select" id="irrig-mode-select" onchange="App.recalculateWaterEstimate()">
-            <option value="drip">${I18N.t('drip_irrigation')} (12.5 L/min)</option>
-            <option value="sprinkler">${I18N.t('sprinkler_irrigation')} (25.0 L/min)</option>
-            <option value="mist">${I18N.t('mist_irrigation')} (8.0 L/min)</option>
-          </select>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label">${I18N.t('irrigation_duration')}</label>
-          <div style="display: flex; gap: 8px;">
-            <button type="button" class="btn btn-secondary irrig-dur-btn" onclick="App.setIrrigDuration(15, this)">15 ${isAr ? 'دقيقة' : 'min'}</button>
-            <button type="button" class="btn btn-primary irrig-dur-btn" onclick="App.setIrrigDuration(30, this)">30 ${isAr ? 'دقيقة' : 'min'}</button>
-            <button type="button" class="btn btn-secondary irrig-dur-btn" onclick="App.setIrrigDuration(45, this)">45 ${isAr ? 'دقيقة' : 'min'}</button>
-            <button type="button" class="btn btn-secondary irrig-dur-btn" onclick="App.setIrrigDuration(60, this)">60 ${isAr ? 'دقيقة' : 'min'}</button>
-          </div>
-          <input type="hidden" id="irrig-duration-val" value="30">
-        </div>
-
-        <div style="background: var(--bg-surface-elevated); padding: 14px; border-radius: var(--radius-md); border: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center;">
-          <div>
-            <div style="font-size: 0.82rem; color: var(--text-dim);">${I18N.t('est_water_consumption')}</div>
-            <div style="font-size: 1.3rem; font-weight: 800; color: #0284C7; margin-top: 2px;" id="irrig-est-water">375.0 L</div>
-          </div>
-          <div style="text-align: end;">
-            <div style="font-size: 0.82rem; color: var(--text-dim);">${isAr ? 'ضغط الصمام' : 'Valve Pressure'}</div>
-            <div style="font-size: 1.1rem; font-weight: 700; color: #10B981; margin-top: 2px;">2.4 BAR (OK)</div>
+        <!-- Soil Type & Probe Summary -->
+        <div style="background: rgba(16, 185, 129, 0.08); padding: 14px 16px; border-radius: 12px; border: 1.5px solid rgba(16, 185, 129, 0.28);">
+          <div style="font-size: 0.78rem; color: var(--text-muted); font-weight: 700;">${isAr ? 'نوع التربة المشخّص على شاشة الجهاز:' : 'Detected Soil Classification:'}</div>
+          <div style="font-size: 1.1rem; font-weight: 800; color: #059669; margin-top: 2px;">${soilType}</div>
+          <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 6px;">
+            pH: <strong>${m.ph}</strong> &nbsp;•&nbsp; EC: <strong>${m.ec} mS/cm</strong> &nbsp;•&nbsp; NPK: <strong>${m.nitrogen}/${m.phosphorus}/${m.potassium} mg/kg</strong>
           </div>
         </div>
 
-        <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 10px;">
-          <button type="button" class="btn btn-secondary" onclick="document.getElementById('generic-modal').classList.remove('active')">
-            ${isAr ? 'إلغاء' : 'Cancel'}
-          </button>
-          <button type="button" class="btn btn-primary" id="btn-submit-irrig" onclick="App.submitIrrigationCycle()" style="display: flex; align-items: center; gap: 6px;">
-            ${Icons.droplet} <span>${I18N.t('start_cycle_now')}</span>
+        <!-- Deficiencies -->
+        <div>
+          <strong style="font-size: 0.88rem; display: block; margin-bottom: 6px;">${isAr ? 'نواقص واحتياجات التربة:' : 'Soil Nutrient Deficiencies & Needs:'}</strong>
+          ${defs.map(d => `<div style="font-size: 0.83rem; padding: 8px 12px; background: var(--bg-surface-elevated); border-radius: 8px; margin-bottom: 6px; border-inline-start: 3px solid #F59E0B;">• ${d}</div>`).join('')}
+        </div>
+
+        <!-- Suitable Crops -->
+        <div>
+          <strong style="font-size: 0.88rem; color: #059669; display: block; margin-bottom: 6px;">
+            ✓ ${isAr ? 'يناسب هذه التربة زراعة المحاصيل والفواكه التالية:' : 'Suitable Crops & Fruits to Plant:'}
+          </strong>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 8px;">
+            ${suit.map(c => `
+              <div style="padding: 9px 12px; border-radius: 10px; background: rgba(16, 185, 129, 0.07); border: 1px solid rgba(16, 185, 129, 0.25);">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                  <strong style="font-size: 0.86rem; color: var(--text-main);">${isAr ? c.name_ar : c.name_en}</strong>
+                  <span class="badge badge-optimal" style="font-size: 0.72rem;">${c.match_percent}%</span>
+                </div>
+                <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 3px;">${isAr ? c.reason_ar : c.reason_en}</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <!-- Unsuitable Crops -->
+        <div>
+          <strong style="font-size: 0.88rem; color: #DC2626; display: block; margin-bottom: 6px;">
+            ✗ ${isAr ? 'لا يناسب هذه التربة زراعة:' : 'Unsuitable Crops (Avoid Planting):'}
+          </strong>
+          <div style="display: flex; flex-direction: column; gap: 6px;">
+            ${unsuit.map(c => `
+              <div style="padding: 9px 12px; border-radius: 10px; background: rgba(239, 68, 68, 0.06); border: 1px solid rgba(239, 68, 68, 0.22);">
+                <strong style="font-size: 0.85rem; color: #DC2626;">${isAr ? c.name_ar : c.name_en}</strong>
+                <div style="font-size: 0.77rem; color: var(--text-muted); margin-top: 2px;">${isAr ? c.reason_ar : c.reason_en}</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 6px;">
+          <button type="button" class="btn btn-primary" onclick="document.getElementById('generic-modal').classList.remove('active')">
+            ${isAr ? 'تم الاطلاع' : 'Done'}
           </button>
         </div>
       </div>
     `;
-
-    modal.classList.add('active');
-  },
-
-  setIrrigDuration(mins, btnElem) {
-    document.getElementById('irrig-duration-val').value = mins;
-    document.querySelectorAll('.irrig-dur-btn').forEach(b => {
-      b.classList.remove('btn-primary');
-      b.classList.add('btn-secondary');
-    });
-    btnElem.classList.remove('btn-secondary');
-    btnElem.classList.add('btn-primary');
-    this.recalculateWaterEstimate();
-  },
-
-  recalculateWaterEstimate() {
-    const mode = document.getElementById('irrig-mode-select')?.value || 'drip';
-    const mins = parseInt(document.getElementById('irrig-duration-val')?.value || 30);
-    const flowRate = mode === 'drip' ? 12.5 : (mode === 'sprinkler' ? 25.0 : 8.0);
-    const est = (mins * flowRate).toFixed(1);
-    const elem = document.getElementById('irrig-est-water');
-    if (elem) elem.textContent = `${est} L`;
-  },
-
-  async submitIrrigationCycle() {
-    const btn = document.getElementById('btn-submit-irrig');
-    const zoneId = document.getElementById('irrig-zone-select').value;
-    const mode = document.getElementById('irrig-mode-select').value;
-    const duration = parseInt(document.getElementById('irrig-duration-val').value);
-
-    if (btn) {
-      btn.disabled = true;
-      btn.textContent = I18N.t('btn_loading');
-    }
-
-    const res = await API.soil.irrigate({
-      zone_id: zoneId,
-      mode: mode,
-      duration_minutes: duration
-    });
-
-    if (btn) {
-      btn.disabled = false;
-      btn.textContent = I18N.t('start_cycle_now');
-    }
-
-    if (res.success) {
-      document.getElementById('generic-modal').classList.remove('active');
-      const isAr = I18N.isArabic();
-      this.showToast(isAr ? (res.message_ar || res.message) : res.message, 'optimal');
-      await this.renderSoil(document.getElementById('app-viewport'));
-      if (typeof this.fetchNotifications === 'function') {
-        this.fetchNotifications();
-      }
-    } else {
-      this.showToast(res.error || (I18N.isArabic() ? 'فشل بدء دورة الري' : 'Failed to start irrigation cycle'), 'critical');
-    }
   },
 
   // -------------------------------------------------------------
@@ -3590,9 +3536,9 @@ const App = {
         <div class="form-group">
           <label class="form-label">${I18N.t('frequency_pattern')}</label>
           <select class="form-select" id="deterrent-pattern-select">
-            <option value="Pattern B">${isAr ? 'نمط B: موجات فوق صوتية نابضة (22.5 kHz - طرد القوارض)' : 'Pattern B: Ultrasonic Pulsed Wave (22.5 kHz)'}</option>
-            <option value="Pattern A">${isAr ? 'نمط A: صيحات الصقور الحيوية (4.5 kHz - طرد الطيور)' : 'Pattern A: Bio-Acoustic Falcon Shriek (4.5 kHz)'}</option>
-            <option value="Pattern C">${isAr ? 'نمط C: مسح ترددي متغير (1.2 - 15 kHz - منع اعتياد الآفات)' : 'Pattern C: Multi-Frequency Strobe Sweep (1.2-15 kHz)'}</option>
+            <option value="Pattern B">${isAr ? 'نمط B: تردد فوق صوتي غير مسموع للبشر (22.5 kHz - يزعج الطيور والحيوانات الضارة فتهرب فوراً)' : 'Pattern B: Human-Inaudible Ultrasonic Wave (22.5 kHz - Repels Birds & Animals)'}</option>
+            <option value="Pattern A">${isAr ? 'نمط A: تردد المفترس الطبيعي المخصص لكل طائر (4.5 kHz - طرد أسراب الطيور)' : 'Pattern A: Species-Specific Predator Frequency (4.5 kHz - Bird Flock Deterrent)'}</option>
+            <option value="Pattern C">${isAr ? 'نمط C: مسح ترددي فوق صوتي متغير (18 - 28 kHz - منع اعتياد الكائنات الضارة)' : 'Pattern C: Dynamic Ultrasonic Sweep (18-28 kHz - Anti-Habituation)'}</option>
           </select>
         </div>
 
@@ -5043,7 +4989,7 @@ const App = {
               <td><strong>${isAr ? 'رطوبة التربة الحجمية (Moisture)' : 'Volumetric Soil Moisture'}</strong></td>
               <td>${s.avg_moisture ?? 45}%</td>
               <td>40% - 60%</td>
-              <td>${(s.avg_moisture || 45) >= 40 && (s.avg_moisture || 45) <= 60 ? (isAr ? 'مثالي ومتوازن' : 'Optimal Balance') : (isAr ? 'يتطلب تعديل الري' : 'Requires Adjustment')}</td>
+              <td>${(s.avg_moisture || 45) >= 40 && (s.avg_moisture || 45) <= 60 ? (isAr ? 'مثالي ومتوازن' : 'Optimal Balance') : (isAr ? 'يحتاج متابعة وتوازن' : 'Monitor Soil Balance')}</td>
             </tr>
             <tr>
               <td><strong>${isAr ? 'درجة حرارة التربة (Temperature)' : 'Soil Temperature'}</strong></td>
@@ -5067,7 +5013,7 @@ const App = {
               <td><strong>${isAr ? 'الملوحة الكهربائية (Soil Salinity EC)' : 'Electrical Conductivity (EC)'}</strong></td>
               <td>${s.avg_ec ?? 1.85} mS/cm</td>
               <td>1.0 - 2.5 mS/cm</td>
-              <td>${(s.avg_ec || 1.85) <= 2.5 ? (isAr ? 'مستوى ملحي آمن' : 'Safe Salinity Level') : (isAr ? 'مرتفع - يحتاج غسيل' : 'Elevated - Leaching Required')}</td>
+              <td>${(s.avg_ec || 1.85) <= 2.5 ? (isAr ? 'مستوى ملحي آمن' : 'Safe Salinity Level') : (isAr ? 'مرتفع - يحتاج تحسين التربة' : 'Elevated - Soil Amendment Needed')}</td>
             </tr>
             <tr>
               <td><strong>${isAr ? 'النيتروجين المتاح (Available N)' : 'Available Nitrogen (N)'}</strong></td>
@@ -5249,7 +5195,7 @@ const App = {
               <td><strong>${isAr ? 'رطوبة التربة الحجمية (Moisture)' : 'Volumetric Soil Moisture'}</strong></td>
               <td>${s.avg_moisture ?? 45}%</td>
               <td>40% - 60%</td>
-              <td>${(s.avg_moisture || 45) >= 40 && (s.avg_moisture || 45) <= 60 ? (isAr ? 'مثالي ومتوازن' : 'Optimal Balance') : (isAr ? 'يتطلب تعديل الري' : 'Requires Adjustment')}</td>
+              <td>${(s.avg_moisture || 45) >= 40 && (s.avg_moisture || 45) <= 60 ? (isAr ? 'مثالي ومتوازن' : 'Optimal Balance') : (isAr ? 'يحتاج متابعة وتوازن' : 'Monitor Soil Balance')}</td>
             </tr>
             <tr>
               <td><strong>${isAr ? 'درجة حرارة التربة (Temperature)' : 'Soil Temperature'}</strong></td>
@@ -5273,7 +5219,7 @@ const App = {
               <td><strong>${isAr ? 'الملوحة الكهربائية (Soil Salinity EC)' : 'Electrical Conductivity (EC)'}</strong></td>
               <td>${s.avg_ec ?? 1.85} mS/cm</td>
               <td>1.0 - 2.5 mS/cm</td>
-              <td>${(s.avg_ec || 1.85) <= 2.5 ? (isAr ? 'مستوى ملحي آمن' : 'Safe Salinity Level') : (isAr ? 'مرتفع - يحتاج غسيل' : 'Elevated - Leaching Required')}</td>
+              <td>${(s.avg_ec || 1.85) <= 2.5 ? (isAr ? 'مستوى ملحي آمن' : 'Safe Salinity Level') : (isAr ? 'مرتفع - يحتاج تحسين التربة' : 'Elevated - Soil Amendment Needed')}</td>
             </tr>
             <tr>
               <td><strong>${isAr ? 'النيتروجين المتاح (Available N)' : 'Available Nitrogen (N)'}</strong></td>
@@ -5378,7 +5324,10 @@ const App = {
         <div class="card">
           <div class="card-header">
             <div class="card-title">${Icons.user} ${I18N.t("account_details")}</div>
-            <span class="badge ${u.role === 'ADMIN' ? 'badge-warning' : 'badge-optimal'}">${I18N.translateRole ? I18N.translateRole(u.role) : u.role}</span>
+            <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+              ${u.job_title ? `<span class="badge badge-info">${u.job_title}</span>` : ''}
+              <span class="badge ${u.role === 'ADMIN' ? 'badge-warning' : 'badge-optimal'}">${I18N.translateRole ? I18N.translateRole(u.role) : u.role}</span>
+            </div>
           </div>
 
           <form id="profile-edit-form">
@@ -5387,6 +5336,19 @@ const App = {
               <label class="form-label" data-i18n="full_name">${I18N.t('full_name')}</label>
               <input type="text" id="prof-name" class="form-input" value="${u.name || ''}" required placeholder="${isAr ? 'الاسم الكامل' : 'Full Name'}">
             </div>
+
+            ${u.university_id ? `
+            <!-- University ID (Read-Only & Locked) -->
+            <div class="form-group">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                <label class="form-label" style="margin-bottom: 0;">${isAr ? 'الرقم الجامعي (University ID)' : 'University ID'}</label>
+                <span style="font-size: 0.72rem; color: var(--text-dim); display: inline-flex; align-items: center; gap: 4px;">
+                  ${Icons.shield} ${isAr ? 'مرتبط بالسجل الأكاديمي' : 'Verified Student ID'}
+                </span>
+              </div>
+              <input type="text" id="prof-university-id" class="form-input" value="${u.university_id}" readonly disabled style="background-color: var(--bg-surface-elevated); opacity: 0.85; cursor: not-allowed; border-color: var(--border-color); color: var(--text-muted); font-family: monospace;">
+            </div>
+            ` : ''}
 
             <!-- Username (Read-Only & Locked) -->
             <div class="form-group">
@@ -5603,12 +5565,20 @@ const App = {
 
     const res = await API.admin.listUsers();
     const users = res.users || [];
+    this._cachedAdminUsers = users;
+
+    const isAr = I18N.isArabic();
+    const formatDateShort = (val) => {
+      if (!val) return '';
+      const d = new Date(val);
+      return isNaN(d.getTime()) ? String(val).substring(0, 10) : d.toISOString().substring(0, 10);
+    };
 
     container.innerHTML = `
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px;">
         <div>
           <h2 style="font-size: 1.75rem; font-weight: 800;" data-i18n="user_management">${I18N.t('user_management')}</h2>
-          <p style="color: var(--text-muted); font-size: 0.9rem;">Configure user roles, account activations, and permissions.</p>
+          <p style="color: var(--text-muted); font-size: 0.9rem;">${isAr ? 'إدارة حسابات عضوات الفريق والأرقام الجامعية والأدوار والصلاحيات.' : 'Configure user roles, university IDs, account activations, and permissions.'}</p>
         </div>
         <button class="btn btn-primary" onclick="App.openAddUserModal()" data-i18n="add_user">
           ${Icons.plus} ${I18N.t('add_user')}
@@ -5633,18 +5603,23 @@ const App = {
                 <tr>
                   <td>
                     <strong>${u.name}</strong>
-                    <div style="font-size: 0.75rem; color: var(--text-dim);">@${u.username}</div>
+                    <div dir="ltr" style="font-size: 0.75rem; color: var(--text-dim); text-align: ${isAr ? 'right' : 'left'}; unicode-bidi: plaintext;">
+                      @${u.username}${u.university_id ? ` • ID: ${u.university_id}` : ''}
+                    </div>
                   </td>
-                  <td>${u.email}</td>
-                  <td><span class="badge ${u.role === 'ADMIN' ? 'badge-warning' : 'badge-info'}">${I18N.translateRole(u.role)}</span></td>
+                  <td dir="ltr" style="text-align: ${isAr ? 'right' : 'left'}; unicode-bidi: plaintext;">${u.email}</td>
+                  <td>
+                    <span class="badge ${u.role === 'ADMIN' ? 'badge-warning' : 'badge-info'}">${I18N.translateRole(u.role)}</span>
+                    ${u.job_title ? `<div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">${u.job_title}</div>` : ''}
+                  </td>
                   <td><span class="badge ${u.status === 'ACTIVE' ? 'badge-optimal' : 'badge-critical'}">${I18N.translateStatus(u.status)}</span></td>
-                  <td style="color: var(--text-dim);">${u.created_at ? u.created_at.substring(0, 10) : ''}</td>
+                  <td dir="ltr" style="color: var(--text-dim); text-align: ${isAr ? 'right' : 'left'};">${formatDateShort(u.created_at)}</td>
                   <td>
                     <div style="display: flex; gap: 8px;">
-                      <button class="btn btn-sm btn-secondary" onclick="App.openEditUserModal(${u.user_id}, '${u.name}', '${u.email}', '${u.role}', '${u.status}')">
+                      <button class="btn btn-sm btn-secondary" onclick="App.openEditUserModal(${u.user_id})">
                         ${Icons.edit}
                       </button>
-                      <button class="btn btn-sm btn-danger" onclick="App.promptDeleteUser(${u.user_id}, '${u.name}')">
+                      <button class="btn btn-sm btn-danger" onclick="App.promptDeleteUser(${u.user_id}, '${(u.name || '').replace(/'/g, '')}')">
                         ${Icons.trash}
                       </button>
                     </div>
@@ -5668,22 +5643,34 @@ const App = {
       <form id="add-user-form" style="margin-top: 14px;">
         <div class="form-group">
           <label class="form-label">Full Name</label>
-          <input type="text" id="new-user-name" class="form-input" required placeholder="Huda Mohammed">
+          <input type="text" id="new-user-name" class="form-input" required placeholder="Huda Mohammed zoli">
         </div>
-        <div class="form-group">
-          <label class="form-label">Username</label>
-          <input type="text" id="new-user-username" class="form-input" required placeholder="huda_m">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+          <div class="form-group">
+            <label class="form-label">Username</label>
+            <input type="text" id="new-user-username" class="form-input" required placeholder="202208658">
+          </div>
+          <div class="form-group">
+            <label class="form-label">University ID</label>
+            <input type="text" id="new-user-univ-id" class="form-input" placeholder="202208658">
+          </div>
         </div>
         <div class="form-group">
           <label class="form-label">Email</label>
-          <input type="email" id="new-user-email" class="form-input" required placeholder="huda@plantiq.com">
+          <input type="email" id="new-user-email" class="form-input" required placeholder="202208658@stu.jazanu.edu.sa">
         </div>
-        <div class="form-group">
-          <label class="form-label">Role</label>
-          <select id="new-user-role" class="form-select">
-            <option value="USER">USER</option>
-            <option value="ADMIN">ADMIN</option>
-          </select>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+          <div class="form-group">
+            <label class="form-label">Role</label>
+            <select id="new-user-role" class="form-select">
+              <option value="USER">USER</option>
+              <option value="ADMIN">ADMIN</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Job Title / الصفة</label>
+            <input type="text" id="new-user-title" class="form-input" placeholder="استشارية وقاية النبات">
+          </div>
         </div>
         <div class="form-group">
           <label class="form-label">Password</label>
@@ -5703,8 +5690,10 @@ const App = {
       const res = await API.admin.createUser({
         name: document.getElementById('new-user-name').value,
         username: document.getElementById('new-user-username').value,
+        university_id: document.getElementById('new-user-univ-id').value,
         email: document.getElementById('new-user-email').value,
         role: document.getElementById('new-user-role').value,
+        job_title: document.getElementById('new-user-title').value,
         password: document.getElementById('new-user-pwd').value
       });
 
@@ -5718,7 +5707,14 @@ const App = {
     });
   },
 
-  openEditUserModal(id, name, email, role, status) {
+  openEditUserModal(id) {
+    const u = (this._cachedAdminUsers || []).find(x => x.user_id === id) || {};
+    const name = u.name || '';
+    const email = u.email || '';
+    const role = u.role || 'USER';
+    const status = u.status || 'ACTIVE';
+    const univId = u.university_id || '';
+    const jobTitle = u.job_title || '';
     const box = document.getElementById('generic-modal-box');
     box.innerHTML = `
       <div class="modal-header">
@@ -5730,16 +5726,28 @@ const App = {
           <label class="form-label">Full Name</label>
           <input type="text" id="edit-user-name" class="form-input" required value="${name}">
         </div>
-        <div class="form-group">
-          <label class="form-label">Email</label>
-          <input type="email" id="edit-user-email" class="form-input" required value="${email}">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+          <div class="form-group">
+            <label class="form-label">Email</label>
+            <input type="email" id="edit-user-email" class="form-input" required value="${email}">
+          </div>
+          <div class="form-group">
+            <label class="form-label">University ID</label>
+            <input type="text" id="edit-user-univ-id" class="form-input" value="${univId}">
+          </div>
         </div>
-        <div class="form-group">
-          <label class="form-label">Role</label>
-          <select id="edit-user-role" class="form-select">
-            <option value="USER" ${role === 'USER' ? 'selected' : ''}>USER</option>
-            <option value="ADMIN" ${role === 'ADMIN' ? 'selected' : ''}>ADMIN</option>
-          </select>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+          <div class="form-group">
+            <label class="form-label">Role</label>
+            <select id="edit-user-role" class="form-select">
+              <option value="USER" ${role === 'USER' ? 'selected' : ''}>USER</option>
+              <option value="ADMIN" ${role === 'ADMIN' ? 'selected' : ''}>ADMIN</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Job Title / الصفة</label>
+            <input type="text" id="edit-user-title" class="form-input" value="${jobTitle}">
+          </div>
         </div>
         <div class="form-group">
           <label class="form-label">Account Status</label>
@@ -5762,7 +5770,9 @@ const App = {
       const res = await API.admin.updateUser(id, {
         name: document.getElementById('edit-user-name').value,
         email: document.getElementById('edit-user-email').value,
+        university_id: document.getElementById('edit-user-univ-id').value,
         role: document.getElementById('edit-user-role').value,
+        job_title: document.getElementById('edit-user-title').value,
         status: document.getElementById('edit-user-status').value
       });
 

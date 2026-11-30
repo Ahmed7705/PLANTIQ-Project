@@ -153,10 +153,22 @@ def stop_deterrent():
     log_audit_event('ACOUSTIC_SILENCED', 'DETERRENT', device_id)
     return jsonify({'success': True, 'result': res})
 
-@pest_bp.route('/settings', methods=['PUT'])
+@pest_bp.route('/settings', methods=['GET', 'PUT'])
 @token_required
 def update_settings():
-    """Updates auto-trigger, smart pattern, and sensitivity thresholds."""
+    """Gets or updates auto-trigger, smart pattern, and sensitivity thresholds."""
+    if request.method == 'GET':
+        rows = query_db("SELECT setting_key, setting_value FROM system_settings WHERE setting_group = 'AI_ACOUSTIC'")
+        smap = {r['setting_key']: r['setting_value'] for r in rows}
+        return jsonify({
+            'success': True,
+            'settings': {
+                'auto_trigger': smap.get('acoustic_auto_trigger', '1') == '1',
+                'smart_pattern': smap.get('acoustic_smart_pattern', '1') == '1',
+                'sensitivity': smap.get('acoustic_sensitivity', 'HIGH')
+            }
+        })
+
     data = request.get_json() or {}
     auto = '1' if data.get('auto_trigger') else '0'
     smart = '1' if data.get('smart_pattern') else '0'

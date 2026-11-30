@@ -47,7 +47,7 @@ class Config:
     GEMINI_API_KEY_3 = os.getenv('GEMINI_API_KEY_3', '')
     GEMINI_API_KEY_4 = os.getenv('GEMINI_API_KEY_4', '')
     GEMINI_API_KEY_5 = os.getenv('GEMINI_API_KEY_5', '')
-    GEMINI_MODEL = os.getenv('GEMINI_MODEL', 'gemini-3.8-flash')
+    GEMINI_MODEL = os.getenv('GEMINI_MODEL', 'gemini-flash-lite-latest')
 
     @classmethod
     def get_gemini_keys(cls):

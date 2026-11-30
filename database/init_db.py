@@ -55,25 +55,24 @@ def init_database():
 
     print("[OK] Schema tables successfully created.")
 
-    # 1. Seed Comprehensive Users Covering All Stakeholder Roles
+    # 1. Seed Team Accounts Covering All Operational & Admin Roles
     users_data = [
-        ('admin', 'Administrator (إدارة المنصة)', 'admin@plantiq.com', generate_password_hash('Admin@123456'), 'ADMIN', '+966 50 111 2233', 'ACTIVE', 'ar', 'dark', '/assets/avatars/admin.png', 1),
-        ('dr_ala', 'د. علاء إبراهيم السوري (المشرف الأكاديمي)', 'supervisor@jazanu.edu.sa', generate_password_hash('Supervisor@2027'), 'ADMIN', '+966 50 999 8877', 'ACTIVE', 'ar', 'dark', '/assets/avatars/admin.png', 1),
-        ('farmer', 'مزارع الحقل (مستخدم رئيسي - حقول جازان)', 'farmer@plantiq.com', generate_password_hash('Farmer@123456'), 'USER', '+966 55 987 6543', 'ACTIVE', 'ar', 'dark', '/assets/avatars/yara.png', 1),
-        ('agronomist', 'م. سارة القحطاني (استشارية وقاية النبات والتسميد)', 'agronomist@plantiq.com', generate_password_hash('Agro@123456'), 'USER', '+966 54 333 4455', 'ACTIVE', 'ar', 'dark', '/assets/avatars/yara.png', 1),
-        ('technician', 'م. فهد الحربي (فني إنترنت الأشياء والعتاد)', 'tech@plantiq.com', generate_password_hash('Tech@123456'), 'ADMIN', '+966 56 777 8899', 'ACTIVE', 'ar', 'dark', '/assets/avatars/admin.png', 1),
-        ('evaluator', 'لجنة التقييم والمناقشة (مقيّم تجريبي)', 'evaluator@plantiq.com', generate_password_hash('Plantiq@2027'), 'USER', '+966 50 000 0000', 'ACTIVE', 'ar', 'dark', '/assets/avatars/yara.png', 1),
-        ('yara', 'Yara Ghazi (يارا غازي)', 'yara.ghazi@plantiq.com', generate_password_hash('farmer@plant'), 'USER', '+966 55 987 6543', 'ACTIVE', 'ar', 'dark', '/assets/avatars/yara.png', 1),
-        ('kali', 'Administrator (Kali Dev)', 'kali.admin@plantiq.com', generate_password_hash('sss@admin'), 'ADMIN', '+966 50 123 4567', 'ACTIVE', 'en', 'dark', '/assets/avatars/admin.png', 1)
+        ('202307316', '202307316', 'Retaj Abdullah Alattas', '202307316@stu.jazanu.edu.sa', generate_password_hash('123456789'), 'ADMIN', 'مدير المنظومة', '+966 50 000 0001', 'ACTIVE', 'ar', 'light', '/assets/avatars/admin.png', 1),
+        ('202307360', '202307360', 'Yara Hassan Ghazi', '202307360@stu.jazanu.edu.sa', generate_password_hash('123456789'), 'USER', 'مزارع الحقل', '+966 55 987 6543', 'ACTIVE', 'ar', 'light', '/assets/avatars/yara.png', 1),
+        ('202204093', '202204093', 'Samah Ahmed', '202204093@stu.jazanu.edu.sa', generate_password_hash('123456789'), 'ADMIN', 'مدير المنظومة', '+966 50 000 0002', 'ACTIVE', 'ar', 'light', '/assets/avatars/admin.png', 1),
+        ('202203199', '202203199', 'Basmah Ali Meshafi', '202203199@stu.jazanu.edu.sa', generate_password_hash('123456789'), 'USER', 'استشارية وقاية النبات', '+966 54 333 4455', 'ACTIVE', 'ar', 'light', '/assets/avatars/yara.png', 1),
+        ('202304031', '202304031', 'Durrah Amr', '202304031@stu.jazanu.edu.sa', generate_password_hash('123456789'), 'ADMIN', 'مهندس إنترنت الأشياء والعتاد', '+966 56 777 8899', 'ACTIVE', 'ar', 'light', '/assets/avatars/admin.png', 1),
+        ('202208658', '202208658', 'Huda Mohammed zoli', '202208658@stu.jazanu.edu.sa', generate_password_hash('123456789'), 'USER', 'استشارية وقاية النبات', '+966 50 000 0003', 'ACTIVE', 'ar', 'light', '/assets/avatars/yara.png', 1),
+        ('202307360_admin', '202307360', 'Yara Hassan Ghazi', 'yg9770478@gmail.com', generate_password_hash('123456789'), 'ADMIN', 'مدير المنظومة', '+966 55 987 6543', 'ACTIVE', 'ar', 'light', '/assets/avatars/admin.png', 1)
     ]
 
     cursor.executemany("""
-        INSERT INTO users (username, name, email, password_hash, role, phone, status, preferred_language, preferred_theme, avatar_url, is_verified, last_login_at, created_at)
-        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, NOW(), NOW())
+        INSERT INTO users (username, university_id, name, email, password_hash, role, job_title, phone, status, preferred_language, preferred_theme, avatar_url, is_verified, last_login_at, created_at)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, NOW(), NOW())
     """, users_data)
     admin_id = 1
-    user_id = 3
-    print(f"[OK] Seeded {len(users_data)} Stakeholder Accounts (ADMINs & USERs) with verified access.")
+    user_id = 2
+    print(f"[OK] Seeded {len(users_data)} Team Accounts (ADMINs & USERs) with verified access.")
 
     # 2. Seed Zones
     zones = [

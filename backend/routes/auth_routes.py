@@ -3,7 +3,7 @@ import random
 from datetime import datetime, timedelta
 from flask import Blueprint, request, jsonify, g, make_response
 from werkzeug.security import generate_password_hash, check_password_hash
-from backend.db import query_db, execute_db
+from backend.db import query_db, execute_db, ensure_extended_user_columns
 from backend.auth_utils import create_token, token_required, log_audit_event
 from backend.services.email_service import EmailService
 
@@ -18,11 +18,14 @@ def login():
     if not identifier or not password:
         return jsonify({'success': False, 'error': 'Username/Email and password are required.'}), 400
 
+    ensure_extended_user_columns()
     user = query_db("""
-        SELECT user_id, username, name, email, password_hash, role, status, preferred_language, preferred_theme, avatar_url, is_verified
+        SELECT user_id, username, university_id, name, email, password_hash, role, job_title, phone, status, preferred_language, preferred_theme, avatar_url, is_verified
         FROM users 
-        WHERE username = %s OR email = %s
-    """, (identifier, identifier), one=True)
+        WHERE username = %s OR email = %s OR university_id = %s
+        ORDER BY (username = %s OR email = %s) DESC, CASE WHEN role = 'USER' THEN 0 ELSE 1 END
+        LIMIT 1
+    """, (identifier, identifier, identifier, identifier, identifier), one=True)
 
     if not user:
         return jsonify({'success': False, 'error': 'Invalid credentials. User not found.'}), 401
@@ -51,10 +54,12 @@ def login():
     safe_user = {
         'user_id': user['user_id'],
         'username': user['username'],
+        'university_id': user.get('university_id') or '',
         'name': user['name'],
         'email': user['email'],
         'phone': user.get('phone') or '',
         'role': user['role'],
+        'job_title': user.get('job_title') or '',
         'preferred_language': user['preferred_language'],
         'preferred_theme': user['preferred_theme'],
         'avatar_url': user['avatar_url']
@@ -120,7 +125,7 @@ def verify_email():
         return jsonify({'success': False, 'error': 'Email and verification code are required.'}), 400
 
     user = query_db("""
-        SELECT user_id, username, name, email, role, preferred_language, preferred_theme, avatar_url, verification_code, verification_expires_at
+        SELECT user_id, username, university_id, name, email, role, job_title, preferred_language, preferred_theme, avatar_url, verification_code, verification_expires_at
         FROM users
         WHERE email = %s
     """, (email,), one=True)
@@ -153,10 +158,12 @@ def verify_email():
     safe_user = {
         'user_id': user['user_id'],
         'username': user['username'],
+        'university_id': user.get('university_id') or '',
         'name': user['name'],
         'email': user['email'],
         'phone': user.get('phone') or '',
         'role': user['role'],
+        'job_title': user.get('job_title') or '',
         'preferred_language': user['preferred_language'],
         'preferred_theme': user['preferred_theme'],
         'avatar_url': user['avatar_url']
@@ -267,7 +274,7 @@ def logout():
 @token_required
 def get_current_user():
     user = query_db("""
-        SELECT user_id, username, name, email, role, phone, status, preferred_language, preferred_theme, avatar_url, last_login_at, created_at
+        SELECT user_id, username, university_id, name, email, role, job_title, phone, status, preferred_language, preferred_theme, avatar_url, last_login_at, created_at
         FROM users WHERE user_id = %s
     """, (g.current_user['user_id'],), one=True)
     return jsonify({'success': True, 'user': user})
@@ -292,7 +299,7 @@ def update_profile():
     """, (name, phone if phone else None, lang, theme, g.current_user['user_id']))
 
     updated_user = query_db("""
-        SELECT user_id, username, name, email, role, phone, preferred_language, preferred_theme, avatar_url
+        SELECT user_id, username, university_id, name, email, role, job_title, phone, preferred_language, preferred_theme, avatar_url
         FROM users WHERE user_id = %s
     """, (g.current_user['user_id'],), one=True)
 

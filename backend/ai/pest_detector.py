@@ -3,32 +3,32 @@ import time
 
 PEST_CLASSES = [
     {
-        'type': 'Bird (Sparrow / Robin)',
+        'type': 'Bird (Sparrow / Starling Flock)',
         'threat_level': 'HIGH',
-        'sound_pattern': 'Pattern B (Dynamic Frequency Modulation 18-22 kHz)',
+        'sound_pattern': 'Pattern B (Falcon Predator Call + 22.5 kHz Ultrasonic)',
         'duration_seconds': 15,
-        'action_desc': 'High-frequency acoustic pulses activated to scatter avian intruders without harming crops.'
+        'action_desc': 'Species-specific falcon predator frequency and human-inaudible ultrasonic waves (22.5 kHz) emitted to repel birds cleanly.'
     },
     {
         'type': 'Rodent / Field Mouse',
         'threat_level': 'MEDIUM',
-        'sound_pattern': 'Pattern A (Ultrasonic Continuous Sweeps 24 kHz)',
-        'duration_seconds': 10,
-        'action_desc': 'Ultrasonic ground pulse triggered to repel burrowing pests.'
+        'sound_pattern': 'Pattern A (24 kHz Ultrasonic Repellent - Inaudible to Humans)',
+        'duration_seconds': 12,
+        'action_desc': 'Targeted 24 kHz ultrasonic pulses (inaudible to humans) emitted to drive away burrowing rodents.'
     },
     {
-        'type': 'Wild Boar / Large Animal',
+        'type': 'Stray Animal / Perimeter Intruder',
         'threat_level': 'CRITICAL',
-        'sound_pattern': 'Pattern C (Multi-tone Predator Alarm & Siren)',
-        'duration_seconds': 25,
-        'action_desc': 'Emergency deterrent sirens deployed and high-priority alert dispatched to farm perimeter.'
+        'sound_pattern': 'Pattern C (25 kHz Canine/Animal Ultrasonic Deterrent)',
+        'duration_seconds': 20,
+        'action_desc': 'High-frequency ultrasonic repellent wave (inaudible to humans) activated to safely deter large animals from crops.'
     },
     {
-        'type': 'Insect Swarm / Locust',
+        'type': 'Crow / Fruit-Eating Bird',
         'threat_level': 'HIGH',
-        'sound_pattern': 'Pattern D (Vibrational Acoustic Pulse)',
-        'duration_seconds': 20,
-        'action_desc': 'High-decibel acoustic interference deployed to disrupt swarm flight navigation.'
+        'sound_pattern': 'Pattern D (Hawk Distress & Ultrasonic Sweep 20-23 kHz)',
+        'duration_seconds': 18,
+        'action_desc': 'Targeted hawk predator acoustic signature deployed to protect fruiting crops without chemical repellents.'
     }
 ]
 

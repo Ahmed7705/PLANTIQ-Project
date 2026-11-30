@@ -1,7 +1,7 @@
 import json
 from flask import Blueprint, request, jsonify, g
 from werkzeug.security import generate_password_hash
-from backend.db import query_db, execute_db
+from backend.db import query_db, execute_db, ensure_extended_user_columns
 from backend.auth_utils import admin_required, log_audit_event
 
 admin_bp = Blueprint('admin_bp', __name__)
@@ -72,6 +72,7 @@ def get_admin_stats():
 @admin_required
 def list_users():
     """Lists all users with role/status filters, search, and pagination."""
+    ensure_extended_user_columns()
     role = request.args.get('role', 'ALL').upper()
     status = request.args.get('status', 'ALL').upper()
     search = request.args.get('search', '').strip()
@@ -79,7 +80,7 @@ def list_users():
     limit = int(request.args.get('limit', 15))
     offset = (page - 1) * limit
 
-    query = "SELECT user_id, username, name, email, role, phone, status, preferred_language, last_login_at, created_at FROM users WHERE 1=1"
+    query = "SELECT user_id, username, university_id, name, email, role, job_title, phone, status, preferred_language, last_login_at, created_at FROM users WHERE 1=1"
     args = []
 
     if role != 'ALL':
@@ -89,8 +90,8 @@ def list_users():
         query += " AND status = %s"
         args.append(status)
     if search:
-        query += " AND (name LIKE %s OR username LIKE %s OR email LIKE %s)"
-        args.extend([f"%{search}%", f"%{search}%", f"%{search}%"])
+        query += " AND (name LIKE %s OR username LIKE %s OR email LIKE %s OR university_id LIKE %s)"
+        args.extend([f"%{search}%", f"%{search}%", f"%{search}%", f"%{search}%"])
 
     query += " ORDER BY created_at DESC LIMIT %s OFFSET %s"
     args.extend([limit, offset])
@@ -112,10 +113,12 @@ def create_user():
     """Admin creates a new user."""
     data = request.get_json() or {}
     username = data.get('username', '').strip()
+    university_id = data.get('university_id', '').strip() or None
     name = data.get('name', '').strip()
     email = data.get('email', '').strip()
     password = data.get('password', '')
     role = data.get('role', 'USER').upper()
+    job_title = data.get('job_title', '').strip() or None
     status = data.get('status', 'ACTIVE').upper()
     phone = data.get('phone', '').strip()
 
@@ -128,9 +131,9 @@ def create_user():
 
     pwd_hash = generate_password_hash(password)
     last_id, _ = execute_db("""
-        INSERT INTO users (username, name, email, password_hash, role, status, phone)
-        VALUES (%s, %s, %s, %s, %s, %s, %s)
-    """, (username, name, email, pwd_hash, role, status, phone))
+        INSERT INTO users (username, university_id, name, email, password_hash, role, job_title, status, phone)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+    """, (username, university_id, name, email, pwd_hash, role, job_title, status, phone))
 
     log_audit_event('USER_CREATED', 'USER', last_id, {'username': username, 'role': role})
     return jsonify({'success': True, 'message': 'User created successfully.', 'user_id': last_id}), 201
@@ -142,7 +145,9 @@ def update_user(user_id):
     data = request.get_json() or {}
     name = data.get('name', '').strip()
     email = data.get('email', '').strip()
+    university_id = data.get('university_id', '').strip() or None
     role = data.get('role', 'USER').upper()
+    job_title = data.get('job_title', '').strip() or None
     status = data.get('status', 'ACTIVE').upper()
     phone = data.get('phone', '').strip()
     new_pwd = data.get('password')
@@ -153,14 +158,14 @@ def update_user(user_id):
     if new_pwd:
         pwd_hash = generate_password_hash(new_pwd)
         execute_db("""
-            UPDATE users SET name = %s, email = %s, role = %s, status = %s, phone = %s, password_hash = %s
+            UPDATE users SET name = %s, email = %s, university_id = %s, role = %s, job_title = %s, status = %s, phone = %s, password_hash = %s
             WHERE user_id = %s
-        """, (name, email, role, status, phone, pwd_hash, user_id))
+        """, (name, email, university_id, role, job_title, status, phone, pwd_hash, user_id))
     else:
         execute_db("""
-            UPDATE users SET name = %s, email = %s, role = %s, status = %s, phone = %s
+            UPDATE users SET name = %s, email = %s, university_id = %s, role = %s, job_title = %s, status = %s, phone = %s
             WHERE user_id = %s
-        """, (name, email, role, status, phone, user_id))
+        """, (name, email, university_id, role, job_title, status, phone, user_id))
 
     log_audit_event('USER_UPDATED', 'USER', user_id, {'role': role, 'status': status})
     return jsonify({'success': True, 'message': 'User updated successfully.'})

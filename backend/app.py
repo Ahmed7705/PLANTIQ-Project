@@ -6,10 +6,12 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')
 
 from flask import Flask, send_from_directory, jsonify, request
 from backend.config import Config
+from backend.db import close_db_connection
 
 def create_app():
     app = Flask(__name__, static_folder=None)
     app.config.from_object(Config)
+    app.teardown_appcontext(close_db_connection)
 
     # Enable CORS headers
     @app.after_request

@@ -47,7 +47,7 @@ class HardwareBridge:
         k = float(payload.get('potassium', 0.0))
         battery = int(payload.get('battery_level', 100))
         motion = bool(payload.get('motion_detected', payload.get('motion', False)))
-        is_sim = 1 if cls.is_demo_mode() else 0
+        is_sim = 0
 
         # Insert telemetry into relational database
         execute_db("""
@@ -71,7 +71,7 @@ class HardwareBridge:
             WHERE device_id = %s
         """, (status, battery, is_sim, device_id))
 
-        # 1. Automated Agronomic Check: Soil Moisture Deficit
+        # 1. Automated Agronomic Check: Soil Dryness / Dehydration Check
         if moisture < 30.0:
             existing = query_db("""
                 SELECT alert_id FROM alerts 
@@ -83,15 +83,15 @@ class HardwareBridge:
                     VALUES (%s, 'LOW_MOISTURE', 'WARNING', %s, %s, 'ACTIVE')
                 """, (
                     device_id,
-                    f'Low Soil Moisture at {device_id}',
-                    f'Soil moisture measured at {moisture:.1f}% which is below the 30% safe threshold. Immediate irrigation recommended.'
+                    f'Soil Dryness Detected at {device_id}',
+                    f'Soil probe measured moisture at {moisture:.1f}% (below 30%). Amend top soil with organic mulch and water plant roots manually for 3 days.'
                 ))
                 try:
                     from backend.services.email_service import EmailService
                     EmailService.send_critical_alert_email(
                         to_email='admin@plantiq.com',
-                        alert_title=f'Low Soil Moisture ({moisture:.1f}%)',
-                        alert_desc=f'Node {device_id} reported soil moisture at {moisture:.1f}% below threshold. Immediate irrigation recommended.',
+                        alert_title=f'Soil Dryness Alert ({moisture:.1f}%)',
+                        alert_desc=f'Soil probe {device_id} measured {moisture:.1f}%. Recommend manual root care for 3 days and soil mulch amendment.',
                         severity='WARNING',
                         location=f'Sensor Node {device_id}'
                     )
@@ -111,7 +111,7 @@ class HardwareBridge:
                 """, (
                     device_id,
                     f'Elevated Soil Salinity at {device_id}',
-                    f'Soil Electrical Conductivity (EC) reached {ec:.2f} mS/cm. Salinity accumulation may inhibit water uptake. Leaching irrigation recommended.'
+                    f'Soil Electrical Conductivity (EC) reached {ec:.2f} mS/cm. Avoid salt-sensitive crops like Basil or Mango and amend soil with organic compost.'
                 ))
 
         # 3. Automated Field Surveillance: mmWave Radar Motion

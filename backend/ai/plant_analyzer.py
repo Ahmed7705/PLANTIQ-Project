@@ -35,10 +35,10 @@ DISEASE_KNOWLEDGE_BASE = {
         'health_status': 'DISEASED',
         'min_conf': 88.0,
         'max_conf': 95.0,
-        'recommendation': 'Apply chlorothalonil or organic bio-fungicide. Sanitize gardening shears between plants. Ensure drip lines are used instead of sprinklers.',
-        'recommendation_ar': 'استخدام مبيد وقائي أو مستخلص حيوي عضوي. تعقيم أدوات ومقصات التقليم بين كل شجرة. الاعتماد الحصري على الري بالتنقيط.',
-        'symptom': 'Numerous small circular water-soaked spots with dark brown borders',
-        'symptom_ar': 'بقع دائرية صغيرة مشبعة بالماء ذات حواف بنية داكنة'
+        'recommendation': 'Apply organic bio-fungicide, sanitize pruning shears, renew top soil layer, and water manually at the root base for 3 days without wetting leaves.',
+        'recommendation_ar': 'استخدام مبيد وقائي عضوي، وتعقيم مقصات التقليم، وتجديد الطبقة السطحية للتربة مع سقاية الجذور يدوياً لمدة 3 أيام دون تبليل الأوراق.',
+        'symptom': 'Numerous small circular dark-bordered lesions on foliage',
+        'symptom_ar': 'بقع دائرية صغيرة ذات حواف بنية داكنة على سطح الأوراق'
     },
     'healthy': {
         'name': 'Healthy Plant',
@@ -47,8 +47,8 @@ DISEASE_KNOWLEDGE_BASE = {
         'health_status': 'HEALTHY',
         'min_conf': 96.0,
         'max_conf': 99.2,
-        'recommendation': 'Foliage and chlorophyll index are optimal. Maintain current irrigation and NPK fertilization schedule.',
-        'recommendation_ar': 'مؤشر الكلوروفيل والمجموع الخضري في أفضل حالاته. الحفاظ على جدول الري المتوازن وتسميد NPK الحالي.',
+        'recommendation': 'Foliage and chlorophyll index are optimal. Maintain balanced NPK soil nutrition and regular field care.',
+        'recommendation_ar': 'مؤشر الكلوروفيل والمجموع الخضري في أفضل حالاته. الحفاظ على توازن عناصر التربة (NPK) والعناية الحقلية المنتظمة.',
         'symptom': 'Vibrant green coloration, no necrotic lesions or fungal growth observed',
         'symptom_ar': 'لون أخضر زاهي وصحي، دون أي تبقعات نخرية أو نموات فطرية'
     }
@@ -65,34 +65,34 @@ class PlantHealthAnalyzer:
         if not os.path.exists(file_path):
             raise FileNotFoundError(f"Image not found at {file_path}")
 
-        # 1. Primary: Real Google Gemini 3.8 Flash Multimodal Plant Pathologist
+        # 1. Primary: Multimodal Plant Pathologist Vision Engine
         try:
             from backend.ai.gemini_client import GeminiService
-            gemini_res = GeminiService.analyze_plant_leaf(file_path, plant_type=plant_type)
-            if gemini_res and 'disease_name' in gemini_res:
+            vision_res = GeminiService.analyze_plant_leaf(file_path, plant_type=plant_type)
+            if vision_res and 'disease_name' in vision_res:
                 return {
-                    'plant_type': gemini_res.get('plant_type', plant_type),
-                    'disease_name': gemini_res.get('disease_name', 'Early Blight'),
-                    'disease_name_ar': gemini_res.get('disease_name_ar', 'اللفحة المبكرة'),
-                    'scientific_name': gemini_res.get('scientific_name', 'Alternaria solani'),
-                    'health_status': gemini_res.get('health_status', 'DISEASED'),
-                    'confidence': float(gemini_res.get('confidence', 92.5)),
-                    'severity_level': gemini_res.get('severity_level', 'MODERATE'),
-                    'affected_area_percentage': gemini_res.get('affected_area_percentage', 25),
-                    'symptoms': gemini_res.get('symptoms', 'Necrotic lesions observed on foliage.'),
-                    'symptoms_ar': gemini_res.get('symptoms_ar', 'بقع نخرية على الأوراق.'),
-                    'recommendation': gemini_res.get('recommendation', 'Apply copper-based fungicide.'),
-                    'recommendation_ar': gemini_res.get('recommendation_ar', 'رش مبيد نحاسي وقص الأوراق المصابة.'),
+                    'plant_type': vision_res.get('plant_type', plant_type),
+                    'disease_name': vision_res.get('disease_name', 'Early Blight'),
+                    'disease_name_ar': vision_res.get('disease_name_ar', 'اللفحة المبكرة'),
+                    'scientific_name': vision_res.get('scientific_name', 'Alternaria solani'),
+                    'health_status': vision_res.get('health_status', 'DISEASED'),
+                    'confidence': float(vision_res.get('confidence', 92.5)),
+                    'severity_level': vision_res.get('severity_level', 'MODERATE'),
+                    'affected_area_percentage': vision_res.get('affected_area_percentage', 25),
+                    'symptoms': vision_res.get('symptoms', 'Necrotic lesions observed on foliage.'),
+                    'symptoms_ar': vision_res.get('symptoms_ar', 'بقع نخرية على الأوراق.'),
+                    'recommendation': vision_res.get('recommendation', 'Apply copper-based fungicide, reduce excess fertilizer, and prune affected leaves.'),
+                    'recommendation_ar': vision_res.get('recommendation_ar', 'رش مبيد نحاسي وتقليل التسميد الزائد وقص الأوراق المصابة.'),
                     'affected_region': {
                         'box': [120, 80, 240, 210],
-                        'symptom': gemini_res.get('symptoms', 'Necrotic lesions'),
-                        'severity_score': round(float(gemini_res.get('confidence', 90)) / 100.0, 2)
+                        'symptom': vision_res.get('symptoms', 'Necrotic lesions'),
+                        'severity_score': round(float(vision_res.get('confidence', 90)) / 100.0, 2)
                     },
-                    'ai_model': 'gemini-3.8-flash',
+                    'ai_model': 'plantiq-vision-engine',
                     'timestamp': time.time()
                 }
-        except Exception as gemini_err:
-            print(f"[PlantHealthAnalyzer] Gemini API failed: {gemini_err}. Using local knowledge base fallback...")
+        except Exception as vision_err:
+            print(f"[PlantHealthAnalyzer] Vision API fallback triggered: {vision_err}")
 
         # 2. Resilient Fallback: Local Botanical Heuristic Engine
         try:

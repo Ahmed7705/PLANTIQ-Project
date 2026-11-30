@@ -170,7 +170,7 @@ const API = {
     }
   },
 
-  // --- AI Intelligence Endpoints (Gemini 3.8-Flash) ---
+  // --- PlantIQ AI Intelligence Endpoints ---
   ai: {
     async chat(message, lang) {
       return await API.request('/ai/chat', {
@@ -216,8 +216,15 @@ const API = {
     async runDeepAnalysis() {
       return await API.request('/soil/deep-analysis', { method: 'POST' });
     },
+    async checkSuitability(data) {
+      return await API.request('/soil/suitability', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data || {})
+      });
+    },
     async irrigate(data) {
-      return await API.request('/soil/irrigate', {
+      return await API.request('/soil/suitability', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data || {})
@@ -339,7 +346,7 @@ const API = {
     },
     async exportCsv(period = 'week', zoneId = 'all') {
       const token = API.getToken();
-      const res = await fetch(`${API.BASE_URL}/reports/export?period=${period}&zone_id=${zoneId}`, {
+      const res = await fetch(`${API.baseUrl}/reports/export?period=${period}&zone_id=${zoneId}`, {
         headers: token ? { 'Authorization': `Bearer ${token}` } : {}
       });
       if (!res.ok) throw new Error('Export failed');
@@ -356,7 +363,7 @@ const API = {
     },
     async exportHistoryCsv(category = 'all', timeframe = 'all') {
       const token = API.getToken();
-      const res = await fetch(`${API.BASE_URL}/reports/history/export?category=${category}&timeframe=${timeframe}`, {
+      const res = await fetch(`${API.baseUrl}/reports/history/export?category=${category}&timeframe=${timeframe}`, {
         headers: token ? { 'Authorization': `Bearer ${token}` } : {}
       });
       if (!res.ok) throw new Error('Export failed');

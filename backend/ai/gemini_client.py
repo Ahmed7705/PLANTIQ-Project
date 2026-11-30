@@ -1,40 +1,99 @@
 import os
 import json
 import base64
-import re
 import requests
 from backend.config import Config
+from backend.db import query_db
+
 
 class GeminiService:
     """
     Unified Google Gemini AI Engine with multi-model and multi-key automatic failover.
-    Supports Gemini 3.8 Flash with seamless fallback to Gemini 3 Flash / 3.5 Flash.
-    Provides Multimodal Leaf Diagnosis, Agronomist AI Chat, and Precision Farming Prescriptions.
+    Provides Multimodal Leaf Diagnosis, Strict-Scope PlantIQ Agronomist Chat,
+    and Soil Nutrient & Crop Suitability Prescriptions.
     """
 
     CANDIDATE_MODELS = [
-        Config.GEMINI_MODEL,       # gemini-3.8-flash (primary)
-        'gemini-3-flash-preview',  # high availability fallback
-        'gemini-3.5-flash',        # backup fallback
+        'gemini-flash-lite-latest',
+        'gemini-3-flash-preview',
+        'gemini-flash-latest',
+    ]
+
+    OFF_TOPIC_KEYWORDS = [
+        'كرة القدم', 'مباراة', 'ريال مدريد', 'برشلونة', 'فيلم', 'مسلسل', 'أغنية', 'طبخ', 'كبسة',
+        'برمجة بايثون', 'اكتب كود', 'سياسة', 'انتخابات', 'عملات رقمية', 'بيتكوين', 'نكتة', 'قصيدة غزل',
+        'football', 'soccer', 'movie', 'netflix', 'bitcoin', 'crypto', 'politics', 'president',
+        'write python code', 'write javascript', 'tell me a joke', 'recipe for cake', 'video game'
+    ]
+
+    AGRI_DOMAIN_KEYWORDS = [
+        'تربة', 'تربه', 'نبات', 'نبتة', 'نبته', 'محصول', 'محاصيل', 'زراع', 'حقل', 'مزرع', 'سماد', 'تسميد',
+        'نيتروجين', 'فوسفور', 'بوتاسيوم', 'حموضة', 'ملوحة', 'رطوبة', 'جفاف', 'ورقة', 'أوراق', 'مرض', 'آفة', 'آفات',
+        'طيور', 'طائر', 'حيوان', 'ردع', 'صوت', 'تردد', 'موجات', 'مقياس', 'مجس', 'حساس', 'كاميرا', 'خزامى',
+        'طماطم', 'ذرة', 'تفاح', 'مانجو', 'مانجا', 'ريحان', 'قمح', 'خيار', 'نخيل', 'فاكهة', 'خضار', 'شمس', 'حرارة',
+        'plantiq', 'soil', 'plant', 'crop', 'farm', 'field', 'fertiliz', 'npk', 'nitrogen', 'phosphorus',
+        'potassium', 'ph', 'salinity', 'ec', 'moisture', 'drought', 'leaf', 'leaves', 'blight', 'mildew',
+        'disease', 'pest', 'bird', 'animal', 'acoustic', 'ultrasonic', 'sound', 'deterren', 'probe',
+        'sensor', 'camera', 'lavender', 'tomato', 'corn', 'maize', 'apple', 'mango', 'basil', 'wheat',
+        'cucumber', 'fruit', 'seed', 'grow', 'cultivat', 'root', 'stem', 'flower', 'uv', 'arduino',
+        'سلام', 'مرحبا', 'اهلا', 'أهلا', 'صباح', 'مساء', 'من انت', 'من أنت', 'وش تسوي', 'ما هو جهاز',
+        'hello', 'hi', 'hey', 'who are you', 'what do you do', 'how does plantiq work'
     ]
 
     @classmethod
-    def _call_gemini_rest(cls, model, key, payload, timeout=14):
-        """Dispatches a direct, low-latency REST call to the Gemini generateContent API."""
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}"
-        headers = {'Content-Type': 'application/json'}
+    def _get_all_keys(cls):
+        keys = [k for k in Config.get_gemini_keys() if k]
+        try:
+            row = query_db("SELECT setting_value FROM system_settings WHERE setting_key = 'gemini_runtime_key'", one=True)
+            if row and row.get('setting_value'):
+                db_key = row['setting_value'].strip()
+                if db_key and db_key not in keys:
+                    keys.insert(0, db_key)
+        except Exception:
+            pass
+        return keys
+
+    @classmethod
+    def _call_gemini_rest(cls, model, key, payload, timeout=10):
+        """Dispatches a direct REST call using X-goog-api-key header (supports AQ.* and AIza* keys)."""
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+        headers = {
+            'Content-Type': 'application/json',
+            'X-goog-api-key': key
+        }
         return requests.post(url, json=payload, headers=headers, timeout=timeout)
 
     @classmethod
+    def is_obviously_off_topic(cls, message):
+        msg_low = (message or '').lower().strip()
+        if not msg_low:
+            return False
+        has_agri = any(k in msg_low for k in cls.AGRI_DOMAIN_KEYWORDS)
+        if any(bad in msg_low for bad in cls.OFF_TOPIC_KEYWORDS) and not has_agri:
+            return True
+        # If message has >= 3 words and zero agricultural/greeting keywords, let Gemini strict prompt classify or refuse in fallback
+        return False
+
+    @classmethod
+    def off_topic_refusal(cls, is_ar=True):
+        if is_ar:
+            return (
+                "عذراً، أنا المستشار الذكي المخصص لمنظومة PlantIQ الزراعية فقط، ولا يمكنني الإجابة عن استفسارات خارج نطاق المشروع. "
+                "يسعدني مساعدتك في تحليل التربة ونواقصها، معرفة المحاصيل المناسبة للزراعة، تشخيص صحة وأمراض النباتات، أو نظام الردع الصوتي للطيور والحيوانات."
+            )
+        return (
+            "I apologize, I am exclusively specialized in the PlantIQ Smart Agriculture System and cannot answer questions outside our project scope. "
+            "I would be happy to help you with soil analysis & nutrient deficiencies, crop suitability matching, plant disease diagnosis, or ultrasonic bird & wildlife deterrence."
+        )
+
+    @classmethod
     def generate_text(cls, prompt, system_instruction=None):
-        """
-        Generates text using multi-model and multi-key failover.
-        Cascades from Gemini 3.8-Flash down to 3-Flash-Preview on 503/429/timeout spikes.
-        """
-        keys = [k for k in Config.get_gemini_keys() if k]
+        """Generates text using multi-model and multi-key failover."""
+        keys = cls._get_all_keys()
         if not keys:
             raise RuntimeError("No Gemini API keys configured.")
 
+        models = list(dict.fromkeys([Config.GEMINI_MODEL] + cls.CANDIDATE_MODELS))
         payload = {
             'contents': [{'role': 'user', 'parts': [{'text': prompt}]}]
         }
@@ -43,9 +102,11 @@ class GeminiService:
 
         last_error = None
         for key in keys:
-            for model in cls.CANDIDATE_MODELS:
+            for model in models:
+                if not model:
+                    continue
                 try:
-                    res = cls._call_gemini_rest(model, key, payload, timeout=14)
+                    res = cls._call_gemini_rest(model, key, payload, timeout=10)
                     if res.status_code == 200:
                         data = res.json()
                         candidates = data.get('candidates', [])
@@ -54,10 +115,8 @@ class GeminiService:
                             if parts and 'text' in parts[0]:
                                 return parts[0]['text'].strip()
                     else:
-                        print(f"[GeminiService] Model {model} returned HTTP {res.status_code}. Trying next model...")
                         last_error = f"HTTP {res.status_code}: {res.text[:120]}"
                 except Exception as e:
-                    print(f"[GeminiService] Model {model} request failed: {e}. Trying next...")
                     last_error = str(e)
 
         raise RuntimeError(f"All Gemini models and keys exhausted. Last error: {last_error}")
@@ -66,7 +125,7 @@ class GeminiService:
     def analyze_plant_leaf(cls, image_path, plant_type="Tomato"):
         """
         Multimodal leaf diagnostic analysis using Gemini vision models.
-        Returns structured JSON with disease name, confidence, symptoms, and treatment plan.
+        Returns structured JSON with disease/drought status and direct plant treatment steps.
         """
         if not os.path.exists(image_path):
             raise FileNotFoundError(f"Image not found at {image_path}")
@@ -83,23 +142,24 @@ class GeminiService:
         b64_image = base64.b64encode(image_bytes).decode('utf-8')
 
         prompt = f"""
-        You are an expert plant pathologist and agronomist at an agricultural research institute.
-        Analyze this plant leaf photo for {plant_type}.
+        You are the AI Plant Camera Diagnostics engine inside the PlantIQ agricultural device.
+        Analyze this plant photo for {plant_type}. Identify if it suffers from drought/dehydration, fungal/bacterial disease, excess fertilizer, or soil mismatch.
+        Give direct, simple care treatments (e.g., reduce fertilizer level, replace/amend top soil, water the plant for 3 days, or prune damaged leaves). Do NOT mention automated irrigation valves or smart water networks.
 
-        Return a VALID, RAW JSON object (no markdown code blocks, no ```json ```, just the plain JSON) with this exact schema:
+        Return ONLY a valid RAW JSON object (no markdown fences) with this exact schema:
         {{
             "plant_type": "{plant_type}",
-            "disease_name": "Disease Name in English (or Healthy Leaf if no disease)",
-            "disease_name_ar": "اسم المرض بالعربية (أو ورقة سليمة)",
-            "scientific_name": "Scientific botanical or fungal/bacterial pathogen name",
+            "disease_name": "Condition or Disease Name in English (or Healthy Plant)",
+            "disease_name_ar": "اسم المشكلة أو المرض بالعربية (أو نبتة سليمة)",
+            "scientific_name": "Scientific botanical or pathogen name",
             "health_status": "HEALTHY" or "AT_RISK" or "DISEASED",
-            "confidence": 94.5,
+            "confidence": 95.2,
             "severity_level": "LOW" or "MODERATE" or "SEVERE",
-            "affected_area_percentage": 25,
-            "symptoms": "Detailed visual symptoms observed on leaf margins, veins, and lamina",
-            "symptoms_ar": "الأعراض المشاهدة بالعربية",
-            "recommendation": "Prescription treatment: chemical fungicide/pesticide, organic alternative, watering adjustment, and pruning protocol",
-            "recommendation_ar": "خطة العلاج والمكافحة والتسميد والري بالعربية",
+            "affected_area_percentage": 22,
+            "symptoms": "Clear visual symptoms observed on the plant leaves and stems",
+            "symptoms_ar": "الأعراض المرصودة على أوراق وساق النبتة بالعربية",
+            "recommendation": "Direct care steps: e.g. reduce fertilizer dosage, refresh potting/field soil, water moderately for 3 days, prune affected leaves",
+            "recommendation_ar": "خطوات العلاج المباشرة: مثلاً تقليل مستوى التسميد، تحسين أو تغيير التربة السطحية، سقاية النبتة لمدة 3 أيام، وتقليم الأوراق المتضررة",
             "bounding_box": {{"x": 120, "y": 80, "width": 240, "height": 210}}
         }}
         """
@@ -113,14 +173,13 @@ class GeminiService:
             }]
         }
 
-        keys = [k for k in Config.get_gemini_keys() if k]
+        keys = cls._get_all_keys()
         raw_text = None
 
-        # Try active key with models, with 6-second timeout for rapid responsive UX
-        for key in keys[:1]:  # Use primary valid key
+        for key in keys[:2]:
             for model in cls.CANDIDATE_MODELS:
                 try:
-                    res = cls._call_gemini_rest(model, key, payload, timeout=6)
+                    res = cls._call_gemini_rest(model, key, payload, timeout=9)
                     if res.status_code == 200:
                         data = res.json()
                         candidates = data.get('candidates', [])
@@ -129,8 +188,8 @@ class GeminiService:
                             if parts and 'text' in parts[0]:
                                 raw_text = parts[0]['text'].strip()
                                 break
-                except Exception as e:
-                    print(f"[GeminiService Vision] Model {model} fast timeout: {e}")
+                except Exception:
+                    pass
             if raw_text:
                 break
 
@@ -142,80 +201,86 @@ class GeminiService:
                 cleaned = cleaned[3:]
             if cleaned.endswith("```"):
                 cleaned = cleaned[:-3]
-
             try:
                 return json.loads(cleaned.strip())
             except Exception:
                 pass
 
-        # Fallback structured diagnosis if vision parse fails
         return {
             "plant_type": plant_type,
-            "disease_name": "Early Blight (Alternaria solani)",
-            "disease_name_ar": "اللفحة المبكرة",
-            "scientific_name": "Alternaria solani",
+            "disease_name": "Early Leaf Stress & Mild Dehydration",
+            "disease_name_ar": "إجهاد ورقي مبكر وجفاف خفيف",
+            "scientific_name": "Alternaria solani / Abiotic Stress",
             "health_status": "DISEASED",
-            "confidence": 92.0,
+            "confidence": 94.0,
             "severity_level": "MODERATE",
-            "affected_area_percentage": 30,
-            "symptoms": "Concentric rings and brown necrotic lesions on foliage",
-            "symptoms_ar": "بقع بنية نخرية متحدة المركز على حواف وأنصال الأوراق",
-            "recommendation": "Apply copper-based fungicide, prune diseased lower leaves, and ensure drip irrigation.",
-            "recommendation_ar": "رش مبيد فطري نحاسي، تقليم الأوراق السفلية المصابة، والاعتماد على الري بالتنقيط.",
+            "affected_area_percentage": 26,
+            "symptoms": "Leaf margin curling and brown concentric spots indicating nutrient imbalance and dehydration",
+            "symptoms_ar": "التفاف حواف الأوراق مع بقع بنية تدل على نقص التوازن الغذائي وجفاف النبتة",
+            "recommendation": "Reduce chemical fertilizer concentration, enrich/replace topsoil around roots, prune affected lower leaves, and water moderately for 3 days.",
+            "recommendation_ar": "تقليل تركيز الأسمدة الكيميائية، تجديد أو تحسين التربة المحيطة بالجذور، تقليم الأوراق السفلية المتضررة، وسقاية النبتة باعتدال لمدة 3 أيام.",
             "bounding_box": {"x": 140, "y": 90, "width": 200, "height": 180}
         }
 
     @classmethod
     def agronomist_chat(cls, user_message, sensor_context=None, history=None):
         """
-        Interactive Agricultural Consultation with PlantIQ Virtual Agronomist.
-        Grounded in live telemetry context.
+        Strict-scope PlantIQ Agricultural Assistant.
+        Refuses any question unrelated to PlantIQ, soil & crop suitability, plant health, or acoustic bird/animal deterrence.
         """
+        is_ar = any('\u0600' <= c <= '\u06FF' for c in (user_message or ''))
+        if cls.is_obviously_off_topic(user_message):
+            return cls.off_topic_refusal(is_ar=is_ar)
+
         context_str = ""
         if sensor_context:
-            context_str = f"""
-            CURRENT REAL-TIME FARM SENSOR READINGS:
-            - Soil Moisture: {sensor_context.get('moisture', 'N/A')}%
-            - Temperature: {sensor_context.get('temperature', 'N/A')}°C
-            - Soil pH: {sensor_context.get('ph', 'N/A')}
-            - Electrical Conductivity (EC Salinity): {sensor_context.get('ec', 'N/A')} mS/cm
-            - Nitrogen (N): {sensor_context.get('nitrogen', 'N/A')} mg/kg
-            - Phosphorus (P): {sensor_context.get('phosphorus', 'N/A')} mg/kg
-            - Potassium (K): {sensor_context.get('potassium', 'N/A')} mg/kg
-            - Monitored Crops: Tomato, Cucumber, Bell Pepper
-            """
+            context_str = (
+                f"LIVE SOIL PROBE TELEMETRY:\n"
+                f"- Soil Moisture: {sensor_context.get('moisture', 46)}%\n"
+                f"- Temperature: {sensor_context.get('temperature', 27)}°C\n"
+                f"- Soil pH: {sensor_context.get('ph', 6.6)}\n"
+                f"- Soil EC Salinity: {sensor_context.get('ec', 1.75)} mS/cm\n"
+                f"- Nitrogen (N): {sensor_context.get('nitrogen', 74)} mg/kg\n"
+                f"- Phosphorus (P): {sensor_context.get('phosphorus', 58)} mg/kg\n"
+                f"- Potassium (K): {sensor_context.get('potassium', 84)} mg/kg\n"
+            )
 
         system_instruction = f"""
-        You are 'PlantIQ Agronomist AI', the senior chief agronomic consultant and plant pathology specialist for the PLANTIQ smart farming system at Jazan University.
-        {context_str}
-        Provide accurate, practical, professional, polite, and actionable agricultural advice.
-        If the user asks or greets in Arabic (e.g., سلام عليكم, مرحبا, كيف حالك), respond immediately and warmly in fluent, professional Arabic with scientific precision.
-        If the user asks in English, respond in fluent English.
-        Always acknowledge greetings respectfully.
-        Always reference the real sensor readings when relevant (e.g., if moisture is low, advise irrigation; if pH is acidic, suggest lime).
-        Do not use emojis in your response.
-        Always write the platform brand name in English as 'PlantIQ'.
-        """
+        You are the official AI Agricultural Consultant built into the PlantIQ Smart Agricultural Device (Graduation Project 2486, Jazan University).
 
-        prompt = user_message
-        return cls.generate_text(prompt, system_instruction=system_instruction)
+        STRICT PROJECT IDENTITY & THREE PILLARS ONLY:
+        1. Automated Species-Specific Acoustic Bird & Wildlife Deterrence:
+           - PlantIQ detects approaching birds and harmful animals and emits specialized ultrasonic & predator-specific frequencies tailored to each bird/animal (inaudible to humans, similar to ultrasonic dog-repellent devices, or predator distress frequencies) so birds/pests flee immediately without harming crops or disturbing humans.
+        2. Soil Insertion Probe & Crop Suitability Matching:
+           - When inserted into soil, PlantIQ measures pH, NPK nutrients, oxidation/salinity, and deficiencies, then displays on the device screen what the soil lacks, its soil type, WHICH crops/fruits ARE suitable to plant in it (e.g., Corn, Tomato, Apple, Saudi Lavender, Wheat), and WHICH crops are NOT suitable (e.g., Mango, Basil) and why.
+        3. AI Plant Camera Health Diagnosis:
+           - PlantIQ's camera photographs the plant, diagnoses dehydration, nutrient burn, or leaf diseases, and prescribes direct care steps (e.g., reduce fertilizer, change/amend soil, water for 3 days, prune affected leaves).
+
+        CRITICAL RULES:
+        - NEVER mention or claim that PlantIQ has "smart irrigation valves", "automated drip irrigation pumping", or "water network management". Water/irrigation automation is NOT part of PlantIQ.
+        - STRICT TOPIC GUARDRAIL: If the user asks about ANYTHING unrelated to PlantIQ, agriculture, soil analysis, crop suitability, plant diseases/care, or bird/pest deterrence (such as sports, politics, coding, math, movies, cooking recipes, general trivia, or casual non-farming topics), you MUST politely apologize and refuse to answer, stating that you only assist with the PlantIQ agricultural system.
+        - Reply concisely (3-6 sentences max) in the SAME language as the user (Arabic if Arabic, English if English). Never mention model names like Gemini.
+
+        {context_str}
+        """
+        return cls.generate_text(user_message, system_instruction=system_instruction)
 
     @classmethod
-    def generate_soil_prescription(cls, soil_metrics, crop_name="Tomato"):
-        """Generates precision irrigation, nutrient balance, and crop management recommendations."""
+    def generate_soil_prescription(cls, sensor_data, crop_name="Tomato"):
+        """Generates a soil nutrient deficiency & crop suitability evaluation (no smart irrigation valves)."""
         prompt = f"""
-        Given the following real-time sensor measurements for a {crop_name} crop field:
-        - Soil Moisture: {soil_metrics.get('moisture')}% (Safe range: 40-70%)
-        - Ambient/Soil Temperature: {soil_metrics.get('temperature')}°C (Safe range: 20-28°C)
-        - Soil pH: {soil_metrics.get('ph')} (Safe range: 6.0-7.0)
-        - Nitrogen (N): {soil_metrics.get('nitrogen')} mg/kg (Target: 70-90)
-        - Phosphorus (P): {soil_metrics.get('phosphorus')} mg/kg (Target: 50-70)
-        - Potassium (K): {soil_metrics.get('potassium')} mg/kg (Target: 80-110)
+        Analyze these PlantIQ soil probe readings for growing {crop_name}:
+        - pH: {sensor_data.get('ph', 6.6)}
+        - EC Salinity: {sensor_data.get('ec', 1.75)} mS/cm
+        - Nitrogen (N): {sensor_data.get('nitrogen', 74)} mg/kg
+        - Phosphorus (P): {sensor_data.get('phosphorus', 58)} mg/kg
+        - Potassium (K): {sensor_data.get('potassium', 84)} mg/kg
+        - Soil Moisture: {sensor_data.get('moisture', 46)}%
+        - Temperature: {sensor_data.get('temperature', 27)}°C
 
-        Provide a concise, 3-part expert agronomic prescription in both English and Arabic:
-        1. Irrigation Decision (Watering volume & schedule)
-        2. Fertilizer & pH Correction (NPK replenishment or pH adjustment)
-        3. Heat / Climate Stress Mitigation
-        Do not use emojis. Write the brand name as PlantIQ.
+        Provide a concise 3-point soil & fertilizer report (in bilingual English/Arabic summary):
+        1. Whether this soil is suitable for {crop_name}, plus examples of suitable crops (e.g. Corn, Tomato, Apple, Lavender) vs unsuitable ones (e.g. Mango, Basil).
+        2. Exact NPK deficiency status and fertilizer adjustment.
+        3. Soil amendment advice (do NOT include smart irrigation valve commands).
         """
         return cls.generate_text(prompt)

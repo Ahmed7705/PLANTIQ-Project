@@ -82,21 +82,21 @@ def generate_report():
     recommendations_ar = []
 
     if avg_m < 35.0:
-        recommendations_en.append("Average moisture was deficit (below 35%). Increase drip irrigation cycle by 20% to avoid vegetative wilting.")
-        recommendations_ar.append("متوسط رطوبة التربة منخفض (أقل من 35%). يوصى بزيادة دورات الري بالتنقيط بنسبة 20% لتفادي الإجهاد المائي.")
+        recommendations_en.append("Soil moisture reading indicates root-zone dryness (below 35%). Inspect plants with the AI camera for dehydration stress and water moderately for 3 days.")
+        recommendations_ar.append("قراءة مسبار التربة تشير لجفاف نسبي في منطقة الجذور (أقل من 35%). يُنصح بفحص النبتة عبر كاميرا الجهاز وسقايتها باعتدال لمدة 3 أيام.")
     elif avg_m > 65.0:
-        recommendations_en.append("Average moisture was saturated. Scale back irrigation frequency to prevent root rot and hypoxia.")
-        recommendations_ar.append("التربة مشبعة بالماء. يُنصح بتقليص عدد مرات الري لتفادي اختناق الجذور وأعفانها.")
+        recommendations_en.append("High soil moisture content detected. Improve soil aeration and reduce fertilizer concentration to protect roots.")
+        recommendations_ar.append("نسبة رطوبة التربة مرتفعة. يُنصح بتحسين تهوية التربة وتقليل تركيز التسميد لحماية الجذور.")
     else:
-        recommendations_en.append("Soil moisture levels remained within optimal agronomic targets (40%-60%). Maintain scheduled drip cycles.")
-        recommendations_ar.append("مستويات رطوبة التربة ضمن النطاق الزراعي المثالي (40%-60%). حافظ على جدول الري الحالي.")
+        recommendations_en.append("Soil probe telemetry shows balanced fertility suitable for Corn, Tomato, Apple, and Saudi Lavender (unsuitable for Mango or Basil).")
+        recommendations_ar.append("قراءات مسبار التربة متوازنة وتناسب زراعة الذرة والطماطم والتفاح والخزامى السعودية (ولا تناسب المانجو أو الريحان).")
 
     if avg_ec > 2.8:
-        recommendations_en.append(f"Electrical conductivity is elevated ({avg_ec:.2f} mS/cm). Perform fresh water leaching to balance root zone salinity.")
-        recommendations_ar.append(f"الملوحة الكهربائية مرتفعة ({avg_ec:.2f} mS/cm). يُنصح بإجراء ري غسيل خفيف للتخلص من تراكم الأملاح.")
+        recommendations_en.append(f"Electrical conductivity is elevated ({avg_ec:.2f} mS/cm). Amend topsoil with organic compost and avoid salt-sensitive herbs like Basil.")
+        recommendations_ar.append(f"الملوحة الكهربائية مرتفعة ({avg_ec:.2f} mS/cm). يُنصح بتحسين التربة السطحية بالسماد العضوي وتجنب زراعة النباتات الحساسة للملوحة مثل الريحان.")
     else:
-        recommendations_en.append("Soil electrical conductivity (salinity) is balanced for standard nutrient uptake.")
-        recommendations_ar.append("درجة الملوحة الكهربائية متوازنة ومناسبة لامتصاص الجذور للمغذيات دون عوائق.")
+        recommendations_en.append("Soil electrical conductivity and pH are optimal for nutrient uptake and recommended field crops.")
+        recommendations_ar.append("درجة ملوحة وحموضة التربة متوازنة ومثالية لامتصاص العناصر الغذائية للمحاصيل المقترحة.")
 
     if any(d['health_status'] == 'DISEASED' for d in diseases):
         recommendations_en.append("Active foliar blights detected during period. Maintain copper fungicide protocol and crop pruning.")
