@@ -123,7 +123,7 @@ def token_required(f):
         # Enforce Device Pairing Data Isolation: unlinked accounts cannot access device telemetry/cameras/reports
         if not user.get('has_paired_device') and user.get('role') != 'ADMIN':
             req_path = request.path or ''
-            allowed_prefixes = ('/api/auth/', '/api/devices/pair', '/api/notifications', '/api/ai/chat', '/api/iot/')
+            allowed_prefixes = ('/api/auth/', '/api/devices/pair', '/api/notifications', '/api/ai/chat')
             is_allowed = any(req_path.startswith(p) for p in allowed_prefixes) or (req_path == '/api/devices' and request.method == 'GET')
             if not is_allowed:
                 return jsonify({

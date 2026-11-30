@@ -40,7 +40,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   
   <!-- Design System CSS (Lavender Plant Palette) -->
-  <link rel="stylesheet" href="/css/style.css?v=v55">
+  <link rel="stylesheet" href="/css/style.css?v=v56">
 </head>
 <body class="light-mode">
 
@@ -142,7 +142,7 @@
         <div class="header-end">
           <div class="mode-badge live" id="system-mode-indicator">
             <span id="shield-icon-slot"></span>
-            <span id="mode-text">LIVE HARDWARE</span>
+            <span id="mode-text" data-i18n="live_hardware">LIVE HARDWARE</span>
           </div>
 
           <div class="header-search">
@@ -179,9 +179,13 @@
 
           <!-- User Profile Dropdown -->
           <div class="user-dropdown-container">
-            <button class="user-profile-trigger" id="user-profile-trigger">
-              <div class="user-avatar-badge" id="header-avatar-initials" style="width: 32px; height: 32px; font-size: 0.8rem;">US</div>
-              <span id="chevron-icon-slot"></span>
+            <button class="user-profile-trigger" id="user-profile-trigger" aria-label="Account Menu">
+              <div class="user-avatar-badge header-avatar-pill" id="header-avatar-initials">US</div>
+              <div class="header-profile-info">
+                <span class="header-profile-name" id="header-user-name">Account</span>
+                <span class="header-profile-role" id="header-user-role">Member</span>
+              </div>
+              <span class="header-profile-chevron" id="chevron-icon-slot"></span>
             </button>
 
             <div class="user-dropdown-menu" id="user-dropdown-menu">
@@ -226,10 +230,14 @@
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toast-container"></div>
 
+  <!-- QR Scanner & Generator Utilities (with graceful offline fallback) -->
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" defer></script>
+
   <!-- Scripts -->
-  <script src="/js/icons.js?v=v55"></script>
-  <script src="/js/i18n.js?v=v55"></script>
-  <script src="/js/api.js?v=v55"></script>
-  <script src="/js/app.js?v=v55"></script>
+  <script src="/js/icons.js?v=v56"></script>
+  <script src="/js/i18n.js?v=v56"></script>
+  <script src="/js/api.js?v=v56"></script>
+  <script src="/js/app.js?v=v56"></script>
 </body>
 </html>

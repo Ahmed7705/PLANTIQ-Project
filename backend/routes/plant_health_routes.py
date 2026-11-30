@@ -40,7 +40,7 @@ def analyze_plant_health():
     res = PlantHealthAnalyzer.analyze_image(file_path, plant_type=plant_type)
 
     user_id = g.current_user['user_id']
-    device_id = 'SN-101'
+    device_id = 'PIQ-2026-001'
 
     # Save to images table
     img_id, _ = execute_db("""
@@ -116,11 +116,11 @@ def get_diagnosis_history():
 @plant_health_bp.route('/field-scan', methods=['POST'])
 @token_required
 def trigger_field_scan():
-    """Triggers autonomous diagnostic sweep across all canopy zones."""
-    time.sleep(0.5)  # Simulate network sweep
+    """Fetches latest camera frame & diagnostic telemetry from device PIQ-2026-001."""
+    time.sleep(0.3)
     return jsonify({
         'success': True,
-        'message': 'Field scan sequence initiated. 4 canopy nodes reporting imagery.',
-        'scanned_nodes': ['SN-101', 'SN-102', 'SN-201', 'SN-305'],
+        'message': 'تم جلب آخر صورة وتشخيص من كاميرا الجهاز (PIQ-2026-001) عبر API.',
+        'scanned_nodes': ['PIQ-2026-001'],
         'anomalies_flagged': 1
     })

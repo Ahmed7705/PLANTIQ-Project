@@ -78,11 +78,11 @@ def get_pest_status():
 @pest_bp.route('/detect', methods=['POST'])
 @token_required
 def trigger_detection():
-    """Simulates or runs inference on camera stream, triggers acoustic deterrent."""
-    cam_id = request.json.get('camera_id', 'Cam 01 - Zone C') if request.is_json else 'Cam 01 - Zone C'
+    """Fetches latest bird/animal frame from PIQ-2026-001 camera & triggers ultrasonic deterrent."""
+    cam_id = request.json.get('camera_id', 'PIQ-2026-001 • AI Cam') if request.is_json else 'PIQ-2026-001 • AI Cam'
     result = PestDetector.detect_in_camera_feed(camera_id=cam_id)
 
-    device_id = 'SN-305' if 'Zone C' in cam_id else 'SN-101'
+    device_id = 'PIQ-2026-001'
 
     # Save detection to DB
     det_id, _ = execute_db("""
@@ -127,7 +127,7 @@ def trigger_detection():
 def trigger_deterrent():
     """Manual sound test trigger."""
     data = request.get_json() or {}
-    device_id = data.get('device_id', 'SN-305')
+    device_id = 'PIQ-2026-001'
     pattern = data.get('pattern', 'Pattern B')
     duration = int(data.get('duration', 10))
 
@@ -139,8 +139,7 @@ def trigger_deterrent():
 @token_required
 def stop_deterrent():
     """Immediately silences the acoustic deterrent."""
-    data = request.get_json() or {}
-    device_id = data.get('device_id', 'SN-305')
+    device_id = 'PIQ-2026-001'
     res = PestDetector.silence_acoustic_deterrent(device_id)
 
     # Update pest detections status

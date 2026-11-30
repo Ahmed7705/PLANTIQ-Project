@@ -210,7 +210,7 @@ def analyze_crop_suitability():
         """, one=True) or {
             'moisture_value': 48.0, 'temperature': 26.5, 'humidity': 58.0,
             'ph_level': 6.6, 'ec_salinity': 1.65, 'nitrogen': 76.0,
-            'phosphorus': 54.0, 'potassium': 85.0, 'device_id': 'SN-101'
+            'phosphorus': 54.0, 'potassium': 85.0, 'device_id': 'PIQ-2026-001'
         }
 
     ph = float(row.get('ph_level', 6.6))

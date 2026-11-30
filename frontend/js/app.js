@@ -200,6 +200,20 @@ const App = {
   },
 
   navigate(screenName, updateHash = true) {
+    if (this.currentScreen === 'pair-device' && screenName !== 'pair-device') {
+      this.stopQrCamera();
+    }
+
+    const isAuthPage = screenName === 'login' || screenName === 'register' || screenName === 'landing' || screenName === 'about' || screenName === 'verify-email' || screenName === 'forgot-password';
+
+    // Redirect unlinked accounts away from device data screens to #/pair-device
+    if (!isAuthPage && this.currentUser && this.currentUser.role !== 'ADMIN' && this.currentUser.has_paired_device === false) {
+      const allowedUnpaired = ['pair-device', 'profile', 'settings', 'ai-chat'];
+      if (!allowedUnpaired.includes(screenName)) {
+        screenName = 'pair-device';
+      }
+    }
+
     this.currentScreen = screenName;
     if (updateHash) {
       window.location.hash = `/${screenName}`;
@@ -208,8 +222,6 @@ const App = {
     // Close mobile drawer if open
     document.getElementById('app-sidebar').classList.remove('open');
 
-    // Check if auth pages or fullwidth landing
-    const isAuthPage = screenName === 'login' || screenName === 'register' || screenName === 'landing' || screenName === 'about' || screenName === 'verify-email' || screenName === 'forgot-password';
     const sidebar = document.getElementById('app-sidebar');
     const header = document.getElementById('app-header');
     const viewport = document.getElementById('app-viewport');
@@ -234,23 +246,57 @@ const App = {
 
   updateHeaderUser() {
     if (!this.currentUser) return;
-    const initials = (this.currentUser.name || this.currentUser.username || 'U')
-      .split(' ')
-      .map(n => n[0])
-      .join('')
-      .toUpperCase()
-      .substring(0, 2);
-    
-    document.getElementById('header-avatar-initials').textContent = initials;
+    const fullName = (this.currentUser.name || this.currentUser.username || 'User').trim();
+    const parts = fullName.split(/\s+/);
+    const initials = parts.map(n => n[0]).join('').toUpperCase().substring(0, 2) || 'US';
+    const shortName = parts.slice(0, 2).join(' ');
+    const isAr = I18N.currentLang === 'ar';
+    const roleLabel = this.currentUser.job_title || (this.currentUser.role === 'ADMIN' ? (isAr ? 'مشرف عام' : 'Admin') : (isAr ? 'مستخدم' : 'Member'));
+
+    const initEl = document.getElementById('header-avatar-initials');
+    if (initEl) initEl.textContent = initials;
+    const hName = document.getElementById('header-user-name');
+    if (hName) hName.textContent = shortName;
+    const hRole = document.getElementById('header-user-role');
+    if (hRole) hRole.textContent = roleLabel;
+
     document.getElementById('compact-avatar-initials').textContent = initials;
-    document.getElementById('compact-user-name').textContent = this.currentUser.name || this.currentUser.username;
-    document.getElementById('compact-user-role').textContent = this.currentUser.job_title || (this.currentUser.role === 'ADMIN' ? 'Administrator' : 'Farm Manager');
+    document.getElementById('compact-user-name').textContent = fullName;
+    document.getElementById('compact-user-role').textContent = roleLabel;
+
+    const modeText = document.getElementById('mode-text');
+    const modeBadge = document.getElementById('system-mode-indicator');
+    if (modeText) {
+      if (this.currentUser.has_paired_device === false && this.currentUser.role !== 'ADMIN') {
+        modeText.textContent = isAr ? 'غير مرتبط بجهاز' : 'UNPAIRED';
+        if (modeBadge) modeBadge.className = 'mode-badge demo';
+      } else {
+        modeText.textContent = I18N.t('live_hardware');
+        if (modeBadge) modeBadge.className = 'mode-badge live';
+      }
+    }
   },
 
   renderSidebar() {
     const menuContainer = document.getElementById('sidebar-nav-menu');
     const role = this.currentUser ? this.currentUser.role : 'USER';
-    
+    const isPaired = !this.currentUser || role === 'ADMIN' || this.currentUser.has_paired_device !== false;
+
+    if (!isPaired) {
+      menuContainer.innerHTML = `
+        <div class="nav-section-title" data-i18n="nav_system">${I18N.t('nav_system')}</div>
+        <button class="nav-item ${this.currentScreen === 'pair-device' ? 'active' : ''}" onclick="App.navigate('pair-device')">
+          ${Icons.devices}
+          <span>${I18N.t('nav_pair_device')}</span>
+        </button>
+        <button class="nav-item ${this.currentScreen === 'profile' ? 'active' : ''}" onclick="App.navigate('profile')">
+          ${Icons.settings}
+          <span data-i18n="nav_settings">${I18N.t('nav_settings')}</span>
+        </button>
+      `;
+      return;
+    }
+
     let html = `
       <div class="nav-section-title" data-i18n="nav_main">${I18N.t('nav_main')}</div>
       <button class="nav-item ${this.currentScreen === 'dashboard' ? 'active' : ''}" onclick="App.navigate('dashboard')">
@@ -279,6 +325,10 @@ const App = {
       <button class="nav-item ${this.currentScreen === 'devices' ? 'active' : ''}" onclick="App.navigate('devices')">
         ${Icons.devices}
         <span data-i18n="nav_devices">${I18N.t('nav_devices')}</span>
+      </button>
+      <button class="nav-item ${this.currentScreen === 'iot-guide' ? 'active' : ''}" onclick="App.navigate('iot-guide')">
+        ${Icons.zap || Icons.activity}
+        <span data-i18n="nav_iot_guide">${I18N.t('nav_iot_guide')}</span>
       </button>
       <button class="nav-item ${this.currentScreen === 'alerts' ? 'active' : ''}" onclick="App.navigate('alerts')">
         ${Icons.alerts}
@@ -402,6 +452,14 @@ const App = {
       case 'devices':
         pageTitle.textContent = I18N.t('nav_devices');
         this.renderDevices(viewport);
+        break;
+      case 'pair-device':
+        pageTitle.textContent = I18N.t('nav_pair_device');
+        this.renderPairDevice(viewport);
+        break;
+      case 'iot-guide':
+        pageTitle.textContent = I18N.t('nav_iot_guide');
+        this.renderIoTGuide(viewport);
         break;
       case 'alerts':
         pageTitle.textContent = I18N.t('nav_alerts');
@@ -1617,9 +1675,11 @@ const App = {
         if (res.user && res.user.preferred_language) {
           I18N.setLanguage(res.user.preferred_language, false);
         }
-        this.showToast(`Welcome back, ${res.user.name || res.user.username}!`, 'optimal');
+        this.showToast(I18N.currentLang === 'ar' ? `أهلاً بعودتك، ${res.user.name || res.user.username}!` : `Welcome back, ${res.user.name || res.user.username}!`, 'optimal');
         if (res.user.role === 'ADMIN') {
           this.navigate('admin-dashboard');
+        } else if (res.user.has_paired_device === false) {
+          this.navigate('pair-device');
         } else {
           this.navigate('dashboard');
         }
@@ -1882,6 +1942,8 @@ const App = {
         this.showToast('Email verified successfully! Welcome to PlantIQ.', 'optimal');
         if (res.user && res.user.role === 'ADMIN') {
           this.navigate('admin-dashboard');
+        } else if (res.user && res.user.has_paired_device === false) {
+          this.navigate('pair-device');
         } else {
           this.navigate('dashboard');
         }
@@ -2093,27 +2155,31 @@ const App = {
         <div class="ai-chat-body" id="ai-chat-body">
           <div class="ai-message bot">
             <div class="ai-msg-avatar bot-avatar">${Icons.bot}</div>
-            <div class="ai-msg-bubble">
+            <div class="ai-msg-bubble" dir="auto">
               <p class="ai-welcome-text" style="margin: 0;">
                 ${isAr 
-                  ? 'أهلاً بك! اسألني عن تحليل التربة ونواقصها، المحاصيل المناسبة للزراعة، تشخيص أمراض النباتات، أو الردع الصوتي للطيور.' 
-                  : 'Hello! Ask me about soil deficiencies, suitable crops to plant, plant disease diagnosis, or ultrasonic bird deterrence.'}
+                  ? 'أهلاً بك! اسألني عن نواقص التربة والمحاصيل المناسبة، تشخيص أمراض النبات، أو الردع الصوتي للطيور.' 
+                  : 'Hello! Ask me about soil deficiencies, suitable crops, plant disease diagnosis, or ultrasonic bird deterrence.'}
               </p>
             </div>
           </div>
         </div>
 
-        <!-- Compact Quick Prompts Bar (Auto-hides after first query so messages have full height) -->
+        <!-- Single-Row Compact Suggested Prompts Strip -->
         <div class="ai-quick-prompts-bar" id="ai-quick-prompts-bar">
+          <span class="ai-quick-prompts-label">${Icons.sparkles} <span>${isAr ? 'مقترحات بنقرة:' : 'Quick:'}</span></span>
           <div class="ai-quick-prompts">
             <button type="button" class="ai-quick-pill" onclick="App.sendAIQuickPrompt('${I18N.t('ai_quick_prompt_1')}')">
-              ${Icons.droplet} <span>${I18N.t('ai_quick_prompt_1')}</span>
+              ${Icons.soil} <span>${I18N.t('ai_quick_prompt_1')}</span>
             </button>
             <button type="button" class="ai-quick-pill" onclick="App.sendAIQuickPrompt('${I18N.t('ai_quick_prompt_2')}')">
               ${Icons.leaf} <span>${I18N.t('ai_quick_prompt_2')}</span>
             </button>
             <button type="button" class="ai-quick-pill" onclick="App.sendAIQuickPrompt('${I18N.t('ai_quick_prompt_3')}')">
-              ${Icons.pest} <span>${I18N.t('ai_quick_prompt_3')}</span>
+              ${Icons.plantHealth} <span>${I18N.t('ai_quick_prompt_3')}</span>
+            </button>
+            <button type="button" class="ai-quick-pill" onclick="App.sendAIQuickPrompt('${I18N.t('ai_quick_prompt_4')}')">
+              ${Icons.speaker} <span>${I18N.t('ai_quick_prompt_4')}</span>
             </button>
           </div>
         </div>
@@ -2184,7 +2250,7 @@ const App = {
     userMsgEl.className = 'ai-message user';
     userMsgEl.innerHTML = `
       <div class="ai-msg-avatar user-avatar">${this.currentUser ? (this.currentUser.name || this.currentUser.username || 'U')[0].toUpperCase() : 'U'}</div>
-      <div class="ai-msg-bubble">${this.escapeHtml(messageText)}</div>
+      <div class="ai-msg-bubble" dir="auto">${this.escapeHtml(messageText)}</div>
     `;
     body.appendChild(userMsgEl);
 
@@ -2194,9 +2260,9 @@ const App = {
     thinkingEl.id = 'ai-thinking-msg';
     thinkingEl.innerHTML = `
       <div class="ai-msg-avatar bot-avatar">${Icons.bot}</div>
-      <div class="ai-msg-bubble" style="display: flex; align-items: center; gap: 8px; color: var(--text-muted);">
+      <div class="ai-msg-bubble" dir="auto" style="display: flex; align-items: center; gap: 8px; color: var(--text-muted);">
         <span class="badge-dot" style="display: inline-block; background: var(--primary); animation: pulse 1s infinite;"></span>
-        <span>${I18N.currentLang === 'ar' ? 'جاري تحليل القراءات وإعداد التوصية الزراعية...' : 'Analyzing field telemetry and preparing recommendation...'}</span>
+        <span>${I18N.currentLang === 'ar' ? 'جاري التحليل...' : 'Analyzing...'}</span>
       </div>
     `;
     body.appendChild(thinkingEl);
@@ -2213,13 +2279,12 @@ const App = {
     const botMsgEl = document.createElement('div');
     botMsgEl.className = 'ai-message bot';
     const replyText = res.success ? res.reply : (res.error || 'AI consultation currently unavailable. Please try again.');
-    
-    // Format response (support markdown bold and bullet points)
+    const isReplyAr = /[\u0600-\u06FF]/.test(replyText);
     const formattedReply = this.formatAIMarkdown(replyText);
 
     botMsgEl.innerHTML = `
       <div class="ai-msg-avatar bot-avatar">${Icons.bot}</div>
-      <div class="ai-msg-bubble">${formattedReply}</div>
+      <div class="ai-msg-bubble" dir="${isReplyAr ? 'rtl' : 'ltr'}" style="text-align: ${isReplyAr ? 'right' : 'left'};">${formattedReply}</div>
     `;
     body.appendChild(botMsgEl);
     body.scrollTop = body.scrollHeight;
@@ -2228,12 +2293,14 @@ const App = {
   formatAIMarkdown(text) {
     if (!text) return '';
     let escaped = this.escapeHtml(text);
-    // Replace **bold** with <strong>
-    escaped = escaped.replace(/\\*\\*(.*?)\\*\\*/g, '<strong>$1</strong>');
-    // Replace bullet points starting with * or -
-    escaped = escaped.replace(/(?:^|\n)[*-] (.*?)(?=\n|$)/g, '<div style="margin: 4px 0 4px 16px;">• $1</div>');
-    // Replace newlines with <br>
-    escaped = escaped.replace(/\\n\\n/g, '<div style="height: 8px;"></div>').replace(/\\n/g, '<br>');
+    // Bold **text**
+    escaped = escaped.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+    // Isolate mixed LTR technical units/brands so Arabic BiDi never scrambles
+    escaped = escaped.replace(/\b(PlantIQ|PIQ-\d+-\d+|pH\s*[:=]?\s*\d+(?:\.\d+)?|EC\s*[:=]?\s*\d+(?:\.\d+)?\s*(?:mS\/cm)?|\d+(?:\.\d+)?\s*(?:%|°C|mS\/cm|mg\/kg|kHz)|NPK)\b/gi, '<bdi class="ltr-token">$1</bdi>');
+    // Bullet lists
+    escaped = escaped.replace(/(?:^|\n)[*-]\s+(.*?)(?=\n|$)/g, '<div style="margin: 5px 0; padding-inline-start: 10px;">• $1</div>');
+    // Paragraph & line breaks
+    escaped = escaped.replace(/\n{2,}/g, '<div style="height: 8px;"></div>').replace(/\n/g, '<br>');
     return escaped;
   },
 
@@ -2646,8 +2713,21 @@ const App = {
       }
     }
 
+    const isSoilAr = I18N.currentLang === 'ar';
     container.innerHTML = `
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+      <div class="api-sync-banner">
+        <div style="display: inline-flex; align-items: center; gap: 8px;">
+          <span class="badge-dot" style="display: inline-block; background: #10B981;"></span>
+          <strong>${isSoilAr ? 'مصدر القراءات:' : 'Telemetry Source:'}</strong>
+          <span class="ltr-token" style="font-weight: 700; color: var(--primary);">PIQ-2026-001</span>
+          <span style="color: var(--text-muted);">${isSoilAr ? '• مستلمة عبر IoT API' : '• Live via IoT API'}</span>
+        </div>
+        <button class="btn btn-sm btn-secondary" onclick="App.navigate('iot-guide')" style="padding: 4px 10px; font-size: 0.76rem;">
+          ${Icons.zap || Icons.activity} ${isSoilAr ? 'روابط API للجهاز' : 'Device API'}
+        </button>
+      </div>
+
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px;">
         <div>
           <h2 style="font-size: 1.75rem; font-weight: 800;" data-i18n="soil_title">${I18N.t('soil_title')}</h2>
           <p style="color: var(--text-muted); font-size: 0.9rem;" data-i18n="soil_sub">${I18N.t('soil_sub')}</p>
@@ -3037,9 +3117,32 @@ const App = {
 
     const histRes = await API.plantHealth.getHistory();
     const history = histRes.history || [];
+    const isSoilAr = I18N.currentLang === 'ar';
+    const latestScan = history[0] || {};
+    const dispImg = latestScan.image_url || '/assets/leaves/early_blight_sample.jpg';
+    const dispDisease = latestScan.disease_name
+      ? (isSoilAr ? I18N.translateDisease(latestScan.disease_name) : latestScan.disease_name)
+      : (isSoilAr ? 'اللفحة المبكرة' : 'Early Blight');
+    const dispSci = latestScan.scientific_name || 'Alternaria solani';
+    const dispConf = latestScan.confidence ? `${Math.round(latestScan.confidence)}%` : '94%';
+    const dispRec = latestScan.recommendation || (isSoilAr
+      ? 'تقليل مستوى التسميد، إزالة الأوراق المصابة، وسقاية جذور النبتة لمدة 3 أيام.'
+      : 'Reduce fertilizer level, prune affected leaves, and water plant roots for 3 days.');
 
     container.innerHTML = `
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+      <div class="api-sync-banner">
+        <div style="display: inline-flex; align-items: center; gap: 8px;">
+          <span class="badge-dot" style="display: inline-block; background: #10B981;"></span>
+          <strong>${isSoilAr ? 'كاميرا تشخيص النبات:' : 'Plant AI Camera:'}</strong>
+          <span class="ltr-token" style="font-weight: 700; color: var(--primary);">PIQ-2026-001</span>
+          <span style="color: var(--text-muted);">${isSoilAr ? '• الصور والتشخيص عبر API' : '• Images & Diagnosis via API'}</span>
+        </div>
+        <button class="btn btn-sm btn-secondary" onclick="App.renderScreen('plant-health')" style="padding: 4px 10px; font-size: 0.76rem;">
+          ${Icons.refresh} ${isSoilAr ? 'تحديث من الجهاز' : 'Sync Device'}
+        </button>
+      </div>
+
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px;">
         <div>
           <h2 style="font-size: 1.75rem; font-weight: 800;" data-i18n="disease_title">${I18N.t('disease_title')}</h2>
           <p style="color: var(--text-muted); font-size: 0.9rem;" data-i18n="disease_sub">${I18N.t('disease_sub')}</p>
@@ -3073,34 +3176,32 @@ const App = {
           </button>
         </div>
 
-        <!-- AI Diagnostic Result Card (Figure 6-13) -->
+        <!-- AI Diagnostic Result Card -->
         <div class="card" id="ai-result-card" style="padding: 0; overflow: hidden;">
           <div style="position: relative; height: 160px; background-color: #000;">
-            <img src="/assets/leaves/early_blight_sample.jpg" alt="Leaf Sample" style="width: 100%; height: 100%; object-fit: cover;" id="res-leaf-img">
+            <img src="${dispImg}" alt="Leaf Sample" style="width: 100%; height: 100%; object-fit: cover;" id="res-leaf-img">
             <span class="badge badge-critical" style="position: absolute; bottom: 12px; inset-inline-start: 12px;" data-i18n="disease_detected">${I18N.t('disease_detected')}</span>
           </div>
 
           <div style="padding: 20px;">
             <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px;">
               <div>
-                <h3 style="font-size: 1.4rem; font-weight: 800;" id="res-disease-name">Early Blight</h3>
-                <div style="color: var(--text-muted); font-size: 0.88rem; font-style: italic;" id="res-scientific-name">Alternaria solani</div>
+                <h3 style="font-size: 1.35rem; font-weight: 800;" id="res-disease-name">${dispDisease}</h3>
+                <div style="color: var(--text-muted); font-size: 0.88rem; font-style: italic;" id="res-scientific-name"><span class="ltr-token">${dispSci}</span></div>
               </div>
               <div style="text-align: end;">
                 <div style="font-size: 0.75rem; color: var(--text-dim); text-transform: uppercase;" data-i18n="confidence">${I18N.t('confidence')}</div>
-                <div style="font-size: 1.8rem; font-weight: 800; color: #EF4444;" id="res-confidence">94%</div>
+                <div style="font-size: 1.8rem; font-weight: 800; color: #EF4444;" id="res-confidence"><span class="ltr-token">${dispConf}</span></div>
               </div>
             </div>
 
             <div style="background-color: var(--bg-surface-elevated); border-inline-start: 4px solid var(--primary); padding: 12px; border-radius: var(--radius-sm); margin-bottom: 16px;">
               <strong style="color: var(--primary); font-size: 0.85rem;" data-i18n="recommended_action">${I18N.t('recommended_action')}</strong>
-              <p style="font-size: 0.85rem; color: var(--text-main); margin-top: 4px; line-height: 1.5;" id="res-recommendation">
-                Apply copper-based fungicide immediately. Remove and destroy affected leaves. Avoid overhead watering to reduce foliage moisture.
-              </p>
+              <p style="font-size: 0.85rem; color: var(--text-main); margin-top: 4px; line-height: 1.5;" id="res-recommendation">${dispRec}</p>
             </div>
 
             <div style="display: flex; justify-content: space-between; align-items: center;">
-              <div style="font-size: 0.8rem; color: var(--text-dim);">Detected in Zone B - 2 hours ago</div>
+              <div style="font-size: 0.8rem; color: var(--text-dim);">${isSoilAr ? 'مستلم من كاميرا الجهاز PIQ-2026-001' : 'Captured by PIQ-2026-001'}</div>
               <button class="btn btn-sm btn-secondary" onclick="App.openLeafDiagnosticModal()" data-i18n="view_details">${I18N.t('view_details')}</button>
             </div>
           </div>
@@ -3356,10 +3457,32 @@ const App = {
 
     const res = await API.pest.getStatus();
     const st = res.cameras || [];
+    const cam0 = st[0] || {};
     const settings = res.settings || { auto_trigger: true, smart_pattern: true, sensitivity: 'MEDIUM' };
 
+    const isSoilAr = I18N.currentLang === 'ar';
+    const isAr = isSoilAr;
+    const sensLabel = isAr
+      ? (settings.sensitivity === 'HIGH' ? 'مرتفعة' : (settings.sensitivity === 'LOW' ? 'منخفضة' : 'متوسطة'))
+      : settings.sensitivity;
+    const detectedLabel = cam0.detected_object
+      ? `${isAr ? 'طائر مرصود' : 'Bird'} (${Math.round(cam0.confidence || 91)}%)`
+      : `${isAr ? 'طائر مرصود' : 'Bird'} (89%)`;
+
     container.innerHTML = `
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+      <div class="api-sync-banner">
+        <div style="display: inline-flex; align-items: center; gap: 8px;">
+          <span class="badge-dot" style="display: inline-block; background: #10B981;"></span>
+          <strong>${isSoilAr ? 'وحدة الردع الصوتي:' : 'Acoustic Deterrent:'}</strong>
+          <span class="ltr-token" style="font-weight: 700; color: var(--primary);">PIQ-2026-001</span>
+          <span style="color: var(--text-muted);">${isSoilAr ? '• ترددات فوق صوتية عبر API' : '• Ultrasonic API'}</span>
+        </div>
+        <button class="btn btn-sm btn-secondary" onclick="App.renderScreen('pest')" style="padding: 4px 10px; font-size: 0.76rem;">
+          ${Icons.refresh} ${isSoilAr ? 'تحديث من الجهاز' : 'Sync Device'}
+        </button>
+      </div>
+
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px;">
         <div>
           <h2 style="font-size: 1.75rem; font-weight: 800;" data-i18n="pest_title">${I18N.t('pest_title')}</h2>
           <p style="color: var(--text-muted); font-size: 0.9rem;" data-i18n="pest_sub">${I18N.t('pest_sub')}</p>
@@ -3370,23 +3493,21 @@ const App = {
         </div>
       </div>
 
-      <!-- Dual Camera Surveillance Grid (Figure 6-14) -->
+      <!-- Camera Surveillance Grid -->
       <div class="grid-half">
-        <!-- Camera 01 (Zone C with Bird Detection Bounding Box) -->
         <div class="card" style="padding: 14px;">
           <div class="camera-card">
-            <img src="/assets/pests/bird_camera_feed.jpg" alt="Cam 01 Feed" class="camera-feed-img">
+            <img src="/assets/pests/bird_camera_feed.jpg" alt="PIQ-2026-001 Bird Cam" class="camera-feed-img">
             <div class="camera-overlay-header">
-              <span class="live-pill">LIVE</span>
-              <span style="background: rgba(0,0,0,0.6); color: #FFF; font-size: 0.75rem; padding: 2px 8px; border-radius: var(--radius-sm); font-weight: 600;">Cam 01 - Zone C</span>
+              <span class="live-pill">${isAr ? 'بث API' : 'LIVE API'}</span>
+              <span class="ltr-token" style="background: rgba(0,0,0,0.6); color: #FFF; font-size: 0.75rem; padding: 2px 8px; border-radius: var(--radius-sm); font-weight: 600;">PIQ-2026-001 • Bird Cam</span>
             </div>
-            <!-- AI Bounding Box Overlay -->
             <div class="bounding-box-ai" style="top: 30%; left: 45%; width: 28%; height: 45%;">
-              <span class="bounding-box-label">Bird (89%)</span>
+              <span class="bounding-box-label">${detectedLabel}</span>
             </div>
           </div>
 
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 14px; padding-inline: 6px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 14px; padding-inline: 6px; flex-wrap: wrap; gap: 8px;">
             <div style="display: flex; align-items: center; gap: 10px;">
               <div class="kpi-icon-pill red" style="width: 36px; height: 36px;">${Icons.speaker}</div>
               <div>
@@ -3395,23 +3516,22 @@ const App = {
               </div>
             </div>
             <div style="display: flex; gap: 6px;">
-              <button class="btn btn-sm btn-secondary" onclick="App.openAcousticDeterrentModal('SN-305')" title="Tune Pattern">
+              <button class="btn btn-sm btn-secondary" onclick="App.openAcousticDeterrentModal('PIQ-2026-001')" title="Tune Pattern">
                 ${Icons.speaker}
               </button>
-              <button class="btn btn-sm btn-danger" onclick="App.stopAcousticDeterrent('SN-305')" id="btn-stop-sound" data-i18n="stop_sound">
+              <button class="btn btn-sm btn-danger" onclick="App.stopAcousticDeterrent('PIQ-2026-001')" id="btn-stop-sound" data-i18n="stop_sound">
                 ${Icons.speakerMute} ${I18N.t('stop_sound')}
               </button>
             </div>
           </div>
         </div>
 
-        <!-- Camera 02 (Zone A Normal Surveillance) -->
         <div class="card" style="padding: 14px;">
           <div class="camera-card">
-            <img src="/assets/pests/tomato_camera_feed.jpg" alt="Cam 02 Feed" class="camera-feed-img">
+            <img src="/assets/pests/tomato_camera_feed.jpg" alt="PIQ-2026-001 Canopy Cam" class="camera-feed-img">
             <div class="camera-overlay-header">
-              <span class="live-pill">LIVE</span>
-              <span style="background: rgba(0,0,0,0.6); color: #FFF; font-size: 0.75rem; padding: 2px 8px; border-radius: var(--radius-sm); font-weight: 600;">Cam 02 - Zone A</span>
+              <span class="live-pill">${isAr ? 'متصل' : 'LIVE'}</span>
+              <span class="ltr-token" style="background: rgba(0,0,0,0.6); color: #FFF; font-size: 0.75rem; padding: 2px 8px; border-radius: var(--radius-sm); font-weight: 600;">PIQ-2026-001 • Canopy Cam</span>
             </div>
           </div>
 
@@ -3423,7 +3543,7 @@ const App = {
                 <div style="font-size: 0.78rem; color: var(--text-dim);" data-i18n="standby">${I18N.t('standby')}</div>
               </div>
             </div>
-            <button class="btn btn-sm btn-primary" onclick="App.openAcousticDeterrentModal('SN-101')" data-i18n="test_sound">
+            <button class="btn btn-sm btn-primary" onclick="App.openAcousticDeterrentModal('PIQ-2026-001')" data-i18n="test_sound">
               ${Icons.speaker} ${I18N.t('test_sound')}
             </button>
           </div>
@@ -3458,7 +3578,7 @@ const App = {
             <div>
               <div style="display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 6px;">
                 <span data-i18n="sensitivity_level">${I18N.t('sensitivity_level')}</span>
-                <strong style="color: var(--primary);" id="sens-label">${settings.sensitivity}</strong>
+                <strong style="color: var(--primary);" id="sens-label">${sensLabel}</strong>
               </div>
               <input type="range" min="1" max="3" value="${settings.sensitivity === 'LOW' ? 1 : (settings.sensitivity === 'HIGH' ? 3 : 2)}" class="form-input" style="padding: 0;" onchange="App.handleSensitivityChange(this.value)">
               <div style="display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--text-dim); margin-top: 4px;">
@@ -3475,7 +3595,7 @@ const App = {
           <div class="card-header">
             <div>
               <div class="card-title" data-i18n="activity_heatmap">${I18N.t('activity_heatmap')}</div>
-              <div class="card-sub" style="color: #F59E0B;">High Activity: 06:00 - 08:00 AM</div>
+              <div class="card-sub" style="color: #F59E0B;">${isAr ? 'ذروة النشاط: 06:00 - 08:00 صباحاً' : 'High Activity: 06:00 - 08:00 AM'}</div>
             </div>
           </div>
 
@@ -3656,9 +3776,12 @@ const App = {
           <h2 style="font-size: 1.75rem; font-weight: 800; margin-bottom: 4px;" data-i18n="device_management_title">${I18N.t('device_management_title')}</h2>
           <p style="color: var(--text-muted); font-size: 0.9rem;" data-i18n="device_management_sub">${I18N.t('device_management_sub')}</p>
         </div>
-        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-          <button class="btn btn-primary" onclick="App.openAddDeviceModal()" style="display: flex; align-items: center; gap: 8px;">
-            ${Icons.plus} <span data-i18n="add_device_btn">${I18N.t('add_device_btn')}</span>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button class="btn btn-primary" onclick="App.navigate('pair-device')" style="display: flex; align-items: center; gap: 6px;">
+            ${Icons.plus} <span>${isAr ? 'ربط جهاز بالباركود' : 'Pair Device (QR)'}</span>
+          </button>
+          <button class="btn btn-secondary" onclick="App.navigate('iot-guide')" style="display: flex; align-items: center; gap: 6px;">
+            ${Icons.zap || Icons.activity} <span>${isAr ? 'تعليمات API للجهاز' : 'Device API Guide'}</span>
           </button>
           <button class="btn btn-secondary" onclick="App.renderScreen('devices')" data-i18n="refresh">
             ${Icons.refresh} ${I18N.t('refresh')}
@@ -3755,19 +3878,22 @@ const App = {
             <!-- Operations Actions Bar -->
             <div style="border-top: 1px solid var(--border-color); padding-top: 12px; margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center;">
               <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-                <button class="btn btn-sm btn-secondary" onclick="App.openDevicePingModal('${d.device_id}')" title="${I18N.t('ping_test')}">
+                <button class="btn btn-sm btn-secondary" onclick="App.openDevicePingModal('${d.device_id}')">
                   ${Icons.activity} <span>${I18N.t('ping_test')}</span>
                 </button>
-                <button class="btn btn-sm btn-secondary" onclick="App.openDeviceTelemetryModal('${d.device_id}')" title="${isAr ? 'عرض الحساسات والقراءات' : 'View Sensors'}">
+                <button class="btn btn-sm btn-secondary" onclick="App.openDeviceTelemetryModal('${d.device_id}')">
                   ${Icons.check} <span>${isAr ? 'الحساسات' : 'Sensors'}</span>
+                </button>
+                <button class="btn btn-sm btn-secondary" onclick="App.openDeviceQrModal('${d.device_id}')">
+                  ${Icons.camera} <span>${isAr ? 'باركود QR' : 'QR Label'}</span>
+                </button>
+                <button class="btn btn-sm btn-secondary" onclick="App.openChangeDevicePasswordModal('${d.device_id}')">
+                  ${Icons.lock || Icons.shield} <span>${isAr ? 'كلمة مرور الجهاز' : 'Device Password'}</span>
                 </button>
               </div>
               <div style="display: flex; gap: 6px;">
                 <button class="btn btn-sm btn-secondary" onclick="App.openEditDeviceModal('${d.device_id}')" title="${isAr ? 'تعديل الجهاز' : 'Edit Device'}" style="padding: 6px 10px;">
                   ${Icons.settings}
-                </button>
-                <button class="btn btn-sm btn-danger" onclick="App.promptDeleteDevice('${d.device_id}')" title="${isAr ? 'حذف الجهاز' : 'Delete Device'}" style="padding: 6px 10px;">
-                  ${Icons.trash}
                 </button>
               </div>
             </div>
@@ -5346,7 +5472,7 @@ const App = {
                   ${Icons.shield} ${isAr ? 'مرتبط بالسجل الأكاديمي' : 'Verified Student ID'}
                 </span>
               </div>
-              <input type="text" id="prof-university-id" class="form-input" value="${u.university_id}" readonly disabled style="background-color: var(--bg-surface-elevated); opacity: 0.85; cursor: not-allowed; border-color: var(--border-color); color: var(--text-muted); font-family: monospace;">
+              <input type="text" id="prof-university-id" dir="ltr" class="form-input" value="${u.university_id}" readonly disabled style="text-align: ${isAr ? 'right' : 'left'}; background-color: var(--bg-surface-elevated); opacity: 0.85; cursor: not-allowed; border-color: var(--border-color); color: var(--text-muted); font-family: monospace;">
             </div>
             ` : ''}
 
@@ -5358,7 +5484,7 @@ const App = {
                   ${Icons.shield} ${I18N.t('username_locked_hint')}
                 </span>
               </div>
-              <input type="text" id="prof-username" class="form-input" value="${u.username || ''}" readonly disabled style="background-color: var(--bg-surface-elevated); opacity: 0.85; cursor: not-allowed; border-color: var(--border-color); color: var(--text-muted);">
+              <input type="text" id="prof-username" dir="ltr" class="form-input" value="${u.username || ''}" readonly disabled style="text-align: ${isAr ? 'right' : 'left'}; background-color: var(--bg-surface-elevated); opacity: 0.85; cursor: not-allowed; border-color: var(--border-color); color: var(--text-muted);">
             </div>
 
             <!-- Email Address (Read-Only & Locked) -->
@@ -5369,7 +5495,7 @@ const App = {
                   ${Icons.shield} ${I18N.t('email_locked_hint')}
                 </span>
               </div>
-              <input type="email" id="prof-email" class="form-input" value="${u.email || ''}" readonly disabled style="background-color: var(--bg-surface-elevated); opacity: 0.85; cursor: not-allowed; border-color: var(--border-color); color: var(--text-muted);">
+              <input type="email" id="prof-email" dir="ltr" class="form-input" value="${u.email || ''}" readonly disabled style="text-align: ${isAr ? 'right' : 'left'}; background-color: var(--bg-surface-elevated); opacity: 0.85; cursor: not-allowed; border-color: var(--border-color); color: var(--text-muted);">
             </div>
 
             <!-- Phone Number (Empty by default until entered by user) -->
@@ -5461,6 +5587,362 @@ const App = {
   },
 
   // -------------------------------------------------------------
+  // DEVICE PAIRING SCREEN (Manual Serial + QR/Barcode Scan)
+  // -------------------------------------------------------------
+  renderPairDevice(container) {
+    const isAr = I18N.currentLang === 'ar';
+    container.innerHTML = `
+      <div class="pair-device-shell">
+        <div style="text-align: center;">
+          <div class="brand-icon-wrapper" style="width: 54px; height: 54px; margin: 0 auto 12px;">${Icons.devices}</div>
+          <h2 style="font-size: 1.4rem; font-weight: 800; margin-bottom: 4px;">${isAr ? 'ربط جهاز PlantIQ' : 'Pair PlantIQ Device'}</h2>
+          <p style="color: var(--text-muted); font-size: 0.88rem;">${isAr ? 'أدخل الرقم التسلسلي وكلمة مرور الجهاز للوصول لبياناته.' : 'Enter the device serial and password to access its data.'}</p>
+        </div>
+
+        <div class="pair-tabs">
+          <button type="button" class="pair-tab-btn active" id="pair-tab-manual" onclick="App.switchPairTab('manual')">${Icons.edit || ''} ${isAr ? 'إدخال يدوي' : 'Manual'}</button>
+          <button type="button" class="pair-tab-btn" id="pair-tab-scan" onclick="App.switchPairTab('scan')">${Icons.camera} ${isAr ? 'مسح الباركود' : 'Scan QR'}</button>
+        </div>
+
+        <div id="pair-scan-pane" style="display: none; margin-bottom: 14px;">
+          <div class="qr-scanner-box" id="qr-scanner-box">
+            <video id="qr-video" playsinline muted></video>
+            <div class="qr-scan-frame"></div>
+            <div class="qr-scan-laser"></div>
+          </div>
+          <div style="display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap;">
+            <button type="button" class="btn btn-primary" style="flex: 1;" onclick="App.startQrCamera()">${Icons.camera} ${isAr ? 'تشغيل الكاميرا' : 'Start Camera'}</button>
+            <button type="button" class="btn btn-secondary" style="flex: 1;" onclick="document.getElementById('qr-file-input').click()">${isAr ? 'رفع صورة الباركود' : 'Upload QR Image'}</button>
+            <input type="file" id="qr-file-input" accept="image/*" capture="environment" style="display: none;" onchange="App.scanQrFromFile(this)">
+          </div>
+          <div id="qr-scan-status" style="font-size: 0.8rem; color: var(--text-muted); margin-top: 8px; text-align: center;"></div>
+        </div>
+
+        <form id="pair-device-form">
+          <div class="form-group">
+            <label class="form-label">${isAr ? 'الرقم التسلسلي للجهاز' : 'Device Serial Number'}</label>
+            <input type="text" id="pair-serial" class="form-input" dir="ltr" placeholder="PIQ-2026-001" required autocomplete="off" style="text-transform: uppercase; text-align: ${isAr ? 'right' : 'left'};">
+          </div>
+          <div class="form-group">
+            <label class="form-label">${isAr ? 'كلمة مرور الجهاز' : 'Device Password'}</label>
+            <input type="password" id="pair-password" class="form-input" dir="ltr" placeholder="••••••••" required autocomplete="off">
+          </div>
+          <button type="submit" class="btn btn-primary" id="pair-submit-btn" style="width: 100%;">${isAr ? 'ربط الجهاز' : 'Pair Device'}</button>
+        </form>
+      </div>
+    `;
+
+    document.getElementById('pair-device-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const serial = document.getElementById('pair-serial').value.trim().toUpperCase();
+      const pwd = document.getElementById('pair-password').value.trim();
+      const btn = document.getElementById('pair-submit-btn');
+      btn.disabled = true;
+      btn.textContent = I18N.t('btn_loading');
+      const res = await API.devices.pair(serial, pwd);
+      btn.disabled = false;
+      btn.textContent = isAr ? 'ربط الجهاز' : 'Pair Device';
+      if (res.success) {
+        this.stopQrCamera();
+        this.currentUser = { ...this.currentUser, has_paired_device: true, paired_devices: res.paired_devices || [res.device_id] };
+        API.setCurrentUser(this.currentUser);
+        this.showToast(isAr ? 'تم ربط الجهاز بنجاح' : 'Device paired successfully', 'optimal');
+        this.navigate('dashboard');
+      } else {
+        this.showToast(isAr ? (res.error_ar || res.error || 'فشل الربط') : (res.error || 'Pairing failed'), 'critical');
+      }
+    });
+  },
+
+  switchPairTab(tab) {
+    const scan = tab === 'scan';
+    document.getElementById('pair-tab-manual').classList.toggle('active', !scan);
+    document.getElementById('pair-tab-scan').classList.toggle('active', scan);
+    document.getElementById('pair-scan-pane').style.display = scan ? 'block' : 'none';
+    if (scan) this.startQrCamera(); else this.stopQrCamera();
+  },
+
+  applyScannedCode(raw) {
+    const isAr = I18N.currentLang === 'ar';
+    let val = String(raw || '').trim();
+    if (val.toUpperCase().startsWith('PLANTIQ:')) val = val.split(':')[1] || '';
+    try { if (val.startsWith('{')) { const o = JSON.parse(val); val = o.device_id || o.serial || ''; } } catch (e) {}
+    const input = document.getElementById('pair-serial');
+    if (input && val) {
+      input.value = val.toUpperCase();
+      const st = document.getElementById('qr-scan-status');
+      if (st) st.textContent = isAr ? `تمت قراءة: ${val}` : `Scanned: ${val}`;
+      this.stopQrCamera();
+      this.switchPairTab('manual');
+      document.getElementById('pair-password').focus();
+      this.showToast(isAr ? 'تمت قراءة الباركود، أدخل كلمة المرور' : 'QR read. Enter the password.', 'optimal');
+    }
+  },
+
+  decodeQrFromCanvas(canvas) {
+    const ctx = canvas.getContext('2d');
+    const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    if (typeof window.jsQR === 'function') {
+      const code = window.jsQR(img.data, img.width, img.height);
+      return code ? code.data : null;
+    }
+    return null;
+  },
+
+  async startQrCamera() {
+    const isAr = I18N.currentLang === 'ar';
+    const st = document.getElementById('qr-scan-status');
+    const video = document.getElementById('qr-video');
+    if (!video) return;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      if (st) st.textContent = isAr ? 'الكاميرا غير مدعومة، استخدم رفع صورة.' : 'Camera not supported. Upload an image.';
+      return;
+    }
+    this.stopQrCamera();
+    try {
+      this._qrStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+      video.srcObject = this._qrStream;
+      await video.play();
+      if (st) st.textContent = isAr ? 'وجّه الكاميرا نحو باركود الجهاز...' : 'Point camera at the device QR...';
+      const detector = ('BarcodeDetector' in window) ? new window.BarcodeDetector({ formats: ['qr_code', 'code_128'] }) : null;
+      const canvas = document.createElement('canvas');
+      const tick = async () => {
+        if (!this._qrStream) return;
+        if (video.readyState === video.HAVE_ENOUGH_DATA) {
+          let found = null;
+          try {
+            if (detector) {
+              const codes = await detector.detect(video);
+              if (codes && codes.length) found = codes[0].rawValue;
+            } else {
+              canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+              canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+              found = this.decodeQrFromCanvas(canvas);
+            }
+          } catch (e) {}
+          if (found) { this.applyScannedCode(found); return; }
+        }
+        this._qrRaf = requestAnimationFrame(tick);
+      };
+      this._qrRaf = requestAnimationFrame(tick);
+    } catch (err) {
+      if (st) st.textContent = isAr ? 'تعذر فتح الكاميرا، استخدم رفع صورة.' : 'Camera unavailable. Upload an image.';
+    }
+  },
+
+  stopQrCamera() {
+    if (this._qrRaf) cancelAnimationFrame(this._qrRaf);
+    this._qrRaf = null;
+    if (this._qrStream) {
+      this._qrStream.getTracks().forEach(t => t.stop());
+      this._qrStream = null;
+    }
+  },
+
+  scanQrFromFile(input) {
+    const isAr = I18N.currentLang === 'ar';
+    if (!input.files || !input.files[0]) return;
+    const img = new Image();
+    img.onload = async () => {
+      let found = null;
+      try {
+        if ('BarcodeDetector' in window) {
+          const codes = await new window.BarcodeDetector({ formats: ['qr_code', 'code_128'] }).detect(img);
+          if (codes && codes.length) found = codes[0].rawValue;
+        }
+      } catch (e) {}
+      if (!found) {
+        const c = document.createElement('canvas');
+        c.width = img.naturalWidth; c.height = img.naturalHeight;
+        c.getContext('2d').drawImage(img, 0, 0);
+        found = this.decodeQrFromCanvas(c);
+      }
+      if (found) this.applyScannedCode(found);
+      else this.showToast(isAr ? 'لم يتم العثور على باركود في الصورة' : 'No QR code found in image', 'warning');
+      URL.revokeObjectURL(img.src);
+    };
+    img.src = URL.createObjectURL(input.files[0]);
+  },
+
+  openDeviceQrModal(deviceId) {
+    const isAr = I18N.currentLang === 'ar';
+    const payload = `PLANTIQ:${deviceId}`;
+    let qrHtml = `<div class="ltr-token" style="font-family: monospace; font-size: 1.1rem; padding: 20px;">${payload}</div>`;
+    try {
+      if (typeof window.qrcode === 'function') {
+        const qr = window.qrcode(0, 'M');
+        qr.addData(payload);
+        qr.make();
+        qrHtml = qr.createSvgTag({ cellSize: 6, margin: 2 });
+      }
+    } catch (e) {}
+    const box = document.getElementById('generic-modal-box');
+    box.innerHTML = `
+      <div class="modal-header">
+        <h3 class="modal-title">${isAr ? 'باركود الجهاز' : 'Device QR Label'}</h3>
+        <button class="modal-close-btn" onclick="document.getElementById('generic-modal').classList.remove('active')">&times;</button>
+      </div>
+      <div id="qr-print-area" style="text-align: center; padding: 10px 0;">
+        <div style="display: inline-block; background: #FFF; padding: 10px; border-radius: 12px; border: 1px solid var(--border-color);">${qrHtml}</div>
+        <div style="margin-top: 10px; font-weight: 800;" class="ltr-token">${deviceId}</div>
+        <div style="font-size: 0.8rem; color: var(--text-muted);">${isAr ? 'امسح الباركود من شاشة ربط الجهاز' : 'Scan from the Pair Device screen'}</div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" onclick="document.getElementById('generic-modal').classList.remove('active')">${isAr ? 'إغلاق' : 'Close'}</button>
+        <button class="btn btn-primary" onclick="App.printQrLabel()">${isAr ? 'طباعة' : 'Print'}</button>
+      </div>
+    `;
+    document.getElementById('generic-modal').classList.add('active');
+  },
+
+  printQrLabel() {
+    const area = document.getElementById('qr-print-area');
+    if (!area) return;
+    const w = window.open('', '_blank', 'width=420,height=520');
+    if (!w) return;
+    w.document.write(`<html><head><title>PlantIQ QR</title></head><body style="font-family: sans-serif; text-align: center; padding: 30px;">${area.innerHTML}</body></html>`);
+    w.document.close();
+    w.focus();
+    w.print();
+  },
+
+  openChangeDevicePasswordModal(deviceId) {
+    const isAr = I18N.currentLang === 'ar';
+    const box = document.getElementById('generic-modal-box');
+    box.innerHTML = `
+      <div class="modal-header">
+        <h3 class="modal-title">${isAr ? 'تغيير كلمة مرور الجهاز' : 'Change Device Password'}</h3>
+        <button class="modal-close-btn" onclick="document.getElementById('generic-modal').classList.remove('active')">&times;</button>
+      </div>
+      <form id="dev-pwd-form" style="margin-top: 10px;">
+        <div class="form-group">
+          <label class="form-label">${isAr ? 'كلمة المرور الحالية' : 'Current Password'}</label>
+          <input type="password" id="dev-pwd-current" class="form-input" dir="ltr" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">${isAr ? 'كلمة المرور الجديدة' : 'New Password'}</label>
+          <input type="password" id="dev-pwd-new" class="form-input" dir="ltr" minlength="4" required>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" onclick="document.getElementById('generic-modal').classList.remove('active')">${isAr ? 'إلغاء' : 'Cancel'}</button>
+          <button type="submit" class="btn btn-primary">${isAr ? 'حفظ' : 'Save'}</button>
+        </div>
+      </form>
+    `;
+    document.getElementById('generic-modal').classList.add('active');
+    document.getElementById('dev-pwd-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const res = await API.devices.changePairingPassword(
+        deviceId,
+        document.getElementById('dev-pwd-current').value.trim(),
+        document.getElementById('dev-pwd-new').value.trim()
+      );
+      if (res.success) {
+        document.getElementById('generic-modal').classList.remove('active');
+        this.showToast(isAr ? 'تم تحديث كلمة مرور الجهاز' : 'Device password updated', 'optimal');
+      } else {
+        this.showToast(isAr ? (res.error_ar || res.error) : res.error, 'critical');
+      }
+    });
+  },
+
+  // -------------------------------------------------------------
+  // IOT DEVICE API GUIDE SCREEN
+  // -------------------------------------------------------------
+  async renderIoTGuide(container) {
+    container.innerHTML = this.getLoadingHTML();
+    const isAr = I18N.currentLang === 'ar';
+    const cred = await API.iot.getCredentials();
+    const base = (cred && cred.online_base_url) || window.location.origin;
+    const key = (cred && cred.iot_api_key) || '';
+    const devId = (cred && cred.devices && cred.devices[0] && cred.devices[0].device_id) || 'PIQ-2026-001';
+    this._iotKey = key;
+
+    const ex = (o) => this.escapeHtml(JSON.stringify(o, null, 2));
+    const endpoints = [
+      { m: 'POST', p: '/api/iot/soil', t: isAr ? 'قراءات مقياس التربة' : 'Soil probe readings', b: { device_id: devId, moisture: 47.5, temperature: 26.8, ph: 6.6, ec: 1.65, nitrogen: 78, phosphorus: 61, potassium: 86, battery_level: 96 } },
+      { m: 'POST', p: '/api/iot/pest', t: isAr ? 'رصد طائر وتفعيل الردع الصوتي' : 'Bird detection & deterrent', b: { device_id: devId, pest_type: 'Bird (Sparrow Flock)', confidence: 92.4, threat_level: 'HIGH', sound_pattern: 'Pattern B (22.5 kHz)', duration_seconds: 15 } },
+      { m: 'POST', p: '/api/iot/plant-health', t: isAr ? 'صورة/تشخيص كاميرا النبات' : 'Plant camera diagnosis', b: { device_id: devId, plant_type: 'Tomato', image_base64: '<BASE64_JPEG>' } },
+      { m: 'POST', p: '/api/iot/heartbeat', t: isAr ? 'حالة الاتصال والبطارية' : 'Heartbeat & battery', b: { device_id: devId, status: 'ONLINE', battery_level: 96, signal_rssi: -56 } },
+      { m: 'GET', p: `/api/iot/status?device_id=${devId}`, t: isAr ? 'آخر بيانات محفوظة' : 'Latest saved data', b: null }
+    ];
+
+    container.innerHTML = `
+      <div style="margin-bottom: 18px;">
+        <h2 style="font-size: 1.6rem; font-weight: 800;">${I18N.t('nav_iot_guide')}</h2>
+        <p style="color: var(--text-muted); font-size: 0.88rem;">${isAr ? 'روابط إرسال بيانات الجهاز إلى قاعدة البيانات.' : 'Endpoints for sending device data to the database.'}</p>
+      </div>
+
+      <div class="card" style="margin-bottom: 18px;">
+        <div class="card-title" style="margin-bottom: 12px;">${isAr ? 'بيانات المصادقة' : 'Authentication'}</div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; font-size: 0.85rem;">
+          <div><div style="color: var(--text-dim); font-size: 0.75rem;">Base URL</div><code class="ltr-token" style="word-break: break-all;">${base}</code></div>
+          <div><div style="color: var(--text-dim); font-size: 0.75rem;">Header</div><code class="ltr-token">X-Device-Key</code></div>
+          <div><div style="color: var(--text-dim); font-size: 0.75rem;">${isAr ? 'الرقم التسلسلي' : 'Device ID'}</div><code class="ltr-token">${devId}</code></div>
+        </div>
+        <div style="margin-top: 14px;">
+          <div style="color: var(--text-dim); font-size: 0.75rem; margin-bottom: 4px;">${isAr ? 'مفتاح الجهاز' : 'Device Key'}</div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+            <input type="password" id="iot-key-field" class="form-input" dir="ltr" readonly value="${key}" style="flex: 1; min-width: 200px; font-family: monospace;">
+            <button class="btn btn-sm btn-secondary" onclick="const f=document.getElementById('iot-key-field'); f.type = f.type==='password' ? 'text' : 'password';">${isAr ? 'إظهار' : 'Show'}</button>
+            <button class="btn btn-sm btn-primary" onclick="App.copyText(App._iotKey)">${isAr ? 'نسخ' : 'Copy'}</button>
+          </div>
+        </div>
+      </div>
+
+      <div style="display: grid; gap: 14px;">
+        ${endpoints.map(e => `
+          <div class="card">
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+              <span class="badge ${e.m === 'GET' ? 'badge-info' : 'badge-optimal'}">${e.m}</span>
+              <code class="ltr-token" style="font-weight: 700; word-break: break-all;">${e.p}</code>
+              <span style="color: var(--text-muted); font-size: 0.82rem;">— ${e.t}</span>
+            </div>
+            ${e.b ? `<pre class="iot-code-pre">${ex(e.b)}</pre>` : ''}
+          </div>
+        `).join('')}
+
+        <div class="card">
+          <div class="card-title" style="margin-bottom: 6px;">cURL</div>
+          <pre class="iot-code-pre">curl -X POST "${base}/api/iot/soil" \\
+  -H "Content-Type: application/json" \\
+  -H "X-Device-Key: &lt;DEVICE_KEY&gt;" \\
+  -d '{"device_id":"${devId}","moisture":47.5,"ph":6.6,"ec":1.65,"nitrogen":78,"phosphorus":61,"potassium":86}'</pre>
+          <div style="display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap;">
+            <button class="btn btn-primary" id="iot-test-btn" onclick="App.runIoTTestSend('${devId}')">${Icons.zap || Icons.activity} ${isAr ? 'إرسال قراءة تجريبية الآن' : 'Send Test Reading'}</button>
+          </div>
+          <pre class="iot-code-pre" id="iot-test-result" style="display: none;"></pre>
+        </div>
+      </div>
+    `;
+  },
+
+  copyText(text) {
+    const isAr = I18N.currentLang === 'ar';
+    if (!text) return;
+    (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(
+      () => this.showToast(isAr ? 'تم النسخ' : 'Copied', 'optimal'),
+      () => this.showToast(isAr ? 'تعذر النسخ' : 'Copy failed', 'warning')
+    );
+  },
+
+  async runIoTTestSend(devId) {
+    const btn = document.getElementById('iot-test-btn');
+    const out = document.getElementById('iot-test-result');
+    if (btn) btn.disabled = true;
+    const r = (a, b) => +(a + Math.random() * (b - a)).toFixed(1);
+    const res = await API.iot.sendSoilTest({
+      device_id: devId, moisture: r(42, 55), temperature: r(24, 30), humidity: r(50, 65),
+      ph: r(6.3, 6.9), ec: r(1.4, 1.9), nitrogen: r(70, 85), phosphorus: r(56, 66), potassium: r(80, 92), battery_level: 96
+    });
+    if (btn) btn.disabled = false;
+    if (out) {
+      out.style.display = 'block';
+      out.textContent = JSON.stringify(res, null, 2);
+    }
+  },
+
+  // -------------------------------------------------------------
   // SCREEN 13: ADMIN DASHBOARD
   // -------------------------------------------------------------
   async renderAdminDashboard(container) {
@@ -5469,6 +5951,7 @@ const App = {
     const res = await API.admin.getStats();
     const st = res.stats || {};
 
+    const isAr = I18N.isArabic();
     container.innerHTML = `
       <div style="margin-bottom: 24px;">
         <h2 style="font-size: 1.75rem; font-weight: 800;" data-i18n="admin_dash_title">${I18N.t('admin_dash_title')}</h2>
@@ -5480,10 +5963,10 @@ const App = {
         <div class="kpi-card">
           <div class="kpi-card-top">
             <div class="kpi-icon-pill green">${Icons.users}</div>
-            <div class="kpi-trend up">${st.active_users} Active</div>
+            <div class="kpi-trend up">${st.active_users} ${isAr ? 'نشط' : 'Active'}</div>
           </div>
           <div>
-            <div class="kpi-value">${st.total_users || 2}</div>
+            <div class="kpi-value">${st.total_users || 7}</div>
             <div class="kpi-label" data-i18n="stat_total_users">${I18N.t('stat_total_users')}</div>
           </div>
         </div>
@@ -5491,10 +5974,10 @@ const App = {
         <div class="kpi-card">
           <div class="kpi-card-top">
             <div class="kpi-icon-pill blue">${Icons.devices}</div>
-            <div class="kpi-trend up">${st.online_devices} Online</div>
+            <div class="kpi-trend up">${st.online_devices} ${isAr ? 'متصل' : 'Online'}</div>
           </div>
           <div>
-            <div class="kpi-value">${st.total_devices || 5}</div>
+            <div class="kpi-value">${st.total_devices || 1}</div>
             <div class="kpi-label" data-i18n="stat_total_devices">${I18N.t('stat_total_devices')}</div>
           </div>
         </div>
@@ -5502,10 +5985,10 @@ const App = {
         <div class="kpi-card">
           <div class="kpi-card-top">
             <div class="kpi-icon-pill amber">${Icons.thermometer}</div>
-            <div class="kpi-trend neutral">9 Calibrated</div>
+            <div class="kpi-trend neutral">${st.total_sensors || 6} ${isAr ? 'معاير' : 'Calibrated'}</div>
           </div>
           <div>
-            <div class="kpi-value">${st.total_sensors || 9}</div>
+            <div class="kpi-value">${st.total_sensors || 6}</div>
             <div class="kpi-label" data-i18n="stat_total_sensors">${I18N.t('stat_total_sensors')}</div>
           </div>
         </div>
@@ -5513,7 +5996,7 @@ const App = {
         <div class="kpi-card">
           <div class="kpi-card-top">
             <div class="kpi-icon-pill red">${Icons.alerts}</div>
-            <div class="kpi-trend down">${st.critical_alerts} Critical</div>
+            <div class="kpi-trend down">${st.critical_alerts || 0} ${isAr ? 'حرج' : 'Critical'}</div>
           </div>
           <div>
             <div class="kpi-value">${st.active_alerts || 0}</div>
@@ -5526,28 +6009,28 @@ const App = {
       <div class="card">
         <div class="card-header">
           <div class="card-title" data-i18n="recent_audit_trail">${I18N.t('recent_audit_trail')}</div>
-          <button class="btn btn-sm btn-secondary" onclick="App.navigate('admin-logs')">View Full Audit Log</button>
+          <button class="btn btn-sm btn-secondary" onclick="App.navigate('admin-logs')">${isAr ? 'عرض السجل الكامل' : 'View Full Audit Log'}</button>
         </div>
 
         <div class="table-responsive">
           <table class="data-table">
             <thead>
               <tr>
-                <th>Admin / Actor</th>
-                <th>Action</th>
-                <th>Entity</th>
-                <th>Target ID</th>
-                <th>Timestamp</th>
+                <th>${isAr ? 'المستخدم' : 'Actor'}</th>
+                <th>${isAr ? 'الإجراء' : 'Action'}</th>
+                <th>${isAr ? 'العنصر' : 'Entity'}</th>
+                <th>${isAr ? 'المعرف' : 'Target ID'}</th>
+                <th>${isAr ? 'التوقيت' : 'Timestamp'}</th>
               </tr>
             </thead>
             <tbody>
               ${(st.recent_activity || []).map(a => `
                 <tr>
-                  <td><strong>${a.username}</strong> (${a.role})</td>
-                  <td><span class="badge badge-info">${a.action}</span></td>
-                  <td>${a.entity_type}</td>
-                  <td>${a.entity_id || '--'}</td>
-                  <td style="color: var(--text-dim);">${a.created_at ? a.created_at.substring(0, 19) : ''}</td>
+                  <td><strong class="ltr-token">${a.username}</strong> (${I18N.translateRole(a.role)})</td>
+                  <td><span class="badge badge-info"><span class="ltr-token">${a.action}</span></span></td>
+                  <td><span class="ltr-token">${a.entity_type}</span></td>
+                  <td><span class="ltr-token">${a.entity_id || '--'}</span></td>
+                  <td style="color: var(--text-dim);"><span class="ltr-token">${a.created_at ? new Date(a.created_at).toISOString().substring(0, 16).replace('T', ' ') : ''}</span></td>
                 </tr>
               `).join('')}
             </tbody>
@@ -5603,17 +6086,17 @@ const App = {
                 <tr>
                   <td>
                     <strong>${u.name}</strong>
-                    <div dir="ltr" style="font-size: 0.75rem; color: var(--text-dim); text-align: ${isAr ? 'right' : 'left'}; unicode-bidi: plaintext;">
-                      @${u.username}${u.university_id ? ` • ID: ${u.university_id}` : ''}
+                    <div style="font-size: 0.75rem; color: var(--text-dim);">
+                      <span class="ltr-token">@${u.username}${u.university_id ? ` • ID: ${u.university_id}` : ''}</span>
                     </div>
                   </td>
-                  <td dir="ltr" style="text-align: ${isAr ? 'right' : 'left'}; unicode-bidi: plaintext;">${u.email}</td>
+                  <td><span class="ltr-token">${u.email}</span></td>
                   <td>
                     <span class="badge ${u.role === 'ADMIN' ? 'badge-warning' : 'badge-info'}">${I18N.translateRole(u.role)}</span>
                     ${u.job_title ? `<div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">${u.job_title}</div>` : ''}
                   </td>
                   <td><span class="badge ${u.status === 'ACTIVE' ? 'badge-optimal' : 'badge-critical'}">${I18N.translateStatus(u.status)}</span></td>
-                  <td dir="ltr" style="color: var(--text-dim); text-align: ${isAr ? 'right' : 'left'};">${formatDateShort(u.created_at)}</td>
+                  <td style="color: var(--text-dim);"><span class="ltr-token">${formatDateShort(u.created_at)}</span></td>
                   <td>
                     <div style="display: flex; gap: 8px;">
                       <button class="btn btn-sm btn-secondary" onclick="App.openEditUserModal(${u.user_id})">
@@ -5811,11 +6294,24 @@ const App = {
     const res = await API.admin.listDevices();
     const devices = res.devices || [];
 
+    const isSoilAr = I18N.currentLang === 'ar';
     container.innerHTML = `
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+      <div class="api-sync-banner">
+        <div style="display: inline-flex; align-items: center; gap: 8px;">
+          <span class="badge-dot" style="display: inline-block; background: #10B981;"></span>
+          <strong>${isSoilAr ? 'مصدر القراءات:' : 'Telemetry Source:'}</strong>
+          <span class="ltr-token" style="font-weight: 700; color: var(--primary);">PIQ-2026-001</span>
+          <span style="color: var(--text-muted);">${isSoilAr ? '• مستلمة عبر IoT API' : '• Live via IoT API'}</span>
+        </div>
+        <button class="btn btn-sm btn-secondary" onclick="App.navigate('iot-guide')" style="padding: 4px 10px; font-size: 0.76rem;">
+          ${Icons.zap || Icons.activity} ${isSoilAr ? 'روابط API للجهاز' : 'Device API'}
+        </button>
+      </div>
+
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px;">
         <div>
           <h2 style="font-size: 1.75rem; font-weight: 800;" data-i18n="device_registry">${I18N.t('device_registry')}</h2>
-          <p style="color: var(--text-muted); font-size: 0.9rem;">Register, update firmware, and manage sensory edge hardware nodes.</p>
+          <p style="color: var(--text-muted); font-size: 0.9rem;">${isSoilAr ? 'إدارة الجهاز الميداني الموحد وحالة الاتصال والبرنامج الثابت.' : 'Manage field hardware node, firmware, and pairing security.'}</p>
         </div>
         <button class="btn btn-primary" onclick="App.openAddDeviceModal()" data-i18n="add_device_btn">
           ${Icons.plus} ${I18N.t('add_device_btn')}
@@ -5871,14 +6367,27 @@ const App = {
     const res = await API.admin.listSensors();
     const sensors = res.sensors || [];
 
+    const isSoilAr = I18N.currentLang === 'ar';
     container.innerHTML = `
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+      <div class="api-sync-banner">
+        <div style="display: inline-flex; align-items: center; gap: 8px;">
+          <span class="badge-dot" style="display: inline-block; background: #10B981;"></span>
+          <strong>${isSoilAr ? 'مصدر القراءات:' : 'Telemetry Source:'}</strong>
+          <span class="ltr-token" style="font-weight: 700; color: var(--primary);">PIQ-2026-001</span>
+          <span style="color: var(--text-muted);">${isSoilAr ? '• مستلمة عبر IoT API' : '• Live via IoT API'}</span>
+        </div>
+        <button class="btn btn-sm btn-secondary" onclick="App.navigate('iot-guide')" style="padding: 4px 10px; font-size: 0.76rem;">
+          ${Icons.zap || Icons.activity} ${isSoilAr ? 'روابط API للجهاز' : 'Device API'}
+        </button>
+      </div>
+
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px;">
         <div>
           <h2 style="font-size: 1.75rem; font-weight: 800;" data-i18n="sensor_calibration">${I18N.t('sensor_calibration')}</h2>
-          <p style="color: var(--text-muted); font-size: 0.9rem;">Calibrate zero-offsets, manage nodes, and configure alert thresholds.</p>
+          <p style="color: var(--text-muted); font-size: 0.9rem;">${isSoilAr ? 'معايرة الحساسات الموصولة بجهاز PIQ-2026-001 وضبط الحدود.' : 'Calibrate sensors and configure alert thresholds.'}</p>
         </div>
         <button class="btn btn-primary" onclick="App.openAddSensorModal()">
-          ${Icons.plus} Add Sensor
+          ${Icons.plus} ${isSoilAr ? 'إضافة حساس' : 'Add Sensor'}
         </button>
       </div>
 
@@ -5887,33 +6396,33 @@ const App = {
           <table class="data-table">
             <thead>
               <tr>
-                <th>Sensor</th>
-                <th>Device</th>
-                <th>Pin</th>
-                <th>Offset</th>
-                <th>Min Thresh</th>
-                <th>Max Thresh</th>
-                <th>Status</th>
-                <th>Actions</th>
+                <th>${isSoilAr ? 'الحساس' : 'Sensor'}</th>
+                <th>${isSoilAr ? 'الجهاز' : 'Device'}</th>
+                <th>${isSoilAr ? 'المنفذ' : 'Pin'}</th>
+                <th>${isSoilAr ? 'الإزاحة' : 'Offset'}</th>
+                <th>${isSoilAr ? 'الحد الأدنى' : 'Min'}</th>
+                <th>${isSoilAr ? 'الحد الأعلى' : 'Max'}</th>
+                <th>${isSoilAr ? 'الحالة' : 'Status'}</th>
+                <th>${isSoilAr ? 'إجراءات' : 'Actions'}</th>
               </tr>
             </thead>
             <tbody>
               ${sensors.map(s => `
                 <tr>
                   <td><strong>${s.sensor_name}</strong></td>
-                  <td>${s.device_id}</td>
-                  <td><code>${s.pin_assignment || 'A0'}</code></td>
+                  <td><span class="ltr-token">${s.device_id}</span></td>
+                  <td><code class="ltr-token">${s.pin_assignment || 'A0'}</code></td>
                   <td>${s.calibration_offset}</td>
-                  <td>${s.warning_threshold_min}</td>
-                  <td>${s.warning_threshold_max}</td>
-                  <td><span class="badge badge-optimal">${s.status}</span></td>
+                  <td>${s.warning_threshold_min ?? '--'}</td>
+                  <td>${s.warning_threshold_max ?? '--'}</td>
+                  <td><span class="badge badge-optimal">${I18N.translateStatus(s.status)}</span></td>
                   <td>
                     <div style="display: flex; gap: 6px;">
                       <button class="btn btn-sm btn-secondary" onclick="App.calibrateSensorPrompt(${s.sensor_id}, '${s.sensor_name}', ${s.calibration_offset})">
-                        Calibrate
+                        ${isSoilAr ? 'معايرة' : 'Calibrate'}
                       </button>
                       <button class="btn btn-sm btn-danger" onclick="App.deleteSensorConfirm(${s.sensor_id}, '${s.sensor_name}')">
-                        Delete
+                        ${isSoilAr ? 'حذف' : 'Delete'}
                       </button>
                     </div>
                   </td>
@@ -6032,28 +6541,41 @@ const App = {
     const crops = res.crops || [];
     const zones = res.zones || [];
 
+    const isSoilAr = I18N.currentLang === 'ar';
     container.innerHTML = `
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+      <div class="api-sync-banner">
+        <div style="display: inline-flex; align-items: center; gap: 8px;">
+          <span class="badge-dot" style="display: inline-block; background: #10B981;"></span>
+          <strong>${isSoilAr ? 'مصدر القراءات:' : 'Telemetry Source:'}</strong>
+          <span class="ltr-token" style="font-weight: 700; color: var(--primary);">PIQ-2026-001</span>
+          <span style="color: var(--text-muted);">${isSoilAr ? '• مستلمة عبر IoT API' : '• Live via IoT API'}</span>
+        </div>
+        <button class="btn btn-sm btn-secondary" onclick="App.navigate('iot-guide')" style="padding: 4px 10px; font-size: 0.76rem;">
+          ${Icons.zap || Icons.activity} ${isSoilAr ? 'روابط API للجهاز' : 'Device API'}
+        </button>
+      </div>
+
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px;">
         <div>
           <h2 style="font-size: 1.75rem; font-weight: 800;" data-i18n="crops_management">${I18N.t('crops_management')}</h2>
-          <p style="color: var(--text-muted); font-size: 0.9rem;">Configure agronomic crop baselines and field zone boundaries.</p>
+          <p style="color: var(--text-muted); font-size: 0.9rem;">${isSoilAr ? 'المعايير المرجعية لتوافق المحاصيل مع قراءات مسبار التربة.' : 'Configure agronomic crop baselines and suitability parameters.'}</p>
         </div>
       </div>
 
       <div class="card" style="margin-bottom: 24px;">
         <div class="card-header">
-          <div class="card-title">Agronomic Crop Baselines</div>
+          <div class="card-title">${isSoilAr ? 'ملفات المحاصيل الزراعية المعتمدة' : 'Agronomic Crop Baselines'}</div>
         </div>
         <div class="table-responsive">
           <table class="data-table">
             <thead>
               <tr>
-                <th>Crop</th>
-                <th>Scientific Name</th>
-                <th>Opt. Moisture</th>
-                <th>Opt. Temp</th>
-                <th>Target NPK</th>
-                <th>Actions</th>
+                <th>${isSoilAr ? 'المحصول' : 'Crop'}</th>
+                <th>${isSoilAr ? 'الاسم العلمي' : 'Scientific Name'}</th>
+                <th>${isSoilAr ? 'الرطوبة المثلى' : 'Opt. Moisture'}</th>
+                <th>${isSoilAr ? 'الحرارة المثلى' : 'Opt. Temp'}</th>
+                <th>${isSoilAr ? 'عناصر NPK' : 'Target NPK'}</th>
+                <th>${isSoilAr ? 'إجراءات' : 'Actions'}</th>
               </tr>
             </thead>
             <tbody>
@@ -6098,11 +6620,12 @@ const App = {
 
     const res = await API.admin.getAuditLogs();
     const logs = res.logs || [];
+    const isAr = I18N.isArabic();
 
     container.innerHTML = `
       <div style="margin-bottom: 24px;">
         <h2 style="font-size: 1.75rem; font-weight: 800;" data-i18n="audit_logs_title">${I18N.t('audit_logs_title')}</h2>
-        <p style="color: var(--text-muted); font-size: 0.9rem;">Traceable administrative operations and security event trail.</p>
+        <p style="color: var(--text-muted); font-size: 0.9rem;">${isAr ? 'سجل العمليات الإدارية وأحداث الأمان وربط الأجهزة.' : 'Traceable administrative operations and security event trail.'}</p>
       </div>
 
       <div class="card">
@@ -6110,25 +6633,25 @@ const App = {
           <table class="data-table">
             <thead>
               <tr>
-                <th>Log ID</th>
-                <th>Actor</th>
-                <th>Action</th>
-                <th>Entity</th>
-                <th>Target ID</th>
-                <th>IP Address</th>
-                <th>Timestamp</th>
+                <th>#</th>
+                <th>${isAr ? 'المستخدم' : 'Actor'}</th>
+                <th>${isAr ? 'الإجراء' : 'Action'}</th>
+                <th>${isAr ? 'العنصر' : 'Entity'}</th>
+                <th>${isAr ? 'المعرف' : 'Target ID'}</th>
+                <th>IP</th>
+                <th>${isAr ? 'التوقيت' : 'Timestamp'}</th>
               </tr>
             </thead>
             <tbody>
               ${logs.map(l => `
                 <tr>
-                  <td>#${l.log_id}</td>
-                  <td><strong>${l.username}</strong> (${l.role})</td>
-                  <td><span class="badge badge-info">${l.action}</span></td>
-                  <td>${l.entity_type}</td>
-                  <td>${l.entity_id || '--'}</td>
-                  <td><code>${l.ip_address || '127.0.0.1'}</code></td>
-                  <td style="color: var(--text-dim);">${l.created_at ? l.created_at.substring(0, 19) : ''}</td>
+                  <td><span class="ltr-token">#${l.log_id}</span></td>
+                  <td><strong class="ltr-token">${l.username}</strong> (${I18N.translateRole(l.role)})</td>
+                  <td><span class="badge badge-info"><span class="ltr-token">${l.action}</span></span></td>
+                  <td><span class="ltr-token">${l.entity_type}</span></td>
+                  <td><span class="ltr-token">${l.entity_id || '--'}</span></td>
+                  <td><code class="ltr-token">${l.ip_address || '127.0.0.1'}</code></td>
+                  <td style="color: var(--text-dim);"><span class="ltr-token">${l.created_at ? new Date(l.created_at).toISOString().substring(0, 16).replace('T', ' ') : ''}</span></td>
                 </tr>
               `).join('')}
             </tbody>
@@ -6148,11 +6671,12 @@ const App = {
     const settings = res.settings || [];
     const sMap = {};
     settings.forEach(s => { sMap[s.setting_key] = s.setting_value; });
+    const isAr = I18N.isArabic();
 
     container.innerHTML = `
       <div style="margin-bottom: 24px;">
         <h2 style="font-size: 1.75rem; font-weight: 800;" data-i18n="system_settings_title">${I18N.t('system_settings_title')}</h2>
-        <p style="color: var(--text-muted); font-size: 0.9rem;">Platform runtime parameters, master switches, and data ingestion modes.</p>
+        <p style="color: var(--text-muted); font-size: 0.9rem;">${isAr ? 'ضبط معاملات استلام قراءات الحساسات وحدود التنبيه.' : 'Platform runtime parameters and alert thresholds.'}</p>
       </div>
 
       <div class="card" style="max-width: 680px;">
@@ -6166,17 +6690,17 @@ const App = {
           </div>
 
           <div class="form-group">
-            <label class="form-label">Sensor Polling Frequency (Seconds)</label>
+            <label class="form-label">${isAr ? 'معدل تحديث الحساسات (بالثواني)' : 'Sensor Polling Frequency (Seconds)'}</label>
             <input type="number" id="adm-poll-interval" class="form-input" value="${sMap['sensor_poll_interval_seconds'] || 30}">
           </div>
 
           <div class="form-group">
-            <label class="form-label">Drought Moisture Alert Threshold (%)</label>
+            <label class="form-label">${isAr ? 'حد تنبيه جفاف التربة (%)' : 'Soil Dryness Alert Threshold (%)'}</label>
             <input type="number" step="0.1" id="adm-moisture-thresh" class="form-input" value="${sMap['moisture_alert_threshold'] || 30.0}">
           </div>
 
           <div class="form-group">
-            <label class="form-label">High Temperature Alert Threshold (°C)</label>
+            <label class="form-label">${isAr ? 'حد تنبيه ارتفاع الحرارة (°C)' : 'High Temperature Alert Threshold (°C)'}</label>
             <input type="number" step="0.1" id="adm-temp-thresh" class="form-input" value="${sMap['temperature_alert_threshold'] || 32.0}">
           </div>
 

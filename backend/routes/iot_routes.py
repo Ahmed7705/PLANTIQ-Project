@@ -53,7 +53,15 @@ def iot_auth_required(f):
             # Check if bearer_val is a valid web user JWT first
             jwt_payload = decode_token(bearer_val)
             if jwt_payload and jwt_payload.get('user_id'):
-                return f(*args, **kwargs)
+                from backend.auth_utils import get_user_paired_devices
+                if jwt_payload.get('role') == 'ADMIN' or get_user_paired_devices(jwt_payload['user_id']):
+                    return f(*args, **kwargs)
+                return jsonify({
+                    "success": False,
+                    "requires_device_pairing": True,
+                    "error": "Pair a device first.",
+                    "error_ar": "يرجى ربط الجهاز أولاً."
+                }), 403
             provided = bearer_val
 
         if not provided:

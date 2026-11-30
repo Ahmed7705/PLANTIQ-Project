@@ -68,6 +68,19 @@ const API = {
       }
 
       if (response.status === 403) {
+        if (data && data.requires_device_pairing) {
+          const u = API.getCurrentUser();
+          if (u) {
+            u.has_paired_device = false;
+            u.paired_devices = [];
+            API.setCurrentUser(u);
+            if (window.App) window.App.currentUser = u;
+          }
+          if (window.App && window.App.currentScreen !== 'pair-device') {
+            window.App.navigate('pair-device');
+          }
+          return { success: false, requires_device_pairing: true, error: data.error_ar || data.error, status: 403 };
+        }
         if (window.App && typeof window.App.showToast === 'function') {
           window.App.showToast(data.error || 'Access Denied: 403 Forbidden.', 'critical');
         }
@@ -289,10 +302,22 @@ const API = {
     }
   },
 
-  // --- Device Management Endpoints ---
+  // --- Device Management & Pairing Endpoints ---
   devices: {
     async list() {
       return await API.request('/devices');
+    },
+    async pair(serialNumber, devicePassword) {
+      return await API.request('/devices/pair', {
+        method: 'POST',
+        body: JSON.stringify({ serial_number: serialNumber, device_password: devicePassword })
+      });
+    },
+    async changePairingPassword(deviceId, currentPassword, newPassword) {
+      return await API.request(`/devices/${encodeURIComponent(deviceId)}/pairing-password`, {
+        method: 'PUT',
+        body: JSON.stringify({ current_password: currentPassword, new_password: newPassword })
+      });
     },
     async getZones() {
       return await API.request('/devices/zones');
@@ -317,6 +342,22 @@ const API = {
     },
     async ping(id) {
       return await API.request(`/devices/${id}/ping`, { method: 'POST' });
+    }
+  },
+
+  // --- Online IoT Hardware Ingestion & Guide Endpoints ---
+  iot: {
+    async getCredentials() {
+      return await API.request('/iot/credentials');
+    },
+    async sendSoilTest(payload) {
+      return await API.request('/iot/soil', {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      });
+    },
+    async getDeviceStatus(deviceId = 'PIQ-2026-001') {
+      return await API.request(`/iot/status?device_id=${encodeURIComponent(deviceId)}`);
     }
   },
 
