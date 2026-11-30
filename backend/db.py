@@ -59,7 +59,7 @@ def _get_reusable_connection():
 
 
 def ensure_extended_user_columns():
-    """Lazily ensure university_id & job_title columns exist once per process (0 extra connections)."""
+    """Lazily ensure user & device pairing schema extensions exist once per process (0 extra connections)."""
     global _USER_COLS_CHECKED
     if _USER_COLS_CHECKED:
         return
@@ -74,6 +74,25 @@ def ensure_extended_user_columns():
                 cursor.execute("ALTER TABLE users ADD COLUMN university_id VARCHAR(20) NULL AFTER username")
             if "job_title" not in cols:
                 cursor.execute("ALTER TABLE users ADD COLUMN job_title VARCHAR(100) NULL AFTER role")
+
+            cursor.execute("SHOW COLUMNS FROM devices")
+            dcols = {row["Field"] for row in cursor.fetchall()}
+            if "pairing_password_hash" not in dcols:
+                cursor.execute("ALTER TABLE devices ADD COLUMN pairing_password_hash VARCHAR(255) NULL AFTER firmware_version")
+            if "qr_pairing_code" not in dcols:
+                cursor.execute("ALTER TABLE devices ADD COLUMN qr_pairing_code VARCHAR(120) NULL AFTER pairing_password_hash")
+
+            cursor.execute("""
+                CREATE TABLE IF NOT EXISTS user_devices (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT NOT NULL,
+                    device_id VARCHAR(50) NOT NULL,
+                    paired_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    UNIQUE KEY uq_user_device (user_id, device_id),
+                    FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
+                    FOREIGN KEY (device_id) REFERENCES devices(device_id) ON DELETE CASCADE
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+            """)
         _USER_COLS_CHECKED = True
 
 

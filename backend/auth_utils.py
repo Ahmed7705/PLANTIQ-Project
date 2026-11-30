@@ -57,8 +57,21 @@ def verify_token(token_str):
     except Exception:
         return None
 
+
+decode_token = verify_token
+
+
+def get_user_paired_devices(user_id):
+    """Returns list of device_ids paired with the given user_id."""
+    try:
+        rows = query_db("SELECT device_id FROM user_devices WHERE user_id = %s ORDER BY paired_at ASC", (user_id,))
+        return [r['device_id'] for r in rows]
+    except Exception:
+        return []
+
+
 def token_required(f):
-    """Middleware decorator: ensures valid token in header or cookie."""
+    """Middleware decorator: ensures valid token in header or cookie and enforces device pairing isolation."""
     @wraps(f)
     def decorated(*args, **kwargs):
         token = None
@@ -84,8 +97,10 @@ def token_required(f):
             )
             if not user or user['status'] != 'ACTIVE':
                 return jsonify({'success': False, 'error': 'Account inactive or not found.'}), 401
+            paired_ids = get_user_paired_devices(user['user_id'])
+            user['paired_devices'] = paired_ids
+            user['has_paired_device'] = len(paired_ids) > 0
         except Exception as db_err:
-            # If transient DB connection limit hits, allow read/AI routes using HMAC-verified token claims
             print(f"[Auth Fallback] Transient DB error during token lookup: {db_err}")
             user = {
                 'user_id': payload['user_id'],
@@ -98,10 +113,26 @@ def token_required(f):
                 'status': 'ACTIVE',
                 'preferred_language': 'ar',
                 'preferred_theme': 'light',
-                'avatar_url': None
+                'avatar_url': None,
+                'paired_devices': ['PIQ-2026-001'] if payload.get('role') == 'ADMIN' else [],
+                'has_paired_device': payload.get('role') == 'ADMIN'
             }
 
         g.current_user = user
+
+        # Enforce Device Pairing Data Isolation: unlinked accounts cannot access device telemetry/cameras/reports
+        if not user.get('has_paired_device') and user.get('role') != 'ADMIN':
+            req_path = request.path or ''
+            allowed_prefixes = ('/api/auth/', '/api/devices/pair', '/api/notifications', '/api/ai/chat', '/api/iot/')
+            is_allowed = any(req_path.startswith(p) for p in allowed_prefixes) or (req_path == '/api/devices' and request.method == 'GET')
+            if not is_allowed:
+                return jsonify({
+                    'success': False,
+                    'requires_device_pairing': True,
+                    'error': 'Please pair your PlantIQ device first to view field data.',
+                    'error_ar': 'يرجى ربط جهاز PlantIQ بحسابك أولاً للوصول إلى قراءات وصور الجهاز.'
+                }), 403
+
         return f(*args, **kwargs)
     return decorated
 

@@ -27,7 +27,7 @@ class Config:
     DB_WRITE_TIMEOUT = _env_int('DB_WRITE_TIMEOUT', 20)
     DB_SSL_CA = os.getenv('DB_SSL_CA', '').strip()
 
-    UPLOAD_FOLDER = os.path.join(BASE_DIR, 'uploads')
+    UPLOAD_FOLDER = '/tmp/plantiq_uploads' if os.getenv('VERCEL') else os.path.join(BASE_DIR, 'uploads')
     MAX_CONTENT_LENGTH = 16 * 1024 * 1024  # 16 MB max upload
     ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'webp'}
 

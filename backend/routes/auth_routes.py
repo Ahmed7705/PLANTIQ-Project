@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 from flask import Blueprint, request, jsonify, g, make_response
 from werkzeug.security import generate_password_hash, check_password_hash
 from backend.db import query_db, execute_db, ensure_extended_user_columns
-from backend.auth_utils import create_token, token_required, log_audit_event
+from backend.auth_utils import create_token, token_required, log_audit_event, get_user_paired_devices
 from backend.services.email_service import EmailService
 
 auth_bp = Blueprint('auth_bp', __name__)
@@ -49,6 +49,7 @@ def login():
     execute_db("UPDATE users SET last_login_at = NOW() WHERE user_id = %s", (user['user_id'],))
 
     token = create_token(user['user_id'], user['role'], user['username'])
+    paired_ids = get_user_paired_devices(user['user_id'])
 
     # Strip password hash before returning
     safe_user = {
@@ -62,7 +63,9 @@ def login():
         'job_title': user.get('job_title') or '',
         'preferred_language': user['preferred_language'],
         'preferred_theme': user['preferred_theme'],
-        'avatar_url': user['avatar_url']
+        'avatar_url': user['avatar_url'],
+        'paired_devices': paired_ids,
+        'has_paired_device': len(paired_ids) > 0
     }
 
     resp = make_response(jsonify({
@@ -81,13 +84,10 @@ def register():
     name = data.get('name', '').strip()
     email = data.get('email', '').strip()
     password = data.get('password', '')
-    role = data.get('role', 'USER').upper()
+    role = 'USER'
 
     if not username or not name or not email or not password:
         return jsonify({'success': False, 'error': 'All fields are required.'}), 400
-
-    if role not in ('USER', 'ADMIN'):
-        role = 'USER'
 
     # Check if username or email exists
     existing = query_db("SELECT user_id FROM users WHERE username = %s OR email = %s", (username, email), one=True)
@@ -155,6 +155,7 @@ def verify_email():
         print(f"[Auth] Welcome email dispatch error: {em_err}")
 
     token = create_token(user['user_id'], user['role'], user['username'])
+    paired_ids = get_user_paired_devices(user['user_id'])
     safe_user = {
         'user_id': user['user_id'],
         'username': user['username'],
@@ -166,7 +167,9 @@ def verify_email():
         'job_title': user.get('job_title') or '',
         'preferred_language': user['preferred_language'],
         'preferred_theme': user['preferred_theme'],
-        'avatar_url': user['avatar_url']
+        'avatar_url': user['avatar_url'],
+        'paired_devices': paired_ids,
+        'has_paired_device': len(paired_ids) > 0
     }
 
     resp = make_response(jsonify({
@@ -277,6 +280,10 @@ def get_current_user():
         SELECT user_id, username, university_id, name, email, role, job_title, phone, status, preferred_language, preferred_theme, avatar_url, last_login_at, created_at
         FROM users WHERE user_id = %s
     """, (g.current_user['user_id'],), one=True)
+    if user:
+        paired_ids = get_user_paired_devices(user['user_id'])
+        user['paired_devices'] = paired_ids
+        user['has_paired_device'] = len(paired_ids) > 0
     return jsonify({'success': True, 'user': user})
 
 @auth_bp.route('/profile', methods=['PUT'])

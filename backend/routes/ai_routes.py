@@ -1,4 +1,4 @@
-from flask import Blueprint, request, jsonify
+from flask import Blueprint, request, jsonify, g
 from backend.db import query_db
 from backend.auth_utils import token_required
 from backend.ai.gemini_client import GeminiService
@@ -34,15 +34,17 @@ def agronomist_chat():
         })
 
     latest_sensor = None
-    try:
-        latest_sensor = query_db("""
-            SELECT moisture_value as moisture, temperature, humidity, ph_level as ph,
-                   ec_salinity as ec, nitrogen, phosphorus, potassium, timestamp
-            FROM sensor_data
-            ORDER BY timestamp DESC LIMIT 1
-        """, one=True)
-    except Exception as db_err:
-        print(f"[AI Chat Sensor Lookup Fallback] {db_err}")
+    has_device = hasattr(g, 'current_user') and (g.current_user.get('has_paired_device') or g.current_user.get('role') == 'ADMIN')
+    if has_device:
+        try:
+            latest_sensor = query_db("""
+                SELECT moisture_value as moisture, temperature, humidity, ph_level as ph,
+                       ec_salinity as ec, nitrogen, phosphorus, potassium, timestamp
+                FROM sensor_data
+                ORDER BY timestamp DESC LIMIT 1
+            """, one=True)
+        except Exception as db_err:
+            print(f"[AI Chat Sensor Lookup Fallback] {db_err}")
 
     try:
         reply = GeminiService.agronomist_chat(message, sensor_context=latest_sensor)

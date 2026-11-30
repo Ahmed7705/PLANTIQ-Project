@@ -403,7 +403,11 @@ def admin_get_audit_logs():
 @admin_required
 def admin_get_settings():
     """Returns runtime configuration parameters."""
-    rows = query_db("SELECT * FROM system_settings ORDER BY setting_group ASC, setting_key ASC")
+    rows = query_db("""
+        SELECT * FROM system_settings
+        WHERE setting_key NOT IN ('gemini_runtime_key', 'iot_hardware_api_key')
+        ORDER BY setting_group ASC, setting_key ASC
+    """)
     return jsonify({'success': True, 'settings': rows})
 
 @admin_bp.route('/settings', methods=['PUT'])

@@ -1,27 +1,169 @@
+import json
 from flask import Blueprint, request, jsonify, g
+from werkzeug.security import generate_password_hash, check_password_hash
 from backend.db import query_db, execute_db
-from backend.auth_utils import token_required
+from backend.auth_utils import token_required, admin_required, log_audit_event
 from backend.hardware.bridge import HardwareBridge
 
 devices_bp = Blueprint('devices_bp', __name__)
 
+
+def _extract_serial_from_input(raw_code: str) -> str:
+    """Supports raw serial ('PIQ-2026-001'), QR URI ('PLANTIQ:PIQ-2026-001'), or JSON QR payload."""
+    val = (raw_code or '').strip()
+    if not val:
+        return ''
+    if val.startswith('{'):
+        try:
+            obj = json.loads(val)
+            return str(obj.get('device_id') or obj.get('serial') or '').strip()
+        except Exception:
+            pass
+    if val.upper().startswith('PLANTIQ:'):
+        parts = val.split(':')
+        if len(parts) >= 2:
+            return parts[1].strip()
+    return val
+
+
 @devices_bp.route('', methods=['GET'])
 @token_required
 def list_devices():
-    """Lists all agricultural hardware nodes with real connection diagnostics."""
+    """Lists only devices paired with the current user (prevents unlinked accounts from seeing team hardware)."""
+    uid = g.current_user['user_id']
     rows = query_db("""
         SELECT d.device_id, d.device_name, d.zone_id, z.zone_name, z.crop_type,
-               d.microcontroller_type, d.firmware_version,
+               d.microcontroller_type, d.firmware_version, d.qr_pairing_code,
                d.ip_address, d.status, d.is_simulated, d.battery_level, d.solar_charging,
                d.signal_rssi, d.last_heartbeat_at, d.installed_at,
                COUNT(s.sensor_id) as sensors_count
         FROM devices d
+        INNER JOIN user_devices ud ON d.device_id = ud.device_id AND ud.user_id = %s
         LEFT JOIN zones z ON d.zone_id = z.zone_id
         LEFT JOIN sensors s ON d.device_id = s.device_id
         GROUP BY d.device_id
         ORDER BY d.device_id ASC
-    """)
-    return jsonify({'success': True, 'devices': rows})
+    """, (uid,))
+    return jsonify({
+        'success': True,
+        'devices': rows,
+        'requires_device_pairing': len(rows) == 0
+    })
+
+
+@devices_bp.route('/pair', methods=['POST'])
+@token_required
+def pair_device_to_user():
+    """
+    Pairs a physical PlantIQ device to the logged-in user's account
+    using Serial Number (or scanned Barcode/QR) + Device Pairing Password.
+    """
+    data = request.get_json(silent=True) or {}
+    raw_serial = data.get('serial_number') or data.get('device_id') or data.get('qr_code') or ''
+    serial = _extract_serial_from_input(raw_serial)
+    password = (data.get('device_password') or data.get('password') or '').strip()
+
+    if not serial or not password:
+        return jsonify({
+            'success': False,
+            'error': 'Serial number and device password are required.',
+            'error_ar': 'يرجى إدخال الرقم التسلسلي للجهاز وكلمة مرور الربط.'
+        }), 400
+
+    device = query_db("""
+        SELECT device_id, device_name, pairing_password_hash, qr_pairing_code, status
+        FROM devices
+        WHERE device_id = %s OR qr_pairing_code = %s
+        LIMIT 1
+    """, (serial, raw_serial.strip()), one=True)
+
+    if not device:
+        return jsonify({
+            'success': False,
+            'error': 'Invalid device serial number or barcode.',
+            'error_ar': 'الرقم التسلسلي أو الباركود غير مسجل لأي جهاز فعلي.'
+        }), 404
+
+    stored_hash = device.get('pairing_password_hash')
+    if not stored_hash or not check_password_hash(stored_hash, password):
+        return jsonify({
+            'success': False,
+            'error': 'Incorrect device pairing password.',
+            'error_ar': 'كلمة مرور الجهاز غير صحيحة.'
+        }), 401
+
+    uid = g.current_user['user_id']
+    execute_db("""
+        INSERT IGNORE INTO user_devices (user_id, device_id)
+        VALUES (%s, %s)
+    """, (uid, device['device_id']))
+
+    log_audit_event('DEVICE_PAIRED', 'DEVICE', device['device_id'], {'user_id': uid})
+
+    paired_rows = query_db("SELECT device_id FROM user_devices WHERE user_id = %s", (uid,))
+    paired_ids = [r['device_id'] for r in paired_rows]
+
+    return jsonify({
+        'success': True,
+        'message': 'Device paired successfully.',
+        'message_ar': 'تم ربط الجهاز بحسابك بنجاح!',
+        'device_id': device['device_id'],
+        'device_name': device['device_name'],
+        'paired_devices': paired_ids,
+        'has_paired_device': True
+    })
+
+
+@devices_bp.route('/<device_id>/pairing-password', methods=['PUT'])
+@token_required
+def update_device_pairing_password(device_id):
+    """Allows a paired user/admin to change the device pairing password so unauthorized users cannot pair."""
+    uid = g.current_user['user_id']
+    is_paired = query_db(
+        "SELECT id FROM user_devices WHERE user_id = %s AND device_id = %s",
+        (uid, device_id), one=True
+    )
+    if not is_paired and g.current_user.get('role') != 'ADMIN':
+        return jsonify({'success': False, 'error': 'Access denied to this device.'}), 403
+
+    data = request.get_json(silent=True) or {}
+    current_pwd = (data.get('current_password') or '').strip()
+    new_pwd = (data.get('new_password') or '').strip()
+
+    if len(new_pwd) < 4:
+        return jsonify({
+            'success': False,
+            'error': 'New device password must be at least 4 characters.',
+            'error_ar': 'يجب ألا تقل كلمة مرور الجهاز الجديدة عن 4 خانات.'
+        }), 400
+
+    dev = query_db("SELECT pairing_password_hash FROM devices WHERE device_id = %s", (device_id,), one=True)
+    if not dev:
+        return jsonify({'success': False, 'error': 'Device not found.'}), 404
+
+    if dev.get('pairing_password_hash') and current_pwd:
+        if not check_password_hash(dev['pairing_password_hash'], current_pwd):
+            return jsonify({
+                'success': False,
+                'error': 'Current device password is incorrect.',
+                'error_ar': 'كلمة مرور الجهاز الحالية غير صحيحة.'
+            }), 400
+    elif dev.get('pairing_password_hash') and g.current_user.get('role') != 'ADMIN':
+        return jsonify({
+            'success': False,
+            'error': 'Current device password is required.',
+            'error_ar': 'يرجى إدخال كلمة مرور الجهاز الحالية.'
+        }), 400
+
+    new_hash = generate_password_hash(new_pwd)
+    execute_db("UPDATE devices SET pairing_password_hash = %s WHERE device_id = %s", (new_hash, device_id))
+    log_audit_event('DEVICE_PASSWORD_CHANGED', 'DEVICE', device_id, {'changed_by': uid})
+
+    return jsonify({
+        'success': True,
+        'message': 'Device pairing password updated.',
+        'message_ar': 'تم تحديث كلمة مرور ربط الجهاز بنجاح.'
+    })
 
 
 @devices_bp.route('/zones', methods=['GET'])
@@ -33,19 +175,16 @@ def list_device_zones():
 
 
 @devices_bp.route('', methods=['POST'])
-@token_required
+@admin_required
 def create_device():
-    """
-    Registers a new agricultural hardware device or IoT sensory node.
-    Accessible to authorized users (farmers, agronomists, admins).
-    """
+    """Registers a new agricultural hardware device (Admin only)."""
     data = request.get_json() or {}
     device_id = data.get('device_id', '').strip()
     device_name = data.get('device_name', '').strip()
     zone_id = data.get('zone_id', 1)
-    mcu = data.get('microcontroller_type', 'ESP32-S3 Wi-Fi / LoRa')
-    fw = data.get('firmware_version', 'v1.2.0')
-    is_sim = 1 if data.get('is_simulated') else 0
+    mcu = data.get('microcontroller_type', 'ESP32-S3 Edge AI + Sensors')
+    fw = data.get('firmware_version', 'v2.1.0')
+    pair_pwd = (data.get('pairing_password') or 'PIQ-2026').strip()
     solar = 1 if data.get('solar_charging', True) else 0
     battery = int(data.get('battery_level', 100))
 
@@ -56,38 +195,23 @@ def create_device():
     if existing:
         return jsonify({'success': False, 'error': f'Device ID {device_id} is already registered.'}), 409
 
-    user_id = g.current_user.get('user_id') if hasattr(g, 'current_user') and g.current_user else 1
+    user_id = g.current_user.get('user_id', 1)
+    pwd_hash = generate_password_hash(pair_pwd)
 
     execute_db("""
         INSERT INTO devices (
             device_id, device_name, zone_id, user_id, microcontroller_type,
-            firmware_version, status, is_simulated, battery_level, solar_charging,
+            firmware_version, pairing_password_hash, qr_pairing_code,
+            status, is_simulated, battery_level, solar_charging,
             signal_rssi, installed_at
-        ) VALUES (%s, %s, %s, %s, %s, %s, 'ONLINE', %s, %s, %s, -65, CURRENT_DATE)
-    """, (device_id, device_name, zone_id, user_id, mcu, fw, is_sim, battery, solar))
+        ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, 'ONLINE', 0, %s, %s, -58, CURRENT_DATE)
+    """, (device_id, device_name, zone_id, user_id, mcu, fw, pwd_hash, f"PLANTIQ:{device_id}", battery, solar))
 
-    # Auto-attach standard agricultural sensors
-    default_sensors = [
-        ('SOIL_MOISTURE', f'{device_name} - Moisture Probe', 'A0', 30.00, 80.00),
-        ('SOIL_PH', f'{device_name} - Glass pH Probe', 'A1', 5.50, 7.50),
-        ('TEMPERATURE_DHT22', f'{device_name} - Canopy Temp/Hum', 'D5', 15.00, 35.00),
-        ('SOIL_NPK', f'{device_name} - Modbus NPK Probe', 'RS485', 40.00, 120.00)
-    ]
-    for stype, sname, pin, wmin, wmax in default_sensors:
-        execute_db("""
-            INSERT INTO sensors (device_id, sensor_type, sensor_name, pin_assignment, calibration_offset, warning_threshold_min, warning_threshold_max, status)
-            VALUES (%s, %s, %s, %s, 0.00, %s, %s, 'OPERATIONAL')
-        """, (device_id, stype, sname, pin, wmin, wmax))
-
-    # Seed initial baseline telemetry reading
-    execute_db("""
-        INSERT INTO sensor_data (device_id, moisture_value, temperature, humidity, ph_level, ec_salinity, nitrogen, phosphorus, potassium, battery_level, is_simulated, timestamp)
-        VALUES (%s, 48.5, 27.2, 58.0, 6.6, 1.75, 75.0, 60.0, 88.0, %s, %s, NOW())
-    """, (device_id, battery, is_sim))
+    execute_db("INSERT IGNORE INTO user_devices (user_id, device_id) VALUES (%s, %s)", (user_id, device_id))
 
     return jsonify({
         'success': True,
-        'message': f'Device {device_id} registered successfully with active sensory suite.',
+        'message': f'Device {device_id} registered successfully.',
         'device_id': device_id
     }), 201
 
@@ -95,16 +219,20 @@ def create_device():
 @devices_bp.route('/<device_id>', methods=['GET'])
 @token_required
 def get_device_detail(device_id):
-    """Returns deep diagnostic breakdown of a specific hardware node and its sensors."""
+    """Returns diagnostic breakdown of a paired hardware node and its sensors."""
     device = query_db("""
-        SELECT d.*, z.zone_name, z.crop_type
+        SELECT d.device_id, d.device_name, d.zone_id, d.microcontroller_type,
+               d.firmware_version, d.qr_pairing_code, d.ip_address, d.mac_address,
+               d.status, d.battery_level, d.solar_charging, d.signal_rssi,
+               d.last_heartbeat_at, d.installed_at, z.zone_name, z.crop_type
         FROM devices d
+        INNER JOIN user_devices ud ON d.device_id = ud.device_id AND ud.user_id = %s
         LEFT JOIN zones z ON d.zone_id = z.zone_id
         WHERE d.device_id = %s
-    """, (device_id,), one=True)
+    """, (g.current_user['user_id'], device_id), one=True)
 
     if not device:
-        return jsonify({'success': False, 'error': 'Device not found'}), 404
+        return jsonify({'success': False, 'error': 'Device not found or not paired'}), 404
 
     sensors = query_db("SELECT * FROM sensors WHERE device_id = %s", (device_id,))
     latest_telemetry = query_db("""
@@ -129,7 +257,6 @@ def update_device(device_id):
     status = data.get('status')
     fw = data.get('firmware_version')
     mcu = data.get('microcontroller_type')
-    is_sim = 1 if data.get('is_simulated') else 0
 
     device = query_db("SELECT device_id FROM devices WHERE device_id = %s", (device_id,), one=True)
     if not device:
@@ -142,17 +269,17 @@ def update_device(device_id):
             status = COALESCE(%s, status),
             firmware_version = COALESCE(%s, firmware_version),
             microcontroller_type = COALESCE(%s, microcontroller_type),
-            is_simulated = %s
+            is_simulated = 0
         WHERE device_id = %s
-    """, (name, zone_id, status, fw, mcu, is_sim, device_id))
+    """, (name, zone_id, status, fw, mcu, device_id))
 
     return jsonify({'success': True, 'message': f'Device {device_id} updated successfully.'})
 
 
 @devices_bp.route('/<device_id>', methods=['DELETE'])
-@token_required
+@admin_required
 def delete_device(device_id):
-    """Removes a hardware device node and cascades related sensors and telemetry records."""
+    """Removes a hardware device node (Admin only)."""
     device = query_db("SELECT device_id FROM devices WHERE device_id = %s", (device_id,), one=True)
     if not device:
         return jsonify({'success': False, 'error': 'Device not found.'}), 404
@@ -163,6 +290,7 @@ def delete_device(device_id):
     execute_db("DELETE FROM images WHERE device_id = %s", (device_id,))
     execute_db("DELETE FROM sensor_data WHERE device_id = %s", (device_id,))
     execute_db("DELETE FROM sensors WHERE device_id = %s", (device_id,))
+    execute_db("DELETE FROM user_devices WHERE device_id = %s", (device_id,))
     execute_db("DELETE FROM devices WHERE device_id = %s", (device_id,))
 
     return jsonify({'success': True, 'message': f'Device {device_id} deleted successfully.'})
@@ -178,10 +306,6 @@ def ping_device(device_id):
 
 @devices_bp.route('/telemetry', methods=['POST'])
 def receive_telemetry():
-    """Hardware endpoint accepting JSON payload from microcontroller."""
-    data = request.get_json() or {}
-    try:
-        res = HardwareBridge.ingest_sensor_telemetry(data)
-        return jsonify(res), 201
-    except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 400
+    """Hardware endpoint accepting JSON payload from microcontroller (alias for /api/iot/soil)."""
+    from backend.routes.iot_routes import ingest_soil_probe
+    return ingest_soil_probe()

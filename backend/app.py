@@ -18,7 +18,7 @@ def create_app():
     def add_cors_headers(response):
         response.headers['Access-Control-Allow-Origin'] = '*'
         response.headers['Access-Control-Allow-Methods'] = 'GET, POST, PUT, DELETE, OPTIONS'
-        response.headers['Access-Control-Allow-Headers'] = 'Content-Type, Authorization'
+        response.headers['Access-Control-Allow-Headers'] = 'Content-Type, Authorization, X-Device-Key'
         response.headers['Access-Control-Allow-Credentials'] = 'true'
         return response
 
@@ -34,6 +34,7 @@ def create_app():
     from backend.routes.notifications_routes import notifications_bp
     from backend.routes.admin_routes import admin_bp
     from backend.routes.ai_routes import ai_bp
+    from backend.routes.iot_routes import iot_bp
 
     app.register_blueprint(auth_bp, url_prefix='/api/auth')
     app.register_blueprint(dashboard_bp, url_prefix='/api/dashboard')
@@ -46,6 +47,7 @@ def create_app():
     app.register_blueprint(notifications_bp, url_prefix='/api/notifications')
     app.register_blueprint(admin_bp, url_prefix='/api/admin')
     app.register_blueprint(ai_bp, url_prefix='/api/ai')
+    app.register_blueprint(iot_bp, url_prefix='/api/iot')
 
     # History route aliases
     @app.route('/api/history', methods=['GET'])
