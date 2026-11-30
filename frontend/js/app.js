@@ -4870,7 +4870,7 @@ const App = {
     const periodDisplay = isAr ? (r.period_ar || 'آخر 7 أيام') : (r.period || 'Past 7 Days');
 
     container.innerHTML = `
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 14px;">
+      <div class="reports-toolbar no-print" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 14px;">
         <div>
           <h2 style="font-size: 1.75rem; font-weight: 800;" data-i18n="reports_title">${I18N.t('reports_title')}</h2>
           <p style="color: var(--text-muted); font-size: 0.9rem;" data-i18n="reports_sub">${I18N.t('reports_sub')}</p>
@@ -4897,23 +4897,29 @@ const App = {
       </div>
 
       <!-- Main Overview Report Card -->
-      <div class="card" style="margin-bottom: 24px;">
-        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 16px; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
-          <div>
-            <h3 style="font-size: 1.35rem; font-weight: 800; color: var(--text-main); margin-bottom: 4px;">
-              ${I18N.t('agronomic_report_title')}
-            </h3>
-            <div style="color: var(--text-dim); font-size: 0.85rem; display: flex; gap: 12px; flex-wrap: wrap; align-items: center;">
-              <span><strong>${I18N.t('period')}:</strong> ${periodDisplay}</span>
-              <span>•</span>
-              <span><strong>${I18N.t('filter_zone_label')}:</strong> ${zoneDisplay}</span>
-              <span>•</span>
-              <span><strong>${I18N.t('generated_label')}:</strong> ${r.generated_at || new Date().toLocaleString()}</span>
+      <div class="card printable-inline-card" style="margin-bottom: 24px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid rgba(16, 185, 129, 0.28); padding-bottom: 16px; margin-bottom: 20px; flex-wrap: wrap; gap: 14px;">
+          <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap;">
+            <img src="/assets/branding/plantiq-logo-light.png" alt="PlantIQ" style="height: 40px; width: auto; object-fit: contain;">
+            <div>
+              <h3 style="font-size: 1.3rem; font-weight: 800; color: var(--text-main); margin-bottom: 4px;">
+                ${I18N.t('agronomic_report_title')}
+              </h3>
+              <div style="color: var(--text-dim); font-size: 0.84rem; display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+                <span><strong>${I18N.t('period')}:</strong> ${periodDisplay}</span>
+                <span>•</span>
+                <span><strong>${I18N.t('filter_zone_label')}:</strong> ${zoneDisplay}</span>
+                <span>•</span>
+                <span><strong>${isAr ? 'الجهاز:' : 'Device:'}</strong> <span class="ltr-token">PIQ-2026-001</span></span>
+              </div>
             </div>
           </div>
-          <div style="text-align: end;">
-            <div class="brand-name" style="font-size: 1.35rem; font-weight: 800; color: var(--primary);">Plant<span>IQ</span></div>
-            <div style="font-size: 0.78rem; color: var(--text-dim);">${I18N.t('academic_meta_dept')}</div>
+          <div style="display: flex; align-items: center; gap: 12px;">
+            <div style="text-align: end;">
+              <div style="font-size: 0.85rem; font-weight: 700; color: var(--text-main);">${isAr ? 'جامعة جازان' : 'Jazan University'}</div>
+              <div style="font-size: 0.76rem; color: var(--text-dim);">${I18N.t('academic_meta_dept')}</div>
+            </div>
+            <img src="/assets/branding/jazan_university_logo.png" alt="Jazan University" style="height: 44px; width: auto; object-fit: contain;">
           </div>
         </div>
 
@@ -5043,217 +5049,13 @@ const App = {
     const zoneId = this.activeReportZone || 'all';
 
     const modal = document.getElementById('generic-modal');
-    const box = document.getElementById('generic-modal-body');
-    if (!modal || !box) return;
-
-    box.innerHTML = `<div style="padding: 40px; text-align: center;">${this.getLoadingHTML()}</div>`;
-    modal.classList.add('active');
-
-    const res = await API.reports.generate(period, zoneId);
-    const r = res.report || {};
-    const s = r.soil_summary || {};
-    const recs = isAr ? (r.recommendations_ar || r.recommendations || []) : (r.recommendations || []);
-    const diseases = r.disease_summary || [];
-    const pests = r.pest_summary || [];
-
-    const zoneDisplay = isAr 
-      ? (r.zone_name_ar || (zoneId === 'all' ? 'كافة المناطق الزراعية' : `المنطقة ${zoneId}`))
-      : (r.zone_name || (zoneId === 'all' ? 'All Agricultural Zones' : `Zone ${zoneId}`));
-
-    const periodDisplay = isAr ? (r.period_ar || 'آخر 7 أيام') : (r.period || 'Past 7 Days');
-
-    box.innerHTML = `
-      <div class="modal-header" style="border-bottom: 1px solid #000000; padding-bottom: 12px;">
-        <div style="display: flex; align-items: center; gap: 8px;">
-          <h3 class="modal-title" style="font-family: 'Times New Roman', Times, serif; font-weight: bold; font-size: 14pt; color: #000000;">
-            ${isAr ? 'معاينة التقرير الزراعي الرسمي' : 'Official Agronomic Report Preview'}
-          </h3>
-        </div>
-        <button class="modal-close-btn" onclick="document.getElementById('generic-modal').classList.remove('active')">&times;</button>
-      </div>
-
-      <div class="printable-report-sheet" id="printable-academic-doc">
-        <!-- University Academic Header -->
-        <div class="report-header-banner">
-          <div>
-            <div style="font-size: 14pt; font-weight: bold;">
-              ${isAr ? 'جامعة جازان • كلية علوم الحاسب وتقنية المعلومات' : 'JAZAN UNIVERSITY • COLLEGE OF CS & IT'}
-            </div>
-            <div style="font-size: 12pt; margin-top: 4px;">
-              ${isAr ? 'قسم تقنية المعلومات • مشروع تخرج رقم 2486' : 'Department of Information Technology • Graduation Project 2486'}
-            </div>
-            <div style="font-size: 12pt; font-weight: bold; margin-top: 2px;">
-              ${isAr ? 'المشرف الأكاديمي: أ.د. علاء إبراهيم السوري' : 'Academic Supervisor: Prof. Dr. Alaa Ibrahim Elsouri'}
-            </div>
-          </div>
-          <div style="text-align: end;">
-            <div style="font-size: 16pt; font-weight: bold; letter-spacing: 0.5px;">PlantIQ</div>
-            <div style="font-size: 10pt;">Precision Agriculture System</div>
-            <div style="font-size: 10pt; margin-top: 4px;">${r.generated_at || new Date().toLocaleString()}</div>
-          </div>
-        </div>
-
-        <!-- Document Main Title -->
-        <h1 class="report-main-title" style="text-align: center; margin: 18px 0 10px 0;">
-          ${isAr ? 'تقرير تحليلات التربة والإنتاج الزراعي الذكي الميداني' : 'OFFICIAL AGRONOMIC TELEMETRY & SOIL HEALTH FIELD REPORT'}
-        </h1>
-        <div style="text-align: center; font-size: 11pt; margin-bottom: 20px;">
-          <strong>${isAr ? 'نطاق القياس:' : 'Coverage:'}</strong> ${zoneDisplay} &nbsp;|&nbsp; 
-          <strong>${isAr ? 'الفترة الزمنية:' : 'Timeframe:'}</strong> ${periodDisplay} (${r.date_range || ''}) &nbsp;|&nbsp; 
-          <strong>${isAr ? 'عدد القراءات المحللة:' : 'Readings Analyzed:'}</strong> ${s.total_readings || '120+'}
-        </div>
-
-        <!-- Telemetry Summary Table -->
-        <h2 class="report-sub-title">${isAr ? '1. القياسات الحقلية والمؤشرات الفيزيوكيميائية للتربة' : '1. Physical & Electrochemical Soil Telemetry'}</h2>
-        <table class="report-table">
-          <thead>
-            <tr>
-              <th>${isAr ? 'المؤشر البيئي' : 'Parameter'}</th>
-              <th>${isAr ? 'المتوسط المسجل' : 'Measured Mean'}</th>
-              <th>${isAr ? 'النطاق المرجعي' : 'Standard Baseline'}</th>
-              <th>${isAr ? 'الحالة والتقييم' : 'Agronomic Status'}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><strong>${isAr ? 'رطوبة التربة الحجمية (Moisture)' : 'Volumetric Soil Moisture'}</strong></td>
-              <td>${s.avg_moisture ?? 45}%</td>
-              <td>40% - 60%</td>
-              <td>${(s.avg_moisture || 45) >= 40 && (s.avg_moisture || 45) <= 60 ? (isAr ? 'مثالي ومتوازن' : 'Optimal Balance') : (isAr ? 'يحتاج متابعة وتوازن' : 'Monitor Soil Balance')}</td>
-            </tr>
-            <tr>
-              <td><strong>${isAr ? 'درجة حرارة التربة (Temperature)' : 'Soil Temperature'}</strong></td>
-              <td>${s.avg_temperature ?? 28}°C</td>
-              <td>20°C - 30°C</td>
-              <td>${(s.avg_temperature || 28) <= 30 ? (isAr ? 'ضمن الحدود الطبيعية' : 'Normal / Favorable') : (isAr ? 'مرتفع نسبياً' : 'Slightly High')}</td>
-            </tr>
-            <tr>
-              <td><strong>${isAr ? 'الرطوبة النسبية للجو (Air Humidity)' : 'Ambient Relative Humidity'}</strong></td>
-              <td>${s.avg_humidity ?? 62}%</td>
-              <td>50% - 75%</td>
-              <td>${isAr ? 'مناسب للنمو الخضري' : 'Vegetative Standard'}</td>
-            </tr>
-            <tr>
-              <td><strong>${isAr ? 'درجة حموضة التربة (Soil pH)' : 'Soil Reaction (pH)'}</strong></td>
-              <td>${s.avg_ph ?? 6.5}</td>
-              <td>6.0 - 7.5</td>
-              <td>${(s.avg_ph || 6.5) >= 6.0 && (s.avg_ph || 6.5) <= 7.5 ? (isAr ? 'متعادل ومثالي للامتصاص' : 'Neutral / Optimal Uptake') : (isAr ? 'خارج النطاق' : 'Out of Bounds')}</td>
-            </tr>
-            <tr>
-              <td><strong>${isAr ? 'الملوحة الكهربائية (Soil Salinity EC)' : 'Electrical Conductivity (EC)'}</strong></td>
-              <td>${s.avg_ec ?? 1.85} mS/cm</td>
-              <td>1.0 - 2.5 mS/cm</td>
-              <td>${(s.avg_ec || 1.85) <= 2.5 ? (isAr ? 'مستوى ملحي آمن' : 'Safe Salinity Level') : (isAr ? 'مرتفع - يحتاج تحسين التربة' : 'Elevated - Soil Amendment Needed')}</td>
-            </tr>
-            <tr>
-              <td><strong>${isAr ? 'النيتروجين المتاح (Available N)' : 'Available Nitrogen (N)'}</strong></td>
-              <td>${s.avg_nitrogen ?? 72} mg/kg</td>
-              <td>50 - 100 mg/kg</td>
-              <td>${isAr ? 'كافٍ للنمو الورقي' : 'Sufficient Foliar Nutrition'}</td>
-            </tr>
-            <tr>
-              <td><strong>${isAr ? 'الفوسفور المتاح (Available P)' : 'Available Phosphorus (P)'}</strong></td>
-              <td>${s.avg_phosphorus ?? 58} mg/kg</td>
-              <td>40 - 80 mg/kg</td>
-              <td>${isAr ? 'متوازن لنمو الجذور' : 'Balanced Root Vitality'}</td>
-            </tr>
-            <tr>
-              <td><strong>${isAr ? 'البوتاسيوم المتاح (Available K)' : 'Available Potassium (K)'}</strong></td>
-              <td>${s.avg_potassium ?? 85} mg/kg</td>
-              <td>60 - 120 mg/kg</td>
-              <td>${isAr ? 'ممتاز للمناعة وجودة الثمار' : 'Excellent Fruit Quality'}</td>
-            </tr>
-          </tbody>
-        </table>
-
-        <!-- Crop Protection & Detections -->
-        <h2 class="report-sub-title">${isAr ? '2. تقرير الحماية وسلامة المحصول والآفات' : '2. Crop Protection & Pathogen Diagnostics'}</h2>
-        <div class="report-body-text" style="margin-bottom: 12px;">
-          ${diseases.length > 0 ? `
-            <p><strong>${isAr ? 'الأمراض المرصودة عبر رؤية الحاسوب:' : 'Diagnosed Foliar Pathogens:'}</strong> 
-              ${diseases.map(d => `${d.disease_name} (${d.count} ${isAr ? 'حالة' : 'records'})`).join(', ')}.
-            </p>
-          ` : `
-            <p>${isAr ? 'لم يتم رصد أي تفشٍ لأمراض فطرية أو بكتيرية حرجة خلال هذه الفترة.' : 'No critical foliar blights or pathogen infestations recorded in this period.'}</p>
-          `}
-          ${pests.length > 0 ? `
-            <p><strong>${isAr ? 'نشاط الطيور والآفات:' : 'Avian & Pest Activity:'}</strong> 
-              ${pests.map(p => `${p.pest_type} (${p.count} ${isAr ? 'رصد ميداني' : 'events'})`).join(', ')}.
-            </p>
-          ` : `
-            <p>${isAr ? 'المكافحة الصوتية الأوتوماتيكية أبقت الحقل آمناً من أي اختراقات للطيور الضارة.' : 'Automated bio-acoustic deterrent maintained secure perimeter against bird intrusions.'}</p>
-          `}
-        </div>
-
-        <!-- Academic & Agronomic Action Recommendations -->
-        <h2 class="report-sub-title">${isAr ? '3. خطة التوصيات والإجراءات الزراعية المعتمدة' : '3. Agronomic Directives & Action Plan'}</h2>
-        <div class="report-body-text" style="margin-bottom: 24px;">
-          <ol style="padding-inline-start: 22px; margin: 0;">
-            ${recs.map(rec => `<li style="margin-bottom: 8px;">${rec}</li>`).join('')}
-          </ol>
-        </div>
-
-        <!-- Academic Signoff Footer -->
-        <div style="border-top: 1px solid #000000; padding-top: 14px; margin-top: 24px; display: flex; justify-content: space-between; font-size: 10pt;">
-          <div>
-            <div>${isAr ? 'مشروع تخرج رقم 2486 • كلية علوم الحاسب وتقنية المعلومات' : 'Graduation Project 2486 • College of CS & IT'}</div>
-            <div>${isAr ? 'جامعة جازان، المملكة العربية السعودية' : 'Jazan University, Kingdom of Saudi Arabia'}</div>
-          </div>
-          <div style="text-align: end;">
-            <div>${isAr ? 'اعتماد التوثيق الميداني الآلي' : 'Automated Agronomic Signoff'}</div>
-            <div style="font-weight: bold;">PlantIQ Autonomous Agricultural Engine</div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Action buttons (Hidden during actual printing via @media print) -->
-      <div style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 20px; border-top: 1px solid var(--border-color); padding-top: 16px;">
-        <button type="button" class="btn btn-secondary" onclick="document.getElementById('generic-modal').classList.remove('active')">
-          ${isAr ? 'إغلاق' : 'Close'}
-        </button>
-        <button type="button" class="btn btn-primary" onclick="window.print()" style="display: flex; align-items: center; gap: 6px;">
-          ${Icons.download} <span>${isAr ? 'طباعة المستند الرسمي (PDF / ورقي)' : 'Print Academic Document (PDF)'}</span>
-        </button>
-      </div>
-    `;
-  },
-
-  filterReportsPeriod(val) {
-    this.activeReportPeriod = val;
-    this.renderReports(document.getElementById('app-viewport'));
-  },
-
-  filterReportsZone(val) {
-    this.activeReportZone = val;
-    this.renderReports(document.getElementById('app-viewport'));
-  },
-
-  async exportReportCsv() {
-    const isAr = I18N.isArabic();
-    const period = this.activeReportPeriod || 'week';
-    const zoneId = this.activeReportZone || 'all';
-
-    try {
-      this.showToast(isAr ? 'جاري تجهيز وتنزيل ملف البيانات الزراعية...' : 'Generating and downloading telemetry CSV dataset...', 'info');
-      await API.reports.exportCsv(period, zoneId);
-      this.showToast(isAr ? 'تم تنزيل ملف CSV بنجاح.' : 'CSV dataset downloaded successfully.', 'optimal');
-    } catch (err) {
-      console.error(err);
-      this.showToast(isAr ? 'تعذر تصدير ملف CSV.' : 'Failed to export CSV dataset.', 'critical');
-    }
-  },
-
-  async openReportPrintModal() {
-    const isAr = I18N.isArabic();
-    const period = this.activeReportPeriod || 'week';
-    const zoneId = this.activeReportZone || 'all';
-
-    const modal = document.getElementById('generic-modal');
     const box = document.getElementById('generic-modal-box');
     if (!modal || !box) return;
 
+    box.classList.add('modal-wide-print');
     box.innerHTML = `<div style="padding: 40px; text-align: center;">${this.getLoadingHTML()}</div>`;
     modal.classList.add('active');
+    document.body.classList.add('printing-modal');
 
     const res = await API.reports.generate(period, zoneId);
     const r = res.report || {};
@@ -5269,33 +5071,39 @@ const App = {
     const periodDisplay = isAr ? (r.period_ar || 'آخر 7 أيام') : (r.period || 'Past 7 Days');
 
     box.innerHTML = `
-      <div class="modal-header" style="border-bottom: 1px solid #000000; padding-bottom: 12px;">
+      <div class="modal-header no-print" style="border-bottom: 1px solid var(--border-color); padding-bottom: 12px;">
         <div style="display: flex; align-items: center; gap: 8px;">
-          <h3 class="modal-title" style="font-family: 'Times New Roman', Times, serif; font-weight: bold; font-size: 14pt; color: #000000;">
+          <h3 class="modal-title" style="font-weight: 800; font-size: 1.15rem; color: var(--text-main);">
             ${isAr ? 'معاينة التقرير الزراعي الرسمي' : 'Official Agronomic Report Preview'}
           </h3>
         </div>
-        <button class="modal-close-btn" onclick="document.getElementById('generic-modal').classList.remove('active')">&times;</button>
+        <button class="modal-close-btn" onclick="App.closeReportPrintModal()">&times;</button>
       </div>
 
       <div class="printable-report-sheet" id="printable-academic-doc">
-        <!-- University Academic Header -->
+        <!-- Branded PlantIQ + Jazan University Header -->
         <div class="report-header-banner">
-          <div>
-            <div style="font-size: 14pt; font-weight: bold;">
-              ${isAr ? 'جامعة جازان • كلية علوم الحاسب وتقنية المعلومات' : 'JAZAN UNIVERSITY • COLLEGE OF CS & IT'}
-            </div>
-            <div style="font-size: 12pt; margin-top: 4px;">
-              ${isAr ? 'قسم تقنية المعلومات • مشروع تخرج رقم 2486' : 'Department of Information Technology • Graduation Project 2486'}
-            </div>
-            <div style="font-size: 12pt; font-weight: bold; margin-top: 2px;">
-              ${isAr ? 'المشرف الأكاديمي: أ.د. علاء إبراهيم السوري' : 'Academic Supervisor: Prof. Dr. Alaa Ibrahim Elsouri'}
+          <div class="report-brand-lockup">
+            <img src="/assets/branding/plantiq-logo-light.png" alt="PlantIQ" class="report-print-logo">
+            <div>
+              <div style="font-size: 11pt; font-weight: 800; color: #065F46;">
+                ${isAr ? 'منظومة PlantIQ للزراعة الذكية' : 'PlantIQ Smart Agriculture System'}
+              </div>
+              <div style="font-size: 9.5pt; color: #475569;">
+                ${isAr ? 'الجهاز الميداني:' : 'Field Device:'} <span class="ltr-token">PIQ-2026-001</span> • ${r.generated_at || new Date().toLocaleDateString()}
+              </div>
             </div>
           </div>
-          <div style="text-align: end;">
-            <div style="font-size: 16pt; font-weight: bold; letter-spacing: 0.5px;">PlantIQ</div>
-            <div style="font-size: 10pt;">Precision Agriculture System</div>
-            <div style="font-size: 10pt; margin-top: 4px;">${r.generated_at || new Date().toLocaleString()}</div>
+          <div class="report-brand-lockup" style="text-align: end;">
+            <div>
+              <div style="font-size: 10.5pt; font-weight: 800;">
+                ${isAr ? 'جامعة جازان • كلية علوم الحاسب وتقنية المعلومات' : 'JAZAN UNIVERSITY • COLLEGE OF CS & IT'}
+              </div>
+              <div style="font-size: 9.5pt; color: #475569;">
+                ${isAr ? 'قسم تقنية المعلومات • مشروع تخرج 2486' : 'Information Technology • Graduation Project 2486'}
+              </div>
+            </div>
+            <img src="/assets/branding/jazan_university_logo.png" alt="Jazan University" class="report-univ-logo">
           </div>
         </div>
 
@@ -5412,16 +5220,70 @@ const App = {
         </div>
       </div>
 
-      <!-- Action buttons (Hidden during actual printing via @media print) -->
-      <div style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 20px; border-top: 1px solid var(--border-color); padding-top: 16px;">
-        <button type="button" class="btn btn-secondary" onclick="document.getElementById('generic-modal').classList.remove('active')">
+      <!-- Action buttons (Hidden during actual printing) -->
+      <div class="modal-actions no-print" style="margin-top: 20px; border-top: 1px solid var(--border-color); padding-top: 16px;">
+        <button type="button" class="btn btn-secondary" onclick="App.closeReportPrintModal()">
           ${isAr ? 'إغلاق' : 'Close'}
         </button>
-        <button type="button" class="btn btn-primary" onclick="window.print()" style="display: flex; align-items: center; gap: 6px;">
+        <button type="button" class="btn btn-primary" onclick="App.printOfficialReport()" style="display: flex; align-items: center; gap: 6px;">
           ${Icons.download} <span>${isAr ? 'طباعة المستند الرسمي (PDF / ورقي)' : 'Print Academic Document (PDF)'}</span>
         </button>
       </div>
     `;
+  },
+
+  closeReportPrintModal() {
+    document.body.classList.remove('printing-modal');
+    const modal = document.getElementById('generic-modal');
+    const box = document.getElementById('generic-modal-box');
+    if (modal) modal.classList.remove('active');
+    if (box) box.classList.remove('modal-wide-print');
+  },
+
+  printOfficialReport() {
+    const sheet = document.getElementById('printable-academic-doc');
+    if (!sheet) { window.print(); return; }
+    const isAr = I18N.isArabic();
+    const origin = window.location.origin;
+    const htmlContent = sheet.outerHTML.replace(/src="\/assets\//g, `src="${origin}/assets/`);
+
+    const win = window.open('', '_blank', 'width=940,height=1050');
+    if (!win) {
+      window.print();
+      return;
+    }
+    win.document.write(`<!DOCTYPE html>
+<html lang="${isAr ? 'ar' : 'en'}" dir="${isAr ? 'rtl' : 'ltr'}">
+<head>
+  <meta charset="UTF-8">
+  <title>PlantIQ Official Agronomic Report</title>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    body { margin: 0; padding: 18px 24px; background: #FFF; color: #0F172A; font-family: 'Tajawal', 'Times New Roman', serif; }
+    .ltr-token { direction: ltr; unicode-bidi: isolate; display: inline-block; }
+    .printable-report-sheet { width: 100%; background: #FFF; }
+    .report-header-banner { border-bottom: 2px solid #059669; padding-bottom: 12px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+    .report-brand-lockup { display: flex; align-items: center; gap: 12px; }
+    .report-print-logo { height: 42px; width: auto; }
+    .report-univ-logo { height: 46px; width: auto; }
+    .report-main-title { font-size: 15pt; font-weight: 800; text-align: center; margin: 12px 0 8px 0; color: #0F172A; }
+    .report-sub-title { font-size: 12pt; font-weight: 800; color: #065F46; margin: 14px 0 8px 0; padding-inline-start: 8px; border-inline-start: 3px solid #10B981; }
+    .report-table { width: 100%; border-collapse: collapse; margin: 8px 0 14px 0; }
+    .report-table th, .report-table td { border: 1px solid #CBD5E1; padding: 7px 10px; text-align: start; font-size: 10.5pt; }
+    .report-table th { background: #ECFDF5; color: #065F46; font-weight: 700; }
+    .report-body-text { font-size: 10.5pt; line-height: 1.6; }
+    @page { size: A4 portrait; margin: 12mm 14mm; }
+  </style>
+</head>
+<body>
+  ${htmlContent}
+  <script>
+    window.onload = function() { setTimeout(function() { window.print(); }, 350); };
+  <\/script>
+</body>
+</html>`);
+    win.document.close();
   },
 
   // -------------------------------------------------------------
