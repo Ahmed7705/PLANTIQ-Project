@@ -1161,7 +1161,7 @@ body.rtl-mode .user-profile-trigger {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 16px 20px;
+  padding: 10px 16px;
   overflow-x: hidden;
   background-color: var(--bg-app);
 }
@@ -1491,7 +1491,69 @@ body.dark-mode .auth-studio-card {
 }
 
 .auth-register-card .auth-studio-form-panel {
-  padding: 28px 36px;
+  padding: 18px 28px;
+}
+
+.auth-name-row,
+.auth-credentials-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.auth-register-card .auth-brand-header {
+  margin: 0 auto 8px auto;
+}
+.auth-register-card .auth-brand-header .site-brand-logo {
+  height: 34px;
+}
+.auth-register-card .auth-header-pill {
+  margin-bottom: 6px;
+  padding: 3px 12px;
+  font-size: 0.74rem;
+}
+.auth-register-card .auth-creative-title {
+  font-size: 1.48rem;
+  margin-bottom: 2px;
+}
+.auth-register-card .auth-creative-sub {
+  font-size: 0.82rem;
+  margin-bottom: 10px;
+}
+.auth-register-card .auth-field-label {
+  font-size: 0.78rem;
+  margin-bottom: 3px;
+}
+.auth-register-card .auth-modern-input {
+  padding: 8px 12px;
+  padding-inline-start: 38px;
+  font-size: 0.86rem;
+  border-radius: 10px;
+}
+.auth-register-card .auth-role-card {
+  padding: 7px 6px;
+}
+.auth-register-card .auth-role-icon {
+  width: 30px;
+  height: 30px;
+  margin-bottom: 4px;
+}
+.auth-register-card .auth-role-icon svg {
+  width: 16px;
+  height: 16px;
+}
+.auth-register-card .auth-btn-primary-creative {
+  padding: 10px 20px;
+  margin-top: 8px;
+  font-size: 0.94rem;
+}
+.auth-register-card .auth-footer-switch {
+  margin-top: 10px;
+  font-size: 0.82rem;
+}
+.auth-register-card .auth-studio-visual {
+  min-height: 0;
 }
 
 .auth-form-inner {
