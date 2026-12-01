@@ -58,13 +58,20 @@ const API = {
       const data = await response.json().catch(() => ({}));
 
       if (response.status === 401) {
+        const msg = String(data?.error || '').toLowerCase();
+        const isActionPasswordError =
+          (endpoint === '/devices/pair' || endpoint === '/auth/password') &&
+          !msg.includes('token');
+        if (isActionPasswordError) {
+          return { ...data, success: false, error: data.error || 'Incorrect password.', status: 401 };
+        }
         // Invalidate session
         this.setToken(null);
         this.setCurrentUser(null);
         if (window.App && window.App.currentScreen !== 'login' && window.App.currentScreen !== 'landing') {
           window.App.navigate('login');
         }
-        return { success: false, error: data.error || 'Session expired. Please log in.' };
+        return { ...data, success: false, error: data.error || 'Session expired. Please log in.', status: 401 };
       }
 
       if (response.status === 403) {
