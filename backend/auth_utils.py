@@ -201,14 +201,76 @@ PERSONA_DEFAULTS = {
 }
 
 
+def _normalize_ar(text):
+    t = str(text or '').strip().lower()
+    for ch in ('أ', 'إ', 'آ'):
+        t = t.replace(ch, 'ا')
+    return t.replace('ى', 'ي').replace('ة', 'ه')
+
+
 def resolve_user_persona(role, job_title):
     """Map DB (role, job_title) into one of the 4 canonical PlantIQ user personas."""
     r = str(role or 'USER').upper().strip()
-    jt = str(job_title or '').strip().lower()
+    jt = _normalize_ar(job_title)
     if r == 'ADMIN':
-        if any(k in jt for k in ('iot', 'إنترنت الأشياء', 'hardware', 'هاردوير', 'عتاد')):
+        if any(k in jt for k in ('iot', 'انترنت الاشياء', 'انترنت', 'hardware', 'هاردوير', 'عتاد', 'حساس', 'مستشعر')):
             return 'iot_engineer'
         return 'system_director'
-    if any(k in jt for k in ('وقاية', 'plant protection', 'agronom', 'خبير', 'استشار')):
+    if any(k in jt for k in ('وقايه', 'وقاي', 'plant protection', 'agronom', 'خبير', 'استشار')):
         return 'plant_protection'
     return 'field_farmer'
+
+
+def persona_required(*allowed_personas):
+    """Decorator enforcing strict persona-level RBAC (plus pairing lock for non-ADMIN users)."""
+    def wrapper(f):
+        @wraps(f)
+        def decorated(*args, **kwargs):
+            token = None
+            auth_header = request.headers.get('Authorization')
+            if auth_header and auth_header.startswith('Bearer '):
+                token = auth_header.split(' ')[1]
+            elif 'plantiq_token' in request.cookies:
+                token = request.cookies.get('plantiq_token')
+
+            if not token:
+                return jsonify({'success': False, 'error': 'Authentication required.'}), 401
+
+            payload = verify_token(token)
+            if not payload:
+                return jsonify({'success': False, 'error': 'Invalid or expired token.'}), 401
+
+            ensure_extended_user_columns()
+            user = query_db(
+                "SELECT user_id, username, university_id, name, email, role, job_title, status, preferred_language, preferred_theme, avatar_url FROM users WHERE user_id = %s",
+                (payload['user_id'],),
+                one=True
+            )
+            if not user or user['status'] != 'ACTIVE':
+                return jsonify({'success': False, 'error': 'Account inactive or not found.'}), 403
+
+            paired_ids = get_user_paired_devices(user['user_id'])
+            user['paired_devices'] = paired_ids
+            user['has_paired_device'] = len(paired_ids) > 0
+            persona = resolve_user_persona(user.get('role'), user.get('job_title'))
+            user['persona'] = persona
+            g.current_user = user
+
+            if user.get('role') != 'ADMIN' and not user.get('has_paired_device'):
+                return jsonify({
+                    'success': False,
+                    'requires_device_pairing': True,
+                    'error': 'Please pair your PlantIQ device first to unlock system features.',
+                    'error_ar': 'يرجى ربط جهاز PlantIQ بحسابك أولاً لتفعيل خصائص المنظومة.'
+                }), 403
+
+            if persona not in allowed_personas:
+                return jsonify({
+                    'success': False,
+                    'error': 'Access Denied: 403 Forbidden. Your role is not authorized for this resource.',
+                    'error_ar': 'تم رفض الوصول: هذه الشاشة غير مصرح بها لدورك الوظيفي.'
+                }), 403
+
+            return f(*args, **kwargs)
+        return decorated
+    return wrapper

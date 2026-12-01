@@ -2,12 +2,12 @@ import json
 from flask import Blueprint, request, jsonify, g
 from werkzeug.security import generate_password_hash
 from backend.db import query_db, execute_db, ensure_extended_user_columns
-from backend.auth_utils import admin_required, log_audit_event, PERSONA_DEFAULTS, resolve_user_persona
+from backend.auth_utils import admin_required, persona_required, log_audit_event, PERSONA_DEFAULTS, resolve_user_persona
 
 admin_bp = Blueprint('admin_bp', __name__)
 
 @admin_bp.route('/stats', methods=['GET'])
-@admin_required
+@persona_required('system_director')
 def get_admin_stats():
     """Returns high-level enterprise system overview for Admin Dashboard."""
     # User counts
@@ -69,7 +69,7 @@ def get_admin_stats():
 # ----------------- USERS CRUD -----------------
 
 @admin_bp.route('/users', methods=['GET'])
-@admin_required
+@persona_required('system_director')
 def list_users():
     """Lists all users with role/status filters, search, and pagination."""
     ensure_extended_user_columns()
@@ -110,7 +110,7 @@ def list_users():
     })
 
 @admin_bp.route('/users', methods=['POST'])
-@admin_required
+@persona_required('system_director')
 def create_user():
     """Admin creates a new user."""
     data = request.get_json() or {}
@@ -146,7 +146,7 @@ def create_user():
     return jsonify({'success': True, 'message': 'User created successfully.', 'user_id': last_id}), 201
 
 @admin_bp.route('/users/<int:user_id>', methods=['PUT'])
-@admin_required
+@persona_required('system_director')
 def update_user(user_id):
     """Admin updates user details, role, or status."""
     data = request.get_json() or {}
@@ -183,7 +183,7 @@ def update_user(user_id):
     return jsonify({'success': True, 'message': 'User updated successfully.'})
 
 @admin_bp.route('/users/<int:user_id>', methods=['DELETE'])
-@admin_required
+@persona_required('system_director')
 def delete_user(user_id):
     """Admin deletes user with confirmation."""
     if user_id == g.current_user['user_id']:
@@ -196,7 +196,7 @@ def delete_user(user_id):
 # ----------------- DEVICES CRUD -----------------
 
 @admin_bp.route('/devices', methods=['GET'])
-@admin_required
+@persona_required('system_director', 'iot_engineer')
 def admin_list_devices():
     """Admin device registry list."""
     rows = query_db("""
@@ -212,7 +212,7 @@ def admin_list_devices():
     return jsonify({'success': True, 'devices': rows})
 
 @admin_bp.route('/devices', methods=['POST'])
-@admin_required
+@persona_required('system_director', 'iot_engineer')
 def admin_create_device():
     """Registers a new agricultural hardware node with pairing password and QR code."""
     data = request.get_json(silent=True) or {}
@@ -250,7 +250,7 @@ def admin_create_device():
     return jsonify({'success': True, 'message': 'Device registered successfully.', 'device_id': device_id}), 201
 
 @admin_bp.route('/devices/<device_id>', methods=['PUT'])
-@admin_required
+@persona_required('system_director', 'iot_engineer')
 def admin_update_device(device_id):
     """Updates device zone, status, firmware."""
     data = request.get_json() or {}
@@ -270,7 +270,7 @@ def admin_update_device(device_id):
     return jsonify({'success': True, 'message': 'Device updated successfully.'})
 
 @admin_bp.route('/devices/<device_id>', methods=['DELETE'])
-@admin_required
+@persona_required('system_director', 'iot_engineer')
 def admin_delete_device(device_id):
     """Deletes device node with confirmation."""
     execute_db("DELETE FROM devices WHERE device_id = %s", (device_id,))
@@ -280,7 +280,7 @@ def admin_delete_device(device_id):
 # ----------------- SENSORS CRUD -----------------
 
 @admin_bp.route('/sensors', methods=['GET'])
-@admin_required
+@persona_required('iot_engineer')
 def admin_list_sensors():
     """Lists all sensors with calibration thresholds."""
     rows = query_db("""
@@ -293,7 +293,7 @@ def admin_list_sensors():
     return jsonify({'success': True, 'sensors': rows})
 
 @admin_bp.route('/sensors/<int:sensor_id>', methods=['PUT'])
-@admin_required
+@persona_required('iot_engineer')
 def admin_update_sensor(sensor_id):
     """Calibrate offset and warning thresholds."""
     data = request.get_json() or {}
@@ -312,7 +312,7 @@ def admin_update_sensor(sensor_id):
     return jsonify({'success': True, 'message': 'Sensor calibration updated.'})
 
 @admin_bp.route('/sensors', methods=['POST'])
-@admin_required
+@persona_required('iot_engineer')
 def admin_create_sensor():
     """Adds a new sensor attached to a device node."""
     data = request.get_json() or {}
@@ -336,7 +336,7 @@ def admin_create_sensor():
     return jsonify({'success': True, 'message': 'Sensor registered successfully.', 'sensor_id': last_id}), 201
 
 @admin_bp.route('/sensors/<int:sensor_id>', methods=['DELETE'])
-@admin_required
+@persona_required('iot_engineer')
 def admin_delete_sensor(sensor_id):
     """Deletes a sensor record from MySQL with audit logging."""
     execute_db("DELETE FROM sensors WHERE sensor_id = %s", (sensor_id,))
@@ -346,7 +346,7 @@ def admin_delete_sensor(sensor_id):
 # ----------------- PLANTS & CROPS CRUD -----------------
 
 @admin_bp.route('/plants', methods=['GET'])
-@admin_required
+@persona_required('system_director', 'plant_protection')
 def admin_list_plants():
     """Lists crops agronomic parameters and zones."""
     crops = query_db("SELECT * FROM crops ORDER BY crop_name ASC")
@@ -354,7 +354,7 @@ def admin_list_plants():
     return jsonify({'success': True, 'crops': crops, 'zones': zones})
 
 @admin_bp.route('/plants', methods=['POST'])
-@admin_required
+@persona_required('system_director')
 def admin_create_crop():
     """Adds a new crop agronomic profile."""
     data = request.get_json() or {}
@@ -377,7 +377,7 @@ def admin_create_crop():
     return jsonify({'success': True, 'message': 'Crop profile added.', 'crop_id': last_id}), 201
 
 @admin_bp.route('/plants/<int:crop_id>', methods=['DELETE'])
-@admin_required
+@persona_required('system_director')
 def admin_delete_crop(crop_id):
     """Deletes crop profile with confirmation."""
     execute_db("DELETE FROM crops WHERE crop_id = %s", (crop_id,))
@@ -387,7 +387,7 @@ def admin_delete_crop(crop_id):
 # ----------------- AUDIT LOGS -----------------
 
 @admin_bp.route('/logs', methods=['GET'])
-@admin_required
+@persona_required('system_director')
 def admin_get_audit_logs():
     """Returns tamper-evident audit logs with filtering and pagination."""
     action = request.args.get('action', 'ALL')
@@ -424,7 +424,7 @@ def admin_get_audit_logs():
 # ----------------- SYSTEM SETTINGS -----------------
 
 @admin_bp.route('/settings', methods=['GET'])
-@admin_required
+@persona_required('system_director', 'iot_engineer')
 def admin_get_settings():
     """Returns runtime configuration parameters."""
     rows = query_db("""
@@ -435,7 +435,7 @@ def admin_get_settings():
     return jsonify({'success': True, 'settings': rows})
 
 @admin_bp.route('/settings', methods=['PUT'])
-@admin_required
+@persona_required('system_director', 'iot_engineer')
 def admin_update_settings():
     """Updates runtime configuration (e.g. Master Demo Mode switch)."""
     data = request.get_json() or {}

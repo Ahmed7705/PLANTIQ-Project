@@ -13,13 +13,15 @@ def create_app():
     app.config.from_object(Config)
     app.teardown_appcontext(close_db_connection)
 
-    # Enable CORS headers
+    # Enable CORS & prevent stale HTML/JS/CSS browser cache across role/version updates
     @app.after_request
     def add_cors_headers(response):
         response.headers['Access-Control-Allow-Origin'] = '*'
         response.headers['Access-Control-Allow-Methods'] = 'GET, POST, PUT, DELETE, OPTIONS'
         response.headers['Access-Control-Allow-Headers'] = 'Content-Type, Authorization, X-Device-Key'
         response.headers['Access-Control-Allow-Credentials'] = 'true'
+        if response.mimetype in ('text/html', 'application/javascript', 'text/javascript', 'text/css'):
+            response.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
         return response
 
     # Register Blueprints

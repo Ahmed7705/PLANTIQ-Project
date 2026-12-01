@@ -46,25 +46,37 @@ const App = {
       en: 'Plant Protection Consultant',
       defaultScreen: 'plant-health',
       allowedScreens: [
-        'plant-health', 'dashboard', 'soil', 'ai-chat',
-        'history', 'reports', 'alerts', 'devices', 'settings', 'profile', 'pair-device', 'about'
+        'plant-health', 'dashboard', 'soil', 'ai-chat', 'admin-plants',
+        'history', 'reports', 'alerts', 'settings', 'profile', 'pair-device', 'about'
       ],
     },
   },
 
+  _normAr(text) {
+    return String(text || '').trim().toLowerCase()
+      .replace(/[أإآ]/g, 'ا')
+      .replace(/ى/g, 'ي')
+      .replace(/ة/g, 'ه');
+  },
+
   getUserPersona(user = this.currentUser) {
     if (!user) return 'field_farmer';
-    if (user.persona && this.USER_ROLES[user.persona]) return user.persona;
     const role = String(user.role || 'USER').toUpperCase();
-    const jt = String(user.job_title || '').trim().toLowerCase();
+    const jt = this._normAr(user.job_title);
     if (role === 'ADMIN') {
-      if (jt.includes('iot') || jt.includes('إنترنت الأشياء') || jt.includes('hardware') || jt.includes('هاردوير') || jt.includes('عتاد')) {
+      if (jt.includes('iot') || jt.includes('انترنت') || jt.includes('hardware') || jt.includes('هاردوير') || jt.includes('عتاد') || jt.includes('حساس') || jt.includes('مستشعر')) {
         return 'iot_engineer';
+      }
+      if (user.persona && this.USER_ROLES[user.persona] && this.USER_ROLES[user.persona].role === 'ADMIN') {
+        return user.persona;
       }
       return 'system_director';
     }
-    if (jt.includes('وقاية') || jt.includes('plant protection') || jt.includes('agronom') || jt.includes('خبير') || jt.includes('استشار')) {
+    if (jt.includes('وقاي') || jt.includes('plant protection') || jt.includes('agronom') || jt.includes('خبير') || jt.includes('استشار')) {
       return 'plant_protection';
+    }
+    if (user.persona && this.USER_ROLES[user.persona] && this.USER_ROLES[user.persona].role === 'USER') {
+      return user.persona;
     }
     return 'field_farmer';
   },
@@ -126,7 +138,22 @@ const App = {
         this.navigate(this.currentUser ? this.getDefaultScreenForUser(this.currentUser) : 'landing');
       }
 
-      // 3. Initialize notification polling only for paired users / admins (every 2 mins, active tab only)
+      // 3. Refresh current user profile & permissions from backend to prevent stale localStorage permissions
+      if (this.currentUser) {
+        API.auth.me().then(meRes => {
+          if (meRes && meRes.success && meRes.user) {
+            this.currentUser = meRes.user;
+            API.setCurrentUser(meRes.user);
+            this.renderSidebar();
+            this.updateHeaderUser();
+            if (!publicPages.includes(this.currentScreen) && !this.isScreenAllowedForUser(this.currentScreen, this.currentUser)) {
+              this.navigate(this.getDefaultScreenForUser(this.currentUser));
+            }
+          }
+        }).catch(() => {});
+      }
+
+      // 4. Initialize notification polling only for paired users / admins (every 2 mins, active tab only)
       const isInitPaired = this.currentUser && (this.currentUser.role === 'ADMIN' || this.currentUser.has_paired_device === true || (Array.isArray(this.currentUser.paired_devices) && this.currentUser.paired_devices.length > 0));
       if (isInitPaired) {
         this.fetchNotifications();
@@ -475,13 +502,13 @@ const App = {
         ${navBtn('plant-health', Icons.plantHealth, 'nav_plant_health')}
         ${navBtn('dashboard', Icons.dashboard, 'nav_dashboard')}
         ${navBtn('soil', Icons.soil, 'nav_soil')}
+        ${navBtn('admin-plants', Icons.leaf, 'crops_management')}
         ${navBtn('ai-chat', Icons.bot, 'nav_ai_chat', '<span class="badge badge-optimal" style="font-size: 0.65rem; padding: 2px 6px; margin-inline-start: auto;">AI</span>')}
 
         <div class="nav-section-title" data-i18n="nav_system">${I18N.t('nav_system')}</div>
         ${navBtn('history', Icons.history, 'nav_history')}
         ${navBtn('reports', Icons.reports, 'nav_reports')}
         ${navBtn('alerts', Icons.alerts, 'nav_alerts', '<span class="nav-badge" id="sidebar-alert-badge" style="display: none;">3</span>')}
-        ${navBtn('devices', Icons.devices, 'nav_devices')}
         ${navBtn('settings', Icons.settings, 'nav_settings')}
       `;
     } else {
@@ -587,7 +614,7 @@ const App = {
         this.renderPairDevice(viewport);
         break;
       case 'iot-guide':
-        if (!this.checkAdmin()) return;
+        if (!this.isScreenAllowedForUser('iot-guide', this.currentUser)) { this.navigate(this.getDefaultScreenForUser(this.currentUser)); return; }
         pageTitle.textContent = I18N.t('nav_iot_guide');
         this.renderIoTGuide(viewport);
         break;
@@ -613,45 +640,45 @@ const App = {
         this.renderAbout(viewport);
         break;
       
-      // Admin Screens
+      // Admin / Specialized Screens (guarded strictly by persona allowlist)
       case 'admin-dashboard':
-        if (!this.checkAdmin()) return;
+        if (!this.isScreenAllowedForUser('admin-dashboard', this.currentUser)) { this.navigate(this.getDefaultScreenForUser(this.currentUser)); return; }
         pageTitle.textContent = I18N.t('admin_dash_title');
         this.renderAdminDashboard(viewport);
         break;
       case 'admin-users':
-        if (!this.checkAdmin()) return;
+        if (!this.isScreenAllowedForUser('admin-users', this.currentUser)) { this.navigate(this.getDefaultScreenForUser(this.currentUser)); return; }
         pageTitle.textContent = I18N.t('user_management');
         this.renderAdminUsers(viewport);
         break;
       case 'admin-devices':
-        if (!this.checkAdmin()) return;
+        if (!this.isScreenAllowedForUser('admin-devices', this.currentUser)) { this.navigate(this.getDefaultScreenForUser(this.currentUser)); return; }
         pageTitle.textContent = I18N.t('device_registry');
         this.renderAdminDevices(viewport);
         break;
       case 'admin-sensors':
-        if (!this.checkAdmin()) return;
+        if (!this.isScreenAllowedForUser('admin-sensors', this.currentUser)) { this.navigate(this.getDefaultScreenForUser(this.currentUser)); return; }
         pageTitle.textContent = I18N.t('sensor_calibration');
         this.renderAdminSensors(viewport);
         break;
       case 'admin-plants':
-        if (!this.checkAdmin()) return;
+        if (!this.isScreenAllowedForUser('admin-plants', this.currentUser)) { this.navigate(this.getDefaultScreenForUser(this.currentUser)); return; }
         pageTitle.textContent = I18N.t('crops_management');
         this.renderAdminPlants(viewport);
         break;
       case 'admin-logs':
-        if (!this.checkAdmin()) return;
+        if (!this.isScreenAllowedForUser('admin-logs', this.currentUser)) { this.navigate(this.getDefaultScreenForUser(this.currentUser)); return; }
         pageTitle.textContent = I18N.t('audit_logs_title');
         this.renderAdminLogs(viewport);
         break;
       case 'admin-settings':
-        if (!this.checkAdmin()) return;
+        if (!this.isScreenAllowedForUser('admin-settings', this.currentUser)) { this.navigate(this.getDefaultScreenForUser(this.currentUser)); return; }
         pageTitle.textContent = I18N.t('system_settings_title');
         this.renderAdminSettings(viewport);
         break;
 
       default:
-        this.navigate('dashboard');
+        this.navigate(this.getDefaultScreenForUser(this.currentUser));
         break;
     }
   },
@@ -2064,13 +2091,7 @@ const App = {
           I18N.setLanguage(res.user.preferred_language, false);
         }
         this.showToast('Email verified successfully! Welcome to PlantIQ.', 'optimal');
-        if (res.user && res.user.role === 'ADMIN') {
-          this.navigate('admin-dashboard');
-        } else if (res.user && res.user.has_paired_device === false) {
-          this.navigate('pair-device');
-        } else {
-          this.navigate('dashboard');
-        }
+        this.navigate(this.getDefaultScreenForUser(res.user));
       } else {
         this.showToast(res.error || 'Verification failed. Please check the code.', 'critical');
       }
@@ -2630,26 +2651,29 @@ const App = {
           ` : ''}
         </div>
         <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+          ${this.isScreenAllowedForUser('plant-health') ? `
           <button class="btn btn-sm btn-secondary" onclick="App.navigate('plant-health')" style="display: flex; align-items: center; gap: 6px;">
             ${Icons.plantHealth} <span>${isAr ? 'فحص صحة نبات' : 'Scan Plant Health'}</span>
-          </button>
+          </button>` : ''}
+          ${this.isScreenAllowedForUser('soil') ? `
           <button class="btn btn-sm btn-secondary" onclick="App.openIrrigationModal('${activeZone !== 'all' ? activeZone : '1'}')" style="display: flex; align-items: center; gap: 6px;">
             ${Icons.soil} <span>${isAr ? 'فحص توافق المحاصيل' : 'Crop Suitability'}</span>
           </button>
           <button class="btn btn-sm btn-secondary" onclick="App.openSoilPrescriptionModal()" style="display: flex; align-items: center; gap: 6px;">
             ${Icons.sparkles} <span>${isAr ? 'وصفة التسميد الذكية' : 'AI Prescription'}</span>
-          </button>
+          </button>` : ''}
+          ${this.isScreenAllowedForUser('ai-chat') ? `
           <button class="btn btn-sm btn-secondary" onclick="App.navigate('ai-chat')" style="display: flex; align-items: center; gap: 6px;">
             ${Icons.bot} <span>${isAr ? 'استشارة الخبير' : 'AI Agronomist'}</span>
-          </button>
-          ${isAdmin ? `
+          </button>` : ''}
+          ${this.isScreenAllowedForUser('admin-users') ? `
             <button class="btn btn-sm btn-secondary" onclick="App.navigate('admin-users')" style="display: flex; align-items: center; gap: 6px; border-color: #F59E0B;">
               ${Icons.user} <span>${isAr ? 'إدارة المستخدمين' : 'Manage Users'}</span>
-            </button>
+            </button>` : ''}
+          ${this.isScreenAllowedForUser('admin-devices') ? `
             <button class="btn btn-sm btn-secondary" onclick="App.navigate('admin-devices')" style="display: flex; align-items: center; gap: 6px; border-color: #F59E0B;">
               ${Icons.cpu} <span>${isAr ? 'سجل العقد' : 'Device Registry'}</span>
-            </button>
-          ` : ''}
+            </button>` : ''}
         </div>
       </div>
 
@@ -6596,7 +6620,7 @@ const App = {
                 <th>${isSoilAr ? 'الرطوبة المثلى' : 'Opt. Moisture'}</th>
                 <th>${isSoilAr ? 'الحرارة المثلى' : 'Opt. Temp'}</th>
                 <th>${isSoilAr ? 'عناصر NPK' : 'Target NPK'}</th>
-                <th>${isSoilAr ? 'إجراءات' : 'Actions'}</th>
+                ${this.getUserPersona() === 'system_director' ? `<th>${isSoilAr ? 'إجراءات' : 'Actions'}</th>` : ''}
               </tr>
             </thead>
             <tbody>
@@ -6607,11 +6631,12 @@ const App = {
                   <td>${c.optimal_moisture_min}% - ${c.optimal_moisture_max}%</td>
                   <td>${c.optimal_temp_min}°C - ${c.optimal_temp_max}°C</td>
                   <td>${c.target_nitrogen} / ${c.target_phosphorus} / ${c.target_potassium}</td>
+                  ${this.getUserPersona() === 'system_director' ? `
                   <td>
                     <button class="btn btn-sm btn-danger" onclick="App.deleteCropPrompt(${c.crop_id}, '${c.crop_name}')">
                       ${Icons.trash}
                     </button>
-                  </td>
+                  </td>` : ''}
                 </tr>
               `).join('')}
             </tbody>

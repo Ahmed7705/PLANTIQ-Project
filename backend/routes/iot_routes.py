@@ -10,7 +10,7 @@ from werkzeug.utils import secure_filename
 
 from backend.config import Config
 from backend.db import query_db, execute_db
-from backend.auth_utils import token_required, decode_token
+from backend.auth_utils import token_required, persona_required, decode_token
 from backend.hardware.bridge import HardwareBridge
 from backend.ai.plant_analyzer import PlantHealthAnalyzer
 
@@ -221,7 +221,7 @@ def iot_api_index():
 
 
 @iot_bp.route('/credentials', methods=['GET'])
-@token_required
+@persona_required('iot_engineer')
 def get_iot_credentials():
     """Returns active IoT authentication credentials & registered device IDs to authenticated team members."""
     devices = query_db("SELECT device_id, device_name, zone_id, status FROM devices ORDER BY device_id ASC")
