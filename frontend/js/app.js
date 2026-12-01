@@ -5503,9 +5503,13 @@ const App = {
 
   switchPairTab(tab) {
     const scan = tab === 'scan';
-    document.getElementById('pair-tab-manual').classList.toggle('active', !scan);
-    document.getElementById('pair-tab-scan').classList.toggle('active', scan);
-    document.getElementById('pair-scan-pane').style.display = scan ? 'block' : 'none';
+    const mBtn = document.getElementById('pair-tab-manual');
+    const sBtn = document.getElementById('pair-tab-scan');
+    const pane = document.getElementById('pair-scan-pane');
+    if (!mBtn || !sBtn || !pane) return;
+    mBtn.classList.toggle('active', !scan);
+    sBtn.classList.toggle('active', scan);
+    pane.style.display = scan ? 'block' : 'none';
     if (scan) this.startQrCamera(); else this.stopQrCamera();
   },
 
@@ -5630,10 +5634,10 @@ const App = {
         <h3 class="modal-title">${isAr ? 'باركود الجهاز' : 'Device QR Label'}</h3>
         <button class="modal-close-btn" onclick="document.getElementById('generic-modal').classList.remove('active')">&times;</button>
       </div>
-      <div id="qr-print-area" style="text-align: center; padding: 10px 0;">
-        <div style="display: inline-block; background: #FFF; padding: 10px; border-radius: 12px; border: 1px solid var(--border-color);">${qrHtml}</div>
-        <div style="margin-top: 10px; font-weight: 800;" class="ltr-token">${deviceId}</div>
-        <div style="font-size: 0.8rem; color: var(--text-muted);">${isAr ? 'امسح الباركود من شاشة ربط الجهاز' : 'Scan from the Pair Device screen'}</div>
+      <div id="qr-print-area" style="text-align: center; padding: 12px 0;">
+        <div style="display: block; margin: 0 auto; width: fit-content; background: #FFF; padding: 12px; border-radius: 12px; border: 1px solid var(--border-color);">${qrHtml}</div>
+        <div style="margin-top: 12px; font-weight: 800; font-size: 1.05rem; letter-spacing: 0.04em; direction: ltr; text-align: center; display: block;">${deviceId}</div>
+        <div style="font-size: 0.82rem; color: var(--text-muted); margin-top: 4px; text-align: center;">${isAr ? 'امسح الباركود من شاشة ربط الجهاز' : 'Scan from the Pair Device screen'}</div>
       </div>
       <div class="modal-actions">
         <button class="btn btn-secondary" onclick="document.getElementById('generic-modal').classList.remove('active')">${isAr ? 'إغلاق' : 'Close'}</button>
