@@ -5607,6 +5607,7 @@ const App = {
       if (found) this.applyScannedCode(found);
       else this.showToast(isAr ? 'لم يتم العثور على باركود في الصورة' : 'No QR code found in image', 'warning');
       URL.revokeObjectURL(img.src);
+      input.value = '';
     };
     img.src = URL.createObjectURL(input.files[0]);
   },

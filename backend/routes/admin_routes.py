@@ -405,7 +405,7 @@ def admin_get_settings():
     """Returns runtime configuration parameters."""
     rows = query_db("""
         SELECT * FROM system_settings
-        WHERE setting_key NOT IN ('gemini_runtime_key', 'iot_hardware_api_key')
+        WHERE setting_key NOT IN ('gemini_runtime_key', 'iot_hardware_api_key', 'resend_runtime_key')
         ORDER BY setting_group ASC, setting_key ASC
     """)
     return jsonify({'success': True, 'settings': rows})
@@ -415,6 +415,8 @@ def admin_get_settings():
 def admin_update_settings():
     """Updates runtime configuration (e.g. Master Demo Mode switch)."""
     data = request.get_json() or {}
+    secret_keys = {'gemini_runtime_key', 'iot_hardware_api_key', 'resend_runtime_key'}
+    sanitized_log = {k: ('***' if k in secret_keys else v) for k, v in data.items()}
     for key, val in data.items():
         execute_db("""
             INSERT INTO system_settings (setting_key, setting_value)
@@ -422,5 +424,5 @@ def admin_update_settings():
             ON DUPLICATE KEY UPDATE setting_value = %s
         """, (key, str(val), str(val)))
 
-    log_audit_event('SETTINGS_UPDATED', 'SYSTEM', details=data)
+    log_audit_event('SETTINGS_UPDATED', 'SYSTEM', details=sanitized_log)
     return jsonify({'success': True, 'message': 'System settings saved.'})

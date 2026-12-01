@@ -11,11 +11,29 @@ Harmonious Botanical Color Palette (No Harsh Colors, Zero Purple):
 - Button: Elegant Deep Forest Green (#1B4332)
 """
 
+import os
 import smtplib
 import requests
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from backend.config import Config
+
+
+def _get_resend_key():
+    """Fetch Resend key from DB system_settings first, then environment Config."""
+    try:
+        from backend.db import query_db
+        row = query_db(
+            "SELECT setting_value FROM system_settings WHERE setting_key = 'resend_runtime_key'",
+            one=True,
+        )
+        db_val = (row or {}).get('setting_value', '').strip()
+        if db_val:
+            return db_val
+    except Exception:
+        pass
+    return (Config.RESEND_API_KEY or os.getenv('RESEND_API_KEY') or '').strip()
+
 
 class EmailService:
     """Enterprise Email Dispatcher for PLANTIQ."""
@@ -29,15 +47,19 @@ class EmailService:
         if not to_email:
             return {'success': False, 'error': 'Recipient email is required.'}
 
+        api_key = _get_resend_key()
+        smtp_from = Config.SMTP_FROM or 'PLANTIQ <notifications@cancv.com>'
+        smtp_pass = api_key or Config.SMTP_PASS
+
         # 1. Primary: Resend REST API
         try:
             url = 'https://api.resend.com/emails'
             headers = {
-                'Authorization': f'Bearer {Config.RESEND_API_KEY}',
+                'Authorization': f'Bearer {api_key}',
                 'Content-Type': 'application/json'
             }
             payload = {
-                'from': Config.SMTP_FROM,
+                'from': smtp_from,
                 'to': [to_email] if isinstance(to_email, str) else to_email,
                 'subject': subject,
                 'html': html_content,
@@ -63,7 +85,7 @@ class EmailService:
 
             msg = MIMEMultipart('mixed')
             msg['Subject'] = subject
-            msg['From'] = Config.SMTP_FROM
+            msg['From'] = smtp_from
             msg['To'] = to_email if isinstance(to_email, str) else ', '.join(to_email)
 
             alt_part = MIMEMultipart('alternative')
@@ -81,8 +103,8 @@ class EmailService:
                     msg.attach(part)
 
             with smtplib.SMTP_SSL(Config.SMTP_HOST, Config.SMTP_PORT, timeout=20) as server:
-                server.login(Config.SMTP_USER, Config.SMTP_PASS)
-                server.sendmail(Config.SMTP_FROM, [to_email] if isinstance(to_email, str) else to_email, msg.as_string())
+                server.login(Config.SMTP_USER, smtp_pass)
+                server.sendmail(smtp_from, [to_email] if isinstance(to_email, str) else to_email, msg.as_string())
 
             return {'success': True, 'provider': 'resend_smtp'}
         except Exception as smtp_err:

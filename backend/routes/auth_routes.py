@@ -77,6 +77,8 @@ def login():
     resp.set_cookie('plantiq_token', token, max_age=86400, httponly=False, samesite='Lax')
     return resp
 
+import re
+
 @auth_bp.route('/register', methods=['POST'])
 def register():
     data = request.get_json() or {}
@@ -88,6 +90,9 @@ def register():
 
     if not username or not name or not email or not password:
         return jsonify({'success': False, 'error': 'All fields are required.'}), 400
+
+    if not re.match(r'^[^@\s]+@[^@\s]+\.[^@\s]+$', email):
+        return jsonify({'success': False, 'error': 'Please enter a valid email address (e.g. name@example.com).'}), 400
 
     # Check if username or email exists
     existing = query_db("SELECT user_id FROM users WHERE username = %s OR email = %s", (username, email), one=True)
@@ -203,7 +208,9 @@ def resend_verification():
         WHERE user_id = %s
     """, (otp_code, user['user_id']))
 
-    EmailService.send_verification_email(email, user.get('name') or user['username'], otp_code)
+    email_res = EmailService.send_verification_email(email, user.get('name') or user['username'], otp_code)
+    if not email_res.get('success'):
+        return jsonify({'success': False, 'error': 'Failed to send verification email. Please try again later.'}), 502
     return jsonify({'success': True, 'message': 'New verification code sent to your email.'})
 
 @auth_bp.route('/forgot-password', methods=['POST'])
