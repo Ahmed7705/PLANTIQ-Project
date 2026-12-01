@@ -63,7 +63,8 @@ def init_database():
         ('202203199', '202203199', 'Basmah Ali Meshafi', '202203199@stu.jazanu.edu.sa', generate_password_hash('123456789'), 'USER', 'استشارية وقاية النبات', '+966 54 333 4455', 'ACTIVE', 'ar', 'light', '/assets/avatars/yara.png', 1),
         ('202304031', '202304031', 'Durrah Amr', '202304031@stu.jazanu.edu.sa', generate_password_hash('123456789'), 'ADMIN', 'مهندس إنترنت الأشياء والعتاد', '+966 56 777 8899', 'ACTIVE', 'ar', 'light', '/assets/avatars/admin.png', 1),
         ('202208658', '202208658', 'Huda Mohammed zoli', '202208658@stu.jazanu.edu.sa', generate_password_hash('123456789'), 'USER', 'استشارية وقاية النبات', '+966 50 000 0003', 'ACTIVE', 'ar', 'light', '/assets/avatars/yara.png', 1),
-        ('202307360_admin', '202307360', 'Yara Hassan Ghazi', 'yg9770478@gmail.com', generate_password_hash('123456789'), 'ADMIN', 'مدير المنظومة', '+966 55 987 6543', 'ACTIVE', 'ar', 'light', '/assets/avatars/admin.png', 1)
+        ('202307360_admin', '202307360', 'Yara Hassan Ghazi', 'yg9770478@gmail.com', generate_password_hash('123456789'), 'ADMIN', 'مدير المنظومة', '+966 55 987 6543', 'ACTIVE', 'ar', 'light', '/assets/avatars/admin.png', 1),
+        ('admin', None, 'PlantIQ Administrator', 'admin@plantiq.com', generate_password_hash('123456789'), 'ADMIN', 'مدير المنظومة', '+966 50 000 0000', 'ACTIVE', 'ar', 'light', '/assets/avatars/admin.png', 1)
     ]
 
     cursor.executemany("""
