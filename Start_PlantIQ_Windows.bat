@@ -19,7 +19,7 @@ if errorlevel 1 (
     )
     timeout /t 4 /nobreak >nul
 ) else (
-    echo [1/4] MySQL (port 3306) is already running.
+    echo [1/4] MySQL on port 3306 is already running.
 )
 
 :: 2. Check Python dependencies
@@ -28,9 +28,9 @@ python -c "import flask, pymysql, werkzeug, dotenv, PIL" >nul 2>&1
 if errorlevel 1 (
     echo Installing required packages...
     if exist "requirements.txt" (
-        pip install -r requirements.txt
+        python -m pip install -r requirements.txt
     ) else (
-        pip install Flask python-dotenv PyMySQL Pillow requests
+        python -m pip install Flask python-dotenv PyMySQL Pillow requests
     )
 )
 
@@ -42,11 +42,15 @@ if errorlevel 1 (
 )
 
 :: 4. Start Flask & open browser once ready
-echo [4/4] Starting PlantIQ server...
-set PYTHONPATH=%cd%
-start "PlantIQ Server" cmd /k "set PYTHONPATH=%cd% && python backend\app.py"
-
-timeout /t 3 /nobreak >nul
+netstat -ano | findstr ":5000 " | findstr "LISTENING" >nul 2>&1
+if errorlevel 1 (
+    echo [4/4] Starting PlantIQ server...
+    set PYTHONPATH=%cd%
+    start "PlantIQ Server" cmd /k "set PYTHONPATH=%cd% && python backend\app.py"
+    timeout /t 3 /nobreak >nul
+) else (
+    echo [4/4] PlantIQ server on port 5000 is already running.
+)
 echo.
 echo ==================================================
 echo   PlantIQ is LIVE! Open this URL in your browser:
