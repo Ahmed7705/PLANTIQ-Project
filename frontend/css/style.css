@@ -180,12 +180,12 @@ body.rtl-mode,
   height: 38px;
   background: linear-gradient(135deg, #10B981 0%, #059669 100%);
   color: #FFFFFF;
-  border: 1px solid rgba(16, 185, 129, 0.5);
+  border: 1px solid rgba(16, 185, 129, 0.35);
   border-radius: var(--radius-md);
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
 }
 
 .brand-icon-wrapper svg {
@@ -513,7 +513,7 @@ body.dark-mode .header-btn {
   background: #10B981;
   border-color: #10B981;
   color: #FFFFFF;
-  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.10);
   transform: translateY(-1px);
 }
 
@@ -882,15 +882,15 @@ body.rtl-mode .user-profile-trigger {
   background: linear-gradient(135deg, #10B981 0%, #059669 100%);
   color: #FFFFFF !important;
   font-weight: 700;
-  border: 1px solid rgba(16, 185, 129, 0.5);
-  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.25);
+  border: 1px solid rgba(5, 150, 105, 0.4);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
   transition: all var(--transition-fast);
 }
 
 .btn-primary:hover {
   background: linear-gradient(135deg, #059669 0%, #047857 100%);
   color: #FFFFFF !important;
-  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.4);
+  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.12);
   transform: translateY(-1px);
 }
 
@@ -1183,7 +1183,8 @@ body.dark-mode .auth-creative-wrapper {
 .auth-ambient-glow {
   position: absolute;
   border-radius: 50%;
-  filter: blur(90px);
+  filter: blur(110px);
+  opacity: 0.28;
   pointer-events: none;
   z-index: 1;
 }
@@ -1285,19 +1286,14 @@ body.dark-mode .auth-creative-wrapper {
 
 body.light-mode .auth-studio-card {
   background: #FFFFFF;
-  border: 1.5px solid rgba(200, 182, 226, 0.65);
-  box-shadow: 
-    0 25px 70px -15px rgba(133, 112, 159, 0.20), 
-    0 0 30px rgba(16, 185, 129, 0.10), 
-    0 2px 8px rgba(0, 0, 0, 0.04);
+  border: 1px solid rgba(203, 213, 225, 0.85);
+  box-shadow: 0 14px 38px -12px rgba(15, 23, 42, 0.10), 0 2px 8px rgba(15, 23, 42, 0.04);
 }
 
 body.dark-mode .auth-studio-card {
   background: rgba(15, 23, 42, 0.94);
-  border: 1.5px solid rgba(166, 139, 199, 0.35);
-  box-shadow: 
-    0 30px 80px rgba(0, 0, 0, 0.65), 
-    0 0 35px rgba(16, 185, 129, 0.15);
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
 }
 
 /* Responsive Ordering: Form on Reading Side, Visual on Opposite Side */
@@ -1711,12 +1707,12 @@ body.light-mode .auth-modern-input:focus {
 
 .auth-role-card.active {
   border-color: #059669;
-  background: rgba(16, 185, 129, 0.08);
-  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.25);
+  background: rgba(16, 185, 129, 0.05);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
 }
 
 body.dark-mode .auth-role-card.active {
-  background: rgba(16, 185, 129, 0.16);
+  background: rgba(16, 185, 129, 0.12);
   border-color: #10B981;
 }
 
@@ -1749,7 +1745,7 @@ body.dark-mode .auth-role-card.active {
 .auth-role-card.active .auth-role-icon {
   background: linear-gradient(135deg, #10B981 0%, #059669 100%);
   color: #FFFFFF;
-  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.35);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.10);
 }
 
 .auth-role-card.active .auth-role-icon svg {
@@ -1791,16 +1787,16 @@ body.dark-mode .auth-role-card.active .auth-role-icon {
   border-radius: 12px;
   background: linear-gradient(135deg, #10B981 0%, #059669 100%);
   color: #FFFFFF !important;
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  box-shadow: 0 8px 24px rgba(16, 185, 129, 0.35);
+  border: 1px solid rgba(5, 150, 105, 0.35);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.10);
   cursor: pointer;
   transition: all 0.25s ease;
   margin-top: 14px;
 }
 
 .auth-btn-primary-creative:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 12px 28px rgba(16, 185, 129, 0.5);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.14);
   background: linear-gradient(135deg, #059669 0%, #047857 100%);
 }
 
@@ -1942,22 +1938,19 @@ body.dark-mode .hero-scrim-overlay {
 }
 
 body.light-mode .hero-glass-container {
-  background: rgba(255, 255, 255, 0.88);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(200, 182, 226, 0.55);
-  box-shadow: 
-    0 20px 50px -10px rgba(133, 112, 159, 0.14), 
-    0 0 30px rgba(200, 182, 226, 0.16),
-    0 2px 10px rgba(0, 0, 0, 0.03);
+  background: rgba(255, 255, 255, 0.90);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(203, 213, 225, 0.75);
+  box-shadow: 0 12px 32px -10px rgba(15, 23, 42, 0.08), 0 2px 8px rgba(15, 23, 42, 0.03);
 }
 
 body.dark-mode .hero-glass-container {
-  background: rgba(15, 23, 42, 0.72);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  background: rgba(15, 23, 42, 0.76);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
   border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.55), 0 0 40px rgba(16, 185, 129, 0.12), 0 0 35px rgba(166, 139, 199, 0.12);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
 }
 
 @keyframes heroFadeIn {
@@ -2608,28 +2601,28 @@ body.light-mode .landing-theme-btn:hover {
   border-color: #EF4444;
   background-color: #FEF2F2;
   color: #991B1B;
-  box-shadow: 0 14px 35px -5px rgba(239, 68, 68, 0.25), 0 6px 12px -4px rgba(239, 68, 68, 0.15);
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
 }
 
 .toast.toast-warning {
   border-color: #F59E0B;
   background-color: #FFFBEB;
   color: #92400E;
-  box-shadow: 0 14px 35px -5px rgba(245, 158, 11, 0.25), 0 6px 12px -4px rgba(245, 158, 11, 0.15);
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
 }
 
 .toast.toast-optimal {
   border-color: #10B981;
   background-color: #ECFDF5;
   color: #065F46;
-  box-shadow: 0 14px 35px -5px rgba(16, 185, 129, 0.25), 0 6px 12px -4px rgba(16, 185, 129, 0.15);
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
 }
 
 .toast.toast-info {
   border-color: #6366F1;
   background-color: #EEF2FF;
   color: #3730A3;
-  box-shadow: 0 14px 35px -5px rgba(99, 102, 241, 0.25), 0 6px 12px -4px rgba(99, 102, 241, 0.15);
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
 }
 
 .toast.toast-fadeout {

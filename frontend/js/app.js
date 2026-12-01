@@ -243,6 +243,34 @@ const App = {
     this.renderScreen(screenName);
   },
 
+  localizeJobTitle(rawTitle, role) {
+    const isAr = I18N.currentLang === 'ar';
+    const t = String(rawTitle || '').trim();
+    const map = {
+      'مزارع الحقل': ['مزارع الحقل', 'Field Farmer'],
+      'field farmer': ['مزارع الحقل', 'Field Farmer'],
+      'مدير المنظومة': ['مدير المنظومة', 'System Director'],
+      'system director': ['مدير المنظومة', 'System Director'],
+      'system admin': ['مدير المنظومة', 'System Admin'],
+      'مشرف عام': ['مشرف عام', 'Super Admin'],
+      'super admin': ['مشرف عام', 'Super Admin'],
+      'مهندس إنترنت الأشياء والعتاد': ['مهندس إنترنت الأشياء والعتاد', 'IoT & Hardware Engineer'],
+      'iot & hardware engineer': ['مهندس إنترنت الأشياء والعتاد', 'IoT & Hardware Engineer'],
+      'استشارية وقاية النبات': ['استشارية وقاية النبات', 'Plant Protection Specialist'],
+      'استشارية وقاية نبات': ['استشارية وقاية النبات', 'Plant Protection Specialist'],
+      'plant protection specialist': ['استشارية وقاية النبات', 'Plant Protection Specialist'],
+      'خبير زراعي': ['خبير زراعي', 'Agronomist'],
+      'agronomist': ['خبير زراعي', 'Agronomist'],
+      'مشرف مزرعة': ['مشرف مزرعة', 'Farm Manager'],
+      'farm manager': ['مشرف مزرعة', 'Farm Manager']
+    };
+    const key = t.toLowerCase();
+    if (map[key]) return isAr ? map[key][0] : map[key][1];
+    if (map[t]) return isAr ? map[t][0] : map[t][1];
+    if (t) return t;
+    return role === 'ADMIN' ? (isAr ? 'مشرف عام' : 'Admin') : (isAr ? 'مزارع الحقل' : 'Field Farmer');
+  },
+
   updateHeaderUser() {
     if (!this.currentUser) return;
     const fullName = (this.currentUser.name || this.currentUser.username || 'User').trim();
@@ -250,7 +278,7 @@ const App = {
     const initials = parts.map(n => n[0]).join('').toUpperCase().substring(0, 2) || 'US';
     const shortName = parts.slice(0, 2).join(' ');
     const isAr = I18N.currentLang === 'ar';
-    const roleLabel = this.currentUser.job_title || (this.currentUser.role === 'ADMIN' ? (isAr ? 'مشرف عام' : 'Admin') : (isAr ? 'مستخدم' : 'Member'));
+    const roleLabel = this.localizeJobTitle(this.currentUser.job_title, this.currentUser.role);
 
     const initEl = document.getElementById('header-avatar-initials');
     if (initEl) initEl.textContent = initials;
@@ -388,6 +416,7 @@ const App = {
 
   refreshCurrentScreen() {
     this.renderSidebar();
+    this.updateHeaderUser();
     this.renderScreen(this.currentScreen);
   },
 
@@ -1034,7 +1063,7 @@ const App = {
               <div class="prototype-card-img-wrap">
                 <img src="/assets/prototype/proto_soil_test.jpg" alt="Soil Moisture Calibration Test" class="prototype-card-img">
                 <div class="prototype-badge-overlay">
-                  <span class="proto-tag test-tag">معايرة حية • قراءات فورية</span>
+                  <span class="proto-tag test-tag">${I18N.currentLang === 'ar' ? 'معايرة حية • قراءات فورية' : 'Live Calibration • Real-time'}</span>
                 </div>
               </div>
               <div class="prototype-card-body">
@@ -2345,12 +2374,12 @@ const App = {
       <div style="display: flex; gap: 12px; align-items: center; margin: 18px 0 12px 0;">
         <label class="form-label" style="margin: 0; white-space: nowrap;" data-i18n="ai_crop_label">${I18N.t('ai_crop_label')}:</label>
         <select class="form-select" id="prescription-crop-select" style="flex: 1;">
-          <option value="Tomato">Tomato (طماطم)</option>
-          <option value="Bell Pepper">Bell Pepper (فلفل حلو)</option>
-          <option value="Cucumber">Cucumber (خيار)</option>
-          <option value="Dates / Palm">Date Palm (نخيل التمر)</option>
-          <option value="Wheat">Wheat (قمح)</option>
-          <option value="Corn / Maize">Maize (ذرة)</option>
+          <option value="Tomato">${I18N.currentLang === 'ar' ? 'طماطم' : 'Tomato'}</option>
+          <option value="Bell Pepper">${I18N.currentLang === 'ar' ? 'فلفل حلو' : 'Bell Pepper'}</option>
+          <option value="Cucumber">${I18N.currentLang === 'ar' ? 'خيار' : 'Cucumber'}</option>
+          <option value="Dates / Palm">${I18N.currentLang === 'ar' ? 'نخيل التمر' : 'Date Palm'}</option>
+          <option value="Wheat">${I18N.currentLang === 'ar' ? 'قمح' : 'Wheat'}</option>
+          <option value="Corn / Maize">${I18N.currentLang === 'ar' ? 'ذرة' : 'Corn / Maize'}</option>
         </select>
         <button class="btn btn-primary" id="btn-run-prescription" onclick="App.runSoilPrescription()" style="display: flex; align-items: center; gap: 6px;">
           ${Icons.sparkles} <span data-i18n="ai_generate_prescription">${I18N.t('ai_generate_prescription')}</span>
@@ -2390,36 +2419,37 @@ const App = {
 
     if (res.success && res.prescription) {
       const p = res.prescription;
+      const isAr = I18N.currentLang === 'ar';
       resultArea.innerHTML = `
         <div class="prescription-container">
           <div class="prescription-grid">
             <div class="prescription-card" style="border-top-color: #10B981;">
-              <div class="prescription-card-title">Crop Suitability (توافق المحصول)</div>
-              <div class="prescription-card-value" style="color: #059669;">${p.suitability_action || 'Suitable (مناسب للزراعة)'}</div>
-              <div class="prescription-card-notes">${p.suitability_notes || 'يناسب: الذرة، الطماطم، التفاح، الخزامى | لا يناسب: المانجو، الريحان'}</div>
+              <div class="prescription-card-title">${isAr ? 'توافق المحصول' : 'Crop Suitability'}</div>
+              <div class="prescription-card-value" style="color: #059669;">${p.suitability_action || (isAr ? 'مناسب للزراعة' : 'Suitable for Cultivation')}</div>
+              <div class="prescription-card-notes">${p.suitability_notes || (isAr ? 'يناسب: الذرة، الطماطم، التفاح، الخزامى | لا يناسب: المانجو، الريحان' : 'Suitable: Corn, Tomato, Apple, Lavender | Unsuitable: Mango, Basil')}</div>
             </div>
 
             <div class="prescription-card" style="border-top-color: #10B981;">
-              <div class="prescription-card-title">Nitrogen (N) - النيتروجين</div>
-              <div class="prescription-card-value" style="color: #10B981;">${p.nitrogen_action || 'Balanced'}</div>
-              <div class="prescription-card-notes">${p.nitrogen_dosage || 'Optimal vegetative status.'}</div>
+              <div class="prescription-card-title">${isAr ? 'النيتروجين (N)' : 'Nitrogen (N)'}</div>
+              <div class="prescription-card-value" style="color: #10B981;">${p.nitrogen_action || (isAr ? 'متوازن' : 'Balanced')}</div>
+              <div class="prescription-card-notes">${p.nitrogen_dosage || (isAr ? 'نمو خضري سليم ومثالي.' : 'Optimal vegetative status.')}</div>
             </div>
 
             <div class="prescription-card" style="border-top-color: #0284C7;">
-              <div class="prescription-card-title">Phosphorus (P) - الفوسفور</div>
-              <div class="prescription-card-value" style="color: #0284C7;">${p.phosphorus_action || 'Balanced'}</div>
-              <div class="prescription-card-notes">${p.phosphorus_dosage || 'Good root development support.'}</div>
+              <div class="prescription-card-title">${isAr ? 'الفوسفور (P)' : 'Phosphorus (P)'}</div>
+              <div class="prescription-card-value" style="color: #0284C7;">${p.phosphorus_action || (isAr ? 'متوازن' : 'Balanced')}</div>
+              <div class="prescription-card-notes">${p.phosphorus_dosage || (isAr ? 'دعم جيد لنمو الجذور.' : 'Good root development support.')}</div>
             </div>
 
             <div class="prescription-card" style="border-top-color: #6366F1;">
-              <div class="prescription-card-title">Potassium (K) - البوتاسيوم</div>
-              <div class="prescription-card-value" style="color: #6366F1;">${p.potassium_action || 'Balanced'}</div>
-              <div class="prescription-card-notes">${p.potassium_dosage || 'Supports crop immunity.'}</div>
+              <div class="prescription-card-title">${isAr ? 'البوتاسيوم (K)' : 'Potassium (K)'}</div>
+              <div class="prescription-card-value" style="color: #6366F1;">${p.potassium_action || (isAr ? 'متوازن' : 'Balanced')}</div>
+              <div class="prescription-card-notes">${p.potassium_dosage || (isAr ? 'يدعم مناعة المحصول.' : 'Supports crop immunity.')}</div>
             </div>
           </div>
 
           <div style="background: var(--bg-surface-elevated); padding: 16px; border-radius: var(--radius-md); border: 1px solid var(--border-color); font-size: 0.9rem; line-height: 1.6;">
-            <strong style="color: var(--primary); display: block; margin-bottom: 6px;">Agronomic Recommendation (توصية الخبير):</strong>
+            <strong style="color: var(--primary); display: block; margin-bottom: 6px;">${isAr ? 'توصية الخبير الزراعي:' : 'Agronomic Recommendation:'}</strong>
             ${p.summary_recommendation || 'All primary soil indices are within acceptable agronomic limits.'}
           </div>
         </div>
@@ -5310,7 +5340,7 @@ const App = {
           <div class="card-header">
             <div class="card-title">${Icons.user} ${I18N.t("account_details")}</div>
             <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
-              ${u.job_title ? `<span class="badge badge-info">${u.job_title}</span>` : ''}
+              ${u.job_title ? `<span class="badge badge-info">${this.localizeJobTitle(u.job_title, u.role)}</span>` : ''}
               <span class="badge ${u.role === 'ADMIN' ? 'badge-warning' : 'badge-optimal'}">${I18N.translateRole ? I18N.translateRole(u.role) : u.role}</span>
             </div>
           </div>
@@ -5957,7 +5987,7 @@ const App = {
                   <td><span class="ltr-token">${u.email}</span></td>
                   <td>
                     <span class="badge ${u.role === 'ADMIN' ? 'badge-warning' : 'badge-info'}">${I18N.translateRole(u.role)}</span>
-                    ${u.job_title ? `<div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">${u.job_title}</div>` : ''}
+                    ${u.job_title ? `<div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">${this.localizeJobTitle(u.job_title, u.role)}</div>` : ''}
                   </td>
                   <td><span class="badge ${u.status === 'ACTIVE' ? 'badge-optimal' : 'badge-critical'}">${I18N.translateStatus(u.status)}</span></td>
                   <td style="color: var(--text-dim);"><span class="ltr-token">${formatDateShort(u.created_at)}</span></td>
@@ -6015,8 +6045,8 @@ const App = {
             </select>
           </div>
           <div class="form-group">
-            <label class="form-label">Job Title / الصفة</label>
-            <input type="text" id="new-user-title" class="form-input" placeholder="استشارية وقاية النبات">
+            <label class="form-label">${I18N.currentLang === 'ar' ? 'الصفة الوظيفية' : 'Job Title'}</label>
+            <input type="text" id="new-user-title" class="form-input" placeholder="${I18N.currentLang === 'ar' ? 'استشارية وقاية النبات' : 'Plant Protection Specialist'}">
           </div>
         </div>
         <div class="form-group">
@@ -6092,7 +6122,7 @@ const App = {
             </select>
           </div>
           <div class="form-group">
-            <label class="form-label">Job Title / الصفة</label>
+            <label class="form-label">${I18N.currentLang === 'ar' ? 'الصفة الوظيفية' : 'Job Title'}</label>
             <input type="text" id="edit-user-title" class="form-input" value="${jobTitle}">
           </div>
         </div>
