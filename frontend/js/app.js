@@ -3833,7 +3833,11 @@ const App = {
           <p style="color: var(--text-muted); font-size: 0.9rem;" data-i18n="device_management_sub">${I18N.t('device_management_sub')}</p>
         </div>
         <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-          <button class="btn btn-primary" onclick="App.navigate('pair-device')" style="display: flex; align-items: center; gap: 6px;">
+          ${this.currentUser?.role === 'ADMIN' ? `
+          <button class="btn btn-primary" onclick="App.openAddDeviceModal()" style="display: flex; align-items: center; gap: 6px;">
+            ${Icons.plus} <span>${I18N.t('add_device_btn')}</span>
+          </button>` : ''}
+          <button class="btn ${this.currentUser?.role === 'ADMIN' ? 'btn-secondary' : 'btn-primary'}" onclick="App.navigate('pair-device')" style="display: flex; align-items: center; gap: 6px;">
             ${Icons.plus} <span>${isAr ? 'ربط جهاز بالباركود' : 'Pair Device (QR)'}</span>
           </button>
           ${this.currentUser?.role === 'ADMIN' ? `
@@ -3994,8 +3998,8 @@ const App = {
       <form id="add-device-form" style="margin-top: 14px;">
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
           <div class="form-group">
-            <label class="form-label">${I18N.t('device_id_field')} *</label>
-            <input type="text" id="new-dev-id" class="form-input" required placeholder="SN-501" value="SN-${Math.floor(400 + Math.random() * 500)}">
+            <label class="form-label">${isAr ? 'الرقم التسلسلي للجهاز' : I18N.t('device_id_field')} *</label>
+            <input type="text" id="new-dev-id" class="form-input" dir="ltr" required placeholder="PIQ-2026-002" value="SN-${Math.floor(400 + Math.random() * 500)}" style="text-transform: uppercase;">
           </div>
           <div class="form-group">
             <label class="form-label">${I18N.t('device_name_field')} *</label>
@@ -4005,11 +4009,18 @@ const App = {
 
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
           <div class="form-group">
+            <label class="form-label">${isAr ? 'كلمة مرور ربط الجهاز' : 'Pairing Password'} *</label>
+            <input type="text" id="new-dev-pair-pwd" class="form-input" dir="ltr" required minlength="4" value="PIQ-2026" placeholder="PIQ-2026">
+          </div>
+          <div class="form-group">
             <label class="form-label">${I18N.t('device_zone_field')}</label>
             <select id="new-dev-zone" class="form-select">
               ${zonesOptions}
             </select>
           </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
           <div class="form-group">
             <label class="form-label">${I18N.t('device_mcu_field')}</label>
             <select id="new-dev-mcu" class="form-select">
@@ -4019,20 +4030,18 @@ const App = {
               <option value="Raspberry Pi 4 Edge Gateway">Raspberry Pi 4 Edge Gateway</option>
             </select>
           </div>
-        </div>
-
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
           <div class="form-group">
             <label class="form-label">${I18N.t('device_fw_field')}</label>
-            <input type="text" id="new-dev-fw" class="form-input" value="v1.2.0">
+            <input type="text" id="new-dev-fw" class="form-input" dir="ltr" value="v2.1.0">
           </div>
-          <div class="form-group">
-            <label class="form-label">${I18N.t('device_mode_field')}</label>
-            <select id="new-dev-sim" class="form-select">
-              <option value="0">${I18N.t('device_live_option')}</option>
-              <option value="1">${I18N.t('device_sim_option')}</option>
-            </select>
-          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">${I18N.t('device_mode_field')}</label>
+          <select id="new-dev-sim" class="form-select">
+            <option value="0">${I18N.t('device_live_option')}</option>
+            <option value="1">${I18N.t('device_sim_option')}</option>
+          </select>
         </div>
 
         <div class="modal-actions" style="margin-top: 18px; border-top: 1px solid var(--border-color); padding-top: 14px;">
@@ -4046,15 +4055,29 @@ const App = {
 
     document.getElementById('add-device-form').addEventListener('submit', async (e) => {
       e.preventDefault();
+      const serialVal = document.getElementById('new-dev-id').value.trim().toUpperCase();
+      const nameVal = document.getElementById('new-dev-name').value.trim();
+      const pairPwdVal = (document.getElementById('new-dev-pair-pwd')?.value || 'PIQ-2026').trim();
+
+      if (!serialVal || !nameVal) {
+        this.showToast(isAr ? 'يرجى إدخال الرقم التسلسلي واسم الجهاز.' : 'Please enter Serial Number and Device Name.', 'warning');
+        return;
+      }
+      if (pairPwdVal.length < 4) {
+        this.showToast(isAr ? 'يجب ألا تقل كلمة مرور الربط عن 4 خانات.' : 'Pairing password must be at least 4 characters.', 'warning');
+        return;
+      }
+
       const saveBtn = document.getElementById('btn-save-new-device');
       if (saveBtn) saveBtn.disabled = true;
 
       const payload = {
-        device_id: document.getElementById('new-dev-id').value.trim(),
-        device_name: document.getElementById('new-dev-name').value.trim(),
-        zone_id: parseInt(document.getElementById('new-dev-zone').value, 10),
+        device_id: serialVal,
+        device_name: nameVal,
+        pairing_password: pairPwdVal,
+        zone_id: parseInt(document.getElementById('new-dev-zone').value, 10) || 1,
         microcontroller_type: document.getElementById('new-dev-mcu').value,
-        firmware_version: document.getElementById('new-dev-fw').value.trim(),
+        firmware_version: document.getElementById('new-dev-fw').value.trim() || 'v2.1.0',
         is_simulated: document.getElementById('new-dev-sim').value === '1',
         battery_level: 100,
         solar_charging: true
@@ -4065,14 +4088,17 @@ const App = {
 
       if (res.success) {
         document.getElementById('generic-modal').classList.remove('active');
-        this.showToast(I18N.t('node_registered_success'), 'optimal');
+        this.showToast(
+          isAr ? `تم تسجيل الجهاز (${serialVal}) وجاهز للربط بالباركود وكلمة المرور.` : `Device ${serialVal} registered and ready for pairing.`,
+          'optimal'
+        );
         if (this.currentScreen === 'admin-devices') {
           this.renderScreen('admin-devices');
         } else {
           this.renderScreen('devices');
         }
       } else {
-        this.showToast(res.error || 'Failed to register node', 'critical');
+        this.showToast(isAr ? (res.error_ar || res.error || 'فشل تسجيل الجهاز') : (res.error || 'Failed to register node'), 'critical');
       }
     });
   },
@@ -6255,9 +6281,20 @@ const App = {
                   <td>${d.battery_level}%</td>
                   <td><span class="mode-badge ${d.is_simulated ? 'demo' : 'live'}">${d.is_simulated ? I18N.t('simulated_data') : I18N.t('live_hardware')}</span></td>
                   <td>
-                    <button class="btn btn-sm btn-danger" onclick="App.promptDeleteDevice('${d.device_id}')">
-                      ${Icons.trash}
-                    </button>
+                    <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                      <button class="btn btn-sm btn-secondary" onclick="App.openDeviceQrModal('${d.device_id}')" title="${isSoilAr ? 'باركود QR' : 'QR Label'}">
+                        ${Icons.camera}
+                      </button>
+                      <button class="btn btn-sm btn-secondary" onclick="App.openChangeDevicePasswordModal('${d.device_id}')" title="${isSoilAr ? 'كلمة مرور الربط' : 'Pairing Password'}">
+                        ${Icons.lock || Icons.shield}
+                      </button>
+                      <button class="btn btn-sm btn-secondary" onclick="App.openEditDeviceModal('${d.device_id}')" title="${isSoilAr ? 'تعديل' : 'Edit'}">
+                        ${Icons.settings}
+                      </button>
+                      <button class="btn btn-sm btn-danger" onclick="App.promptDeleteDevice('${d.device_id}')" title="${isSoilAr ? 'حذف' : 'Delete'}">
+                        ${Icons.trash}
+                      </button>
+                    </div>
                   </td>
                 </tr>
               `).join('')}

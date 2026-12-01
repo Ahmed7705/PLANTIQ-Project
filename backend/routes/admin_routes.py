@@ -202,28 +202,40 @@ def admin_list_devices():
 @admin_bp.route('/devices', methods=['POST'])
 @admin_required
 def admin_create_device():
-    """Registers a new agricultural hardware node."""
-    data = request.get_json() or {}
-    device_id = data.get('device_id', '').strip()
-    device_name = data.get('device_name', '').strip()
-    zone_id = data.get('zone_id')
-    mcu = data.get('microcontroller_type', 'Arduino Mega / ESP32')
-    fw = data.get('firmware_version', 'v1.0.0')
+    """Registers a new agricultural hardware node with pairing password and QR code."""
+    data = request.get_json(silent=True) or {}
+    device_id = (data.get('device_id') or '').strip().upper()
+    device_name = (data.get('device_name') or '').strip()
+    zone_id = data.get('zone_id') or 1
+    mcu = (data.get('microcontroller_type') or 'ESP32-S3 Edge AI + Sensors').strip()
+    fw = (data.get('firmware_version') or 'v2.1.0').strip()
+    pair_pwd = (data.get('pairing_password') or 'PIQ-2026').strip()
+    is_sim = 1 if data.get('is_simulated') else 0
 
     if not device_id or not device_name:
-        return jsonify({'success': False, 'error': 'Device ID and Name are required.'}), 400
+        return jsonify({'success': False, 'error': 'Device ID and Name are required.', 'error_ar': 'الرقم التسلسلي واسم الجهاز مطلوبان.'}), 400
 
-    existing = query_db("SELECT device_id FROM devices WHERE device_id = %s", (device_id,), one=True)
+    if len(pair_pwd) < 4:
+        return jsonify({'success': False, 'error': 'Pairing password must be at least 4 characters.', 'error_ar': 'يجب ألا تقل كلمة مرور الربط عن 4 خانات.'}), 400
+
+    existing = query_db("SELECT device_id FROM devices WHERE UPPER(device_id) = %s", (device_id,), one=True)
     if existing:
-        return jsonify({'success': False, 'error': 'Device ID already exists.'}), 409
+        return jsonify({'success': False, 'error': 'Device ID already exists.', 'error_ar': f'الرقم التسلسلي {device_id} مسجل مسبقاً.'}), 409
 
+    uid = g.current_user['user_id']
+    pwd_hash = generate_password_hash(pair_pwd)
     execute_db("""
-        INSERT INTO devices (device_id, device_name, zone_id, user_id, microcontroller_type, firmware_version, installed_at)
-        VALUES (%s, %s, %s, %s, %s, %s, CURRENT_DATE)
-    """, (device_id, device_name, zone_id, g.current_user['user_id'], mcu, fw))
+        INSERT INTO devices (
+            device_id, device_name, zone_id, user_id, microcontroller_type,
+            firmware_version, pairing_password_hash, qr_pairing_code, is_simulated, installed_at
+        )
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, CURRENT_DATE)
+    """, (device_id, device_name, zone_id, uid, mcu, fw, pwd_hash, f"PLANTIQ:{device_id}", is_sim))
+
+    execute_db("INSERT IGNORE INTO user_devices (user_id, device_id) VALUES (%s, %s)", (uid, device_id))
 
     log_audit_event('DEVICE_REGISTERED', 'DEVICE', device_id, {'name': device_name})
-    return jsonify({'success': True, 'message': 'Device registered successfully.'}), 201
+    return jsonify({'success': True, 'message': 'Device registered successfully.', 'device_id': device_id}), 201
 
 @admin_bp.route('/devices/<device_id>', methods=['PUT'])
 @admin_required

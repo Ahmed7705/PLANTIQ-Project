@@ -29,25 +29,40 @@ def _extract_serial_from_input(raw_code: str) -> str:
 @devices_bp.route('', methods=['GET'])
 @token_required
 def list_devices():
-    """Lists only devices paired with the current user (prevents unlinked accounts from seeing team hardware)."""
+    """Lists devices paired with the current user (or all devices for ADMIN)."""
     uid = g.current_user['user_id']
-    rows = query_db("""
-        SELECT d.device_id, d.device_name, d.zone_id, z.zone_name, z.crop_type,
-               d.microcontroller_type, d.firmware_version, d.qr_pairing_code,
-               d.ip_address, d.status, d.is_simulated, d.battery_level, d.solar_charging,
-               d.signal_rssi, d.last_heartbeat_at, d.installed_at,
-               COUNT(s.sensor_id) as sensors_count
-        FROM devices d
-        INNER JOIN user_devices ud ON d.device_id = ud.device_id AND ud.user_id = %s
-        LEFT JOIN zones z ON d.zone_id = z.zone_id
-        LEFT JOIN sensors s ON d.device_id = s.device_id
-        GROUP BY d.device_id
-        ORDER BY d.device_id ASC
-    """, (uid,))
+    role = g.current_user.get('role', 'USER')
+    if role == 'ADMIN':
+        rows = query_db("""
+            SELECT d.device_id, d.device_name, d.zone_id, z.zone_name, z.crop_type,
+                   d.microcontroller_type, d.firmware_version, d.qr_pairing_code,
+                   d.ip_address, d.status, d.is_simulated, d.battery_level, d.solar_charging,
+                   d.signal_rssi, d.last_heartbeat_at, d.installed_at,
+                   COUNT(s.sensor_id) as sensors_count
+            FROM devices d
+            LEFT JOIN zones z ON d.zone_id = z.zone_id
+            LEFT JOIN sensors s ON d.device_id = s.device_id
+            GROUP BY d.device_id
+            ORDER BY d.device_id ASC
+        """)
+    else:
+        rows = query_db("""
+            SELECT d.device_id, d.device_name, d.zone_id, z.zone_name, z.crop_type,
+                   d.microcontroller_type, d.firmware_version, d.qr_pairing_code,
+                   d.ip_address, d.status, d.is_simulated, d.battery_level, d.solar_charging,
+                   d.signal_rssi, d.last_heartbeat_at, d.installed_at,
+                   COUNT(s.sensor_id) as sensors_count
+            FROM devices d
+            INNER JOIN user_devices ud ON d.device_id = ud.device_id AND ud.user_id = %s
+            LEFT JOIN zones z ON d.zone_id = z.zone_id
+            LEFT JOIN sensors s ON d.device_id = s.device_id
+            GROUP BY d.device_id
+            ORDER BY d.device_id ASC
+        """, (uid,))
     return jsonify({
         'success': True,
         'devices': rows,
-        'requires_device_pairing': len(rows) == 0
+        'requires_device_pairing': (role != 'ADMIN' and len(rows) == 0)
     })
 
 
@@ -60,7 +75,7 @@ def pair_device_to_user():
     """
     data = request.get_json(silent=True) or {}
     raw_serial = data.get('serial_number') or data.get('device_id') or data.get('qr_code') or ''
-    serial = _extract_serial_from_input(raw_serial)
+    serial = _extract_serial_from_input(raw_serial).upper()
     password = (data.get('device_password') or data.get('password') or '').strip()
 
     if not serial or not password:
@@ -73,9 +88,9 @@ def pair_device_to_user():
     device = query_db("""
         SELECT device_id, device_name, pairing_password_hash, qr_pairing_code, status
         FROM devices
-        WHERE device_id = %s OR qr_pairing_code = %s
+        WHERE UPPER(device_id) = %s OR UPPER(qr_pairing_code) = %s
         LIMIT 1
-    """, (serial, raw_serial.strip()), one=True)
+    """, (serial, raw_serial.strip().upper()), one=True)
 
     if not device:
         return jsonify({
@@ -178,22 +193,45 @@ def list_device_zones():
 @admin_required
 def create_device():
     """Registers a new agricultural hardware device (Admin only)."""
-    data = request.get_json() or {}
-    device_id = data.get('device_id', '').strip()
-    device_name = data.get('device_name', '').strip()
-    zone_id = data.get('zone_id', 1)
-    mcu = data.get('microcontroller_type', 'ESP32-S3 Edge AI + Sensors')
-    fw = data.get('firmware_version', 'v2.1.0')
+    data = request.get_json(silent=True) or {}
+    device_id = (data.get('device_id') or '').strip().upper()
+    device_name = (data.get('device_name') or '').strip()
+    zone_raw = data.get('zone_id')
+    try:
+        zone_id = int(zone_raw) if zone_raw not in (None, '', 'null') else 1
+    except (TypeError, ValueError):
+        zone_id = 1
+    mcu = (data.get('microcontroller_type') or 'ESP32-S3 Edge AI + Sensors').strip()
+    fw = (data.get('firmware_version') or 'v2.1.0').strip()
     pair_pwd = (data.get('pairing_password') or 'PIQ-2026').strip()
+    is_sim = 1 if data.get('is_simulated') else 0
     solar = 1 if data.get('solar_charging', True) else 0
-    battery = int(data.get('battery_level', 100))
+    try:
+        battery = int(data.get('battery_level', 100))
+    except (TypeError, ValueError):
+        battery = 100
 
     if not device_id or not device_name:
-        return jsonify({'success': False, 'error': 'Device ID and Name are required.'}), 400
+        return jsonify({
+            'success': False,
+            'error': 'Device Serial Number and Name are required.',
+            'error_ar': 'الرقم التسلسلي واسم الجهاز مطلوبان.'
+        }), 400
 
-    existing = query_db("SELECT device_id FROM devices WHERE device_id = %s", (device_id,), one=True)
+    if len(pair_pwd) < 4:
+        return jsonify({
+            'success': False,
+            'error': 'Pairing password must be at least 4 characters.',
+            'error_ar': 'يجب ألا تقل كلمة مرور ربط الجهاز عن 4 خانات.'
+        }), 400
+
+    existing = query_db("SELECT device_id FROM devices WHERE UPPER(device_id) = %s", (device_id,), one=True)
     if existing:
-        return jsonify({'success': False, 'error': f'Device ID {device_id} is already registered.'}), 409
+        return jsonify({
+            'success': False,
+            'error': f'Device ID {device_id} is already registered.',
+            'error_ar': f'الرقم التسلسلي {device_id} مسجل مسبقاً في المنظومة.'
+        }), 409
 
     user_id = g.current_user.get('user_id', 1)
     pwd_hash = generate_password_hash(pair_pwd)
@@ -204,8 +242,8 @@ def create_device():
             firmware_version, pairing_password_hash, qr_pairing_code,
             status, is_simulated, battery_level, solar_charging,
             signal_rssi, installed_at
-        ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, 'ONLINE', 0, %s, %s, -58, CURRENT_DATE)
-    """, (device_id, device_name, zone_id, user_id, mcu, fw, pwd_hash, f"PLANTIQ:{device_id}", battery, solar))
+        ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, 'ONLINE', %s, %s, %s, -58, CURRENT_DATE)
+    """, (device_id, device_name, zone_id, user_id, mcu, fw, pwd_hash, f"PLANTIQ:{device_id}", is_sim, battery, solar))
 
     execute_db("INSERT IGNORE INTO user_devices (user_id, device_id) VALUES (%s, %s)", (user_id, device_id))
 
@@ -219,17 +257,30 @@ def create_device():
 @devices_bp.route('/<device_id>', methods=['GET'])
 @token_required
 def get_device_detail(device_id):
-    """Returns diagnostic breakdown of a paired hardware node and its sensors."""
-    device = query_db("""
-        SELECT d.device_id, d.device_name, d.zone_id, d.microcontroller_type,
-               d.firmware_version, d.qr_pairing_code, d.ip_address, d.mac_address,
-               d.status, d.battery_level, d.solar_charging, d.signal_rssi,
-               d.last_heartbeat_at, d.installed_at, z.zone_name, z.crop_type
-        FROM devices d
-        INNER JOIN user_devices ud ON d.device_id = ud.device_id AND ud.user_id = %s
-        LEFT JOIN zones z ON d.zone_id = z.zone_id
-        WHERE d.device_id = %s
-    """, (g.current_user['user_id'], device_id), one=True)
+    """Returns diagnostic breakdown of a paired hardware node (or any node for ADMIN) and its sensors."""
+    uid = g.current_user['user_id']
+    role = g.current_user.get('role', 'USER')
+    if role == 'ADMIN':
+        device = query_db("""
+            SELECT d.device_id, d.device_name, d.zone_id, d.microcontroller_type,
+                   d.firmware_version, d.qr_pairing_code, d.ip_address, d.mac_address,
+                   d.status, d.battery_level, d.solar_charging, d.signal_rssi,
+                   d.last_heartbeat_at, d.installed_at, z.zone_name, z.crop_type
+            FROM devices d
+            LEFT JOIN zones z ON d.zone_id = z.zone_id
+            WHERE UPPER(d.device_id) = %s
+        """, (device_id.upper(),), one=True)
+    else:
+        device = query_db("""
+            SELECT d.device_id, d.device_name, d.zone_id, d.microcontroller_type,
+                   d.firmware_version, d.qr_pairing_code, d.ip_address, d.mac_address,
+                   d.status, d.battery_level, d.solar_charging, d.signal_rssi,
+                   d.last_heartbeat_at, d.installed_at, z.zone_name, z.crop_type
+            FROM devices d
+            INNER JOIN user_devices ud ON d.device_id = ud.device_id AND ud.user_id = %s
+            LEFT JOIN zones z ON d.zone_id = z.zone_id
+            WHERE UPPER(d.device_id) = %s
+        """, (uid, device_id.upper()), one=True)
 
     if not device:
         return jsonify({'success': False, 'error': 'Device not found or not paired'}), 404
