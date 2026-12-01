@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 from flask import Blueprint, request, jsonify, g, make_response
 from werkzeug.security import generate_password_hash, check_password_hash
 from backend.db import query_db, execute_db, ensure_extended_user_columns
-from backend.auth_utils import create_token, token_required, log_audit_event, get_user_paired_devices
+from backend.auth_utils import create_token, token_required, log_audit_event, get_user_paired_devices, resolve_user_persona
 from backend.services.email_service import EmailService
 
 auth_bp = Blueprint('auth_bp', __name__)
@@ -61,6 +61,7 @@ def login():
         'phone': user.get('phone') or '',
         'role': user['role'],
         'job_title': user.get('job_title') or '',
+        'persona': resolve_user_persona(user['role'], user.get('job_title')),
         'preferred_language': user['preferred_language'],
         'preferred_theme': user['preferred_theme'],
         'avatar_url': user['avatar_url'],
@@ -86,7 +87,21 @@ def register():
     name = data.get('name', '').strip()
     email = data.get('email', '').strip()
     password = data.get('password', '')
+    raw_title = (data.get('job_title') or '').strip()
     role = 'USER'
+
+    allowed_self_titles = {
+        'مزارع الحقل': 'مزارع الحقل',
+        'field farmer': 'مزارع الحقل',
+        'استشاري وقاية النبات': 'استشاري وقاية النبات',
+        'استشارية وقاية النبات': 'استشارية وقاية النبات',
+        'استشاري / استشارية وقاية النبات': 'استشاري وقاية النبات',
+        'plant protection specialist': 'استشاري وقاية النبات',
+        'plant protection consultant': 'استشاري وقاية النبات',
+        'خبير زراعي': 'استشاري وقاية النبات',
+        'agronomist': 'استشاري وقاية النبات',
+    }
+    job_title = allowed_self_titles.get(raw_title.lower(), allowed_self_titles.get(raw_title, 'مزارع الحقل'))
 
     if not username or not name or not email or not password:
         return jsonify({'success': False, 'error': 'All fields are required.'}), 400
@@ -104,9 +119,9 @@ def register():
     pwd_hash = generate_password_hash(password)
 
     last_id, _ = execute_db("""
-        INSERT INTO users (username, name, email, password_hash, role, status, preferred_language, preferred_theme, is_verified, verification_code, verification_expires_at)
-        VALUES (%s, %s, %s, %s, %s, 'ACTIVE', 'en', 'light', 0, %s, NOW() + INTERVAL 15 MINUTE)
-    """, (username, name, email, pwd_hash, role, otp_code))
+        INSERT INTO users (username, name, email, password_hash, role, job_title, status, preferred_language, preferred_theme, is_verified, verification_code, verification_expires_at)
+        VALUES (%s, %s, %s, %s, %s, %s, 'ACTIVE', 'en', 'light', 0, %s, NOW() + INTERVAL 15 MINUTE)
+    """, (username, name, email, pwd_hash, role, job_title, otp_code))
 
     # Send ultra-concise verification OTP email via Resend
     email_res = EmailService.send_verification_email(email, name or username, otp_code)
@@ -170,6 +185,7 @@ def verify_email():
         'phone': user.get('phone') or '',
         'role': user['role'],
         'job_title': user.get('job_title') or '',
+        'persona': resolve_user_persona(user['role'], user.get('job_title')),
         'preferred_language': user['preferred_language'],
         'preferred_theme': user['preferred_theme'],
         'avatar_url': user['avatar_url'],
@@ -291,6 +307,7 @@ def get_current_user():
         paired_ids = get_user_paired_devices(user['user_id'])
         user['paired_devices'] = paired_ids
         user['has_paired_device'] = len(paired_ids) > 0
+        user['persona'] = resolve_user_persona(user.get('role'), user.get('job_title'))
     return jsonify({'success': True, 'user': user})
 
 @auth_bp.route('/profile', methods=['PUT'])
@@ -316,6 +333,8 @@ def update_profile():
         SELECT user_id, username, university_id, name, email, role, job_title, phone, preferred_language, preferred_theme, avatar_url
         FROM users WHERE user_id = %s
     """, (g.current_user['user_id'],), one=True)
+    if updated_user:
+        updated_user['persona'] = resolve_user_persona(updated_user.get('role'), updated_user.get('job_title'))
 
     log_audit_event('PROFILE_UPDATED', 'USER', g.current_user['user_id'], details=json.dumps({'name': name, 'phone': phone}))
 

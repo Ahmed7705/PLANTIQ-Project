@@ -1685,6 +1685,10 @@ body.light-mode .auth-modern-input:focus {
   margin-top: 4px;
 }
 
+.auth-role-grid.two-cols {
+  grid-template-columns: 1fr 1fr !important;
+}
+
 .auth-role-card {
   display: flex;
   flex-direction: column;

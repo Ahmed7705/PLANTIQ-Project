@@ -191,3 +191,24 @@ def log_audit_event(action, entity_type, entity_id=None, details=None):
         """, (user_id, username, role, action, entity_type, str(entity_id) if entity_id else None, details_json, ip_addr, user_agent))
     except Exception as e:
         print(f"Failed to record audit log: {e}")
+
+
+PERSONA_DEFAULTS = {
+    'system_director': ('ADMIN', 'مدير المنظومة'),
+    'iot_engineer': ('ADMIN', 'مهندس إنترنت الأشياء والهاردوير'),
+    'field_farmer': ('USER', 'مزارع الحقل'),
+    'plant_protection': ('USER', 'استشاري وقاية النبات'),
+}
+
+
+def resolve_user_persona(role, job_title):
+    """Map DB (role, job_title) into one of the 4 canonical PlantIQ user personas."""
+    r = str(role or 'USER').upper().strip()
+    jt = str(job_title or '').strip().lower()
+    if r == 'ADMIN':
+        if any(k in jt for k in ('iot', 'إنترنت الأشياء', 'hardware', 'هاردوير', 'عتاد')):
+            return 'iot_engineer'
+        return 'system_director'
+    if any(k in jt for k in ('وقاية', 'plant protection', 'agronom', 'خبير', 'استشار')):
+        return 'plant_protection'
+    return 'field_farmer'

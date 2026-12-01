@@ -2,7 +2,7 @@ import json
 from flask import Blueprint, request, jsonify, g
 from werkzeug.security import generate_password_hash
 from backend.db import query_db, execute_db, ensure_extended_user_columns
-from backend.auth_utils import admin_required, log_audit_event
+from backend.auth_utils import admin_required, log_audit_event, PERSONA_DEFAULTS, resolve_user_persona
 
 admin_bp = Blueprint('admin_bp', __name__)
 
@@ -97,6 +97,8 @@ def list_users():
     args.extend([limit, offset])
 
     users = query_db(query, tuple(args))
+    for u in users:
+        u['persona'] = resolve_user_persona(u.get('role'), u.get('job_title'))
     total_row = query_db("SELECT COUNT(*) as total FROM users", one=True)
 
     return jsonify({
@@ -117,8 +119,13 @@ def create_user():
     name = data.get('name', '').strip()
     email = data.get('email', '').strip()
     password = data.get('password', '')
-    role = data.get('role', 'USER').upper()
-    job_title = data.get('job_title', '').strip() or None
+    persona = (data.get('persona') or '').strip()
+    if persona in PERSONA_DEFAULTS:
+        role, default_title = PERSONA_DEFAULTS[persona]
+        job_title = (data.get('job_title') or default_title).strip()
+    else:
+        role = data.get('role', 'USER').upper()
+        job_title = data.get('job_title', '').strip() or PERSONA_DEFAULTS['system_director' if role == 'ADMIN' else 'field_farmer'][1]
     status = data.get('status', 'ACTIVE').upper()
     phone = data.get('phone', '').strip()
 
@@ -146,8 +153,13 @@ def update_user(user_id):
     name = data.get('name', '').strip()
     email = data.get('email', '').strip()
     university_id = data.get('university_id', '').strip() or None
-    role = data.get('role', 'USER').upper()
-    job_title = data.get('job_title', '').strip() or None
+    persona = (data.get('persona') or '').strip()
+    if persona in PERSONA_DEFAULTS:
+        role, default_title = PERSONA_DEFAULTS[persona]
+        job_title = (data.get('job_title') or default_title).strip()
+    else:
+        role = data.get('role', 'USER').upper()
+        job_title = data.get('job_title', '').strip() or PERSONA_DEFAULTS['system_director' if role == 'ADMIN' else 'field_farmer'][1]
     status = data.get('status', 'ACTIVE').upper()
     phone = data.get('phone', '').strip()
     new_pwd = data.get('password')

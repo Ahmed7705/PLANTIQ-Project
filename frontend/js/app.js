@@ -9,6 +9,84 @@ const App = {
   pollTimer: null,
   isDemoMode: false,
 
+  USER_ROLES: {
+    system_director: {
+      role: 'ADMIN',
+      ar: 'مدير المنظومة',
+      en: 'System Director',
+      defaultScreen: 'admin-dashboard',
+      allowedScreens: [
+        'admin-dashboard', 'admin-users', 'admin-devices', 'admin-plants',
+        'admin-logs', 'admin-settings', 'reports', 'alerts', 'settings', 'profile', 'about'
+      ],
+    },
+    iot_engineer: {
+      role: 'ADMIN',
+      ar: 'مهندس إنترنت الأشياء والهاردوير',
+      en: 'IoT & Hardware Engineer',
+      defaultScreen: 'admin-sensors',
+      allowedScreens: [
+        'admin-sensors', 'iot-guide', 'devices', 'admin-devices',
+        'alerts', 'admin-settings', 'settings', 'profile', 'pair-device', 'about'
+      ],
+    },
+    field_farmer: {
+      role: 'USER',
+      ar: 'مزارع الحقل',
+      en: 'Field Farmer',
+      defaultScreen: 'dashboard',
+      allowedScreens: [
+        'dashboard', 'soil', 'pest', 'ai-chat',
+        'devices', 'alerts', 'settings', 'profile', 'pair-device', 'about'
+      ],
+    },
+    plant_protection: {
+      role: 'USER',
+      ar: 'استشاري وقاية النبات',
+      en: 'Plant Protection Consultant',
+      defaultScreen: 'plant-health',
+      allowedScreens: [
+        'plant-health', 'dashboard', 'soil', 'ai-chat',
+        'history', 'reports', 'alerts', 'devices', 'settings', 'profile', 'pair-device', 'about'
+      ],
+    },
+  },
+
+  getUserPersona(user = this.currentUser) {
+    if (!user) return 'field_farmer';
+    if (user.persona && this.USER_ROLES[user.persona]) return user.persona;
+    const role = String(user.role || 'USER').toUpperCase();
+    const jt = String(user.job_title || '').trim().toLowerCase();
+    if (role === 'ADMIN') {
+      if (jt.includes('iot') || jt.includes('إنترنت الأشياء') || jt.includes('hardware') || jt.includes('هاردوير') || jt.includes('عتاد')) {
+        return 'iot_engineer';
+      }
+      return 'system_director';
+    }
+    if (jt.includes('وقاية') || jt.includes('plant protection') || jt.includes('agronom') || jt.includes('خبير') || jt.includes('استشار')) {
+      return 'plant_protection';
+    }
+    return 'field_farmer';
+  },
+
+  getDefaultScreenForUser(user = this.currentUser) {
+    if (!user) return 'landing';
+    const isPaired = user.role === 'ADMIN' || user.has_paired_device === true || (Array.isArray(user.paired_devices) && user.paired_devices.length > 0);
+    if (!isPaired) return 'pair-device';
+    const persona = this.getUserPersona(user);
+    return (this.USER_ROLES[persona] && this.USER_ROLES[persona].defaultScreen) || 'dashboard';
+  },
+
+  isScreenAllowedForUser(screenName, user = this.currentUser) {
+    if (!user) return false;
+    const isPaired = user.role === 'ADMIN' || user.has_paired_device === true || (Array.isArray(user.paired_devices) && user.paired_devices.length > 0);
+    if (!isPaired) return screenName === 'pair-device';
+    const persona = this.getUserPersona(user);
+    const meta = this.USER_ROLES[persona];
+    if (!meta) return true;
+    return meta.allowedScreens.includes(screenName);
+  },
+
   getLoadingHTML(customMessage) {
     const text = customMessage || I18N.t('loading');
     return `
@@ -45,7 +123,7 @@ const App = {
       } else if (cleanHash) {
         this.navigate(cleanHash);
       } else {
-        this.navigate(this.currentUser ? 'dashboard' : 'landing');
+        this.navigate(this.currentUser ? this.getDefaultScreenForUser(this.currentUser) : 'landing');
       }
 
       // 3. Initialize notification polling only for paired users / admins (every 2 mins, active tab only)
@@ -208,11 +286,18 @@ const App = {
 
     const isAuthPage = screenName === 'login' || screenName === 'register' || screenName === 'landing' || screenName === 'about' || screenName === 'verify-email' || screenName === 'forgot-password';
 
-    // Strictly enforce mandatory #/pair-device before accessing ANY feature
+    // Strictly enforce mandatory #/pair-device before accessing ANY feature,
+    // and restrict screens strictly to the active user's persona role.
     const userIsPaired = !this.currentUser || this.currentUser.role === 'ADMIN' || this.currentUser.has_paired_device === true || (Array.isArray(this.currentUser.paired_devices) && this.currentUser.paired_devices.length > 0);
-    if (!isAuthPage && this.currentUser && !userIsPaired) {
-      if (screenName !== 'pair-device') {
-        screenName = 'pair-device';
+    if (!isAuthPage && this.currentUser) {
+      if (!userIsPaired) {
+        if (screenName !== 'pair-device') {
+          screenName = 'pair-device';
+        }
+      } else if (!this.isScreenAllowedForUser(screenName, this.currentUser)) {
+        const isAr = I18N.currentLang === 'ar';
+        this.showToast(isAr ? 'هذه الشاشة غير مخصصة لدورك الوظيفي.' : 'This screen is not assigned to your role.', 'warning');
+        screenName = this.getDefaultScreenForUser(this.currentUser);
       }
     }
 
@@ -257,13 +342,17 @@ const App = {
       'system admin': ['مدير المنظومة', 'System Admin'],
       'مشرف عام': ['مشرف عام', 'Super Admin'],
       'super admin': ['مشرف عام', 'Super Admin'],
-      'مهندس إنترنت الأشياء والعتاد': ['مهندس إنترنت الأشياء والعتاد', 'IoT & Hardware Engineer'],
-      'iot & hardware engineer': ['مهندس إنترنت الأشياء والعتاد', 'IoT & Hardware Engineer'],
-      'استشارية وقاية النبات': ['استشارية وقاية النبات', 'Plant Protection Specialist'],
-      'استشارية وقاية نبات': ['استشارية وقاية النبات', 'Plant Protection Specialist'],
-      'plant protection specialist': ['استشارية وقاية النبات', 'Plant Protection Specialist'],
-      'خبير زراعي': ['خبير زراعي', 'Agronomist'],
-      'agronomist': ['خبير زراعي', 'Agronomist'],
+      'مهندس إنترنت الأشياء والعتاد': ['مهندس إنترنت الأشياء والهاردوير', 'IoT & Hardware Engineer'],
+      'مهندس إنترنت الأشياء والهاردوير': ['مهندس إنترنت الأشياء والهاردوير', 'IoT & Hardware Engineer'],
+      'iot & hardware engineer': ['مهندس إنترنت الأشياء والهاردوير', 'IoT & Hardware Engineer'],
+      'استشارية وقاية النبات': ['استشاري وقاية النبات', 'Plant Protection Consultant'],
+      'استشاري وقاية النبات': ['استشاري وقاية النبات', 'Plant Protection Consultant'],
+      'استشاري / استشارية وقاية النبات': ['استشاري وقاية النبات', 'Plant Protection Consultant'],
+      'استشارية وقاية نبات': ['استشاري وقاية النبات', 'Plant Protection Consultant'],
+      'plant protection specialist': ['استشاري وقاية النبات', 'Plant Protection Consultant'],
+      'plant protection consultant': ['استشاري وقاية النبات', 'Plant Protection Consultant'],
+      'خبير زراعي': ['استشاري وقاية النبات', 'Plant Protection Consultant'],
+      'agronomist': ['استشاري وقاية النبات', 'Plant Protection Consultant'],
       'مشرف مزرعة': ['مشرف مزرعة', 'Farm Manager'],
       'farm manager': ['مشرف مزرعة', 'Farm Manager']
     };
@@ -271,7 +360,10 @@ const App = {
     if (map[key]) return isAr ? map[key][0] : map[key][1];
     if (map[t]) return isAr ? map[t][0] : map[t][1];
     if (t) return t;
-    return role === 'ADMIN' ? (isAr ? 'مشرف عام' : 'Admin') : (isAr ? 'مزارع الحقل' : 'Field Farmer');
+    const persona = this.getUserPersona({ role, job_title: rawTitle });
+    const meta = this.USER_ROLES[persona];
+    if (meta) return isAr ? meta.ar : meta.en;
+    return role === 'ADMIN' ? (isAr ? 'مدير المنظومة' : 'System Director') : (isAr ? 'مزارع الحقل' : 'Field Farmer');
   },
 
   updateHeaderUser() {
@@ -338,90 +430,73 @@ const App = {
       return;
     }
 
-    let html = `
-      <div class="nav-section-title" data-i18n="nav_main">${I18N.t('nav_main')}</div>
-      <button class="nav-item ${this.currentScreen === 'dashboard' ? 'active' : ''}" onclick="App.navigate('dashboard')">
-        ${Icons.dashboard}
-        <span data-i18n="nav_dashboard">${I18N.t('nav_dashboard')}</span>
-      </button>
-      <button class="nav-item ${this.currentScreen === 'soil' ? 'active' : ''}" onclick="App.navigate('soil')">
-        ${Icons.soil}
-        <span data-i18n="nav_soil">${I18N.t('nav_soil')}</span>
-      </button>
-      <button class="nav-item ${this.currentScreen === 'plant-health' ? 'active' : ''}" onclick="App.navigate('plant-health')">
-        ${Icons.plantHealth}
-        <span data-i18n="nav_plant_health">${I18N.t('nav_plant_health')}</span>
-      </button>
-      <button class="nav-item ${this.currentScreen === 'pest' ? 'active' : ''}" onclick="App.navigate('pest')">
-        ${Icons.pest}
-        <span data-i18n="nav_pest">${I18N.t('nav_pest')}</span>
-      </button>
-      <button class="nav-item ${this.currentScreen === 'ai-chat' ? 'active' : ''}" onclick="App.navigate('ai-chat')">
-        ${Icons.bot}
-        <span data-i18n="nav_ai_chat">${I18N.t('nav_ai_chat')}</span>
-        <span class="badge badge-optimal" style="font-size: 0.65rem; padding: 2px 6px; margin-inline-start: auto;">AI</span>
-      </button>
-
-      <div class="nav-section-title" data-i18n="nav_system">${I18N.t('nav_system')}</div>
-      <button class="nav-item ${this.currentScreen === 'devices' ? 'active' : ''}" onclick="App.navigate('devices')">
-        ${Icons.devices}
-        <span data-i18n="nav_devices">${I18N.t('nav_devices')}</span>
-      </button>
-      <button class="nav-item ${this.currentScreen === 'alerts' ? 'active' : ''}" onclick="App.navigate('alerts')">
-        ${Icons.alerts}
-        <span data-i18n="nav_alerts">${I18N.t('nav_alerts')}</span>
-        <span class="nav-badge" id="sidebar-alert-badge" style="display: none;">3</span>
-      </button>
-      <button class="nav-item ${this.currentScreen === 'history' ? 'active' : ''}" onclick="App.navigate('history')">
-        ${Icons.history}
-        <span data-i18n="nav_history">${I18N.t('nav_history')}</span>
-      </button>
-      <button class="nav-item ${this.currentScreen === 'reports' ? 'active' : ''}" onclick="App.navigate('reports')">
-        ${Icons.reports}
-        <span data-i18n="nav_reports">${I18N.t('nav_reports')}</span>
-      </button>
-      <button class="nav-item ${this.currentScreen === 'settings' ? 'active' : ''}" onclick="App.navigate('settings')">
-        ${Icons.settings}
-        <span data-i18n="nav_settings">${I18N.t('nav_settings')}</span>
+    const navBtn = (screen, icon, i18nKey, extra = '') => `
+      <button class="nav-item ${this.currentScreen === screen ? 'active' : ''}" onclick="App.navigate('${screen}')">
+        ${icon}
+        <span data-i18n="${i18nKey}">${I18N.t(i18nKey)}</span>
+        ${extra}
       </button>
     `;
 
-    // Admin Group (strictly visible to ADMIN)
-    if (role === 'ADMIN') {
-      html += `
-        <div class="nav-section-title" style="color: var(--primary); margin-top: 18px;" data-i18n="nav_admin">${I18N.t('nav_admin')}</div>
-        <button class="nav-item ${this.currentScreen === 'admin-dashboard' ? 'active' : ''}" onclick="App.navigate('admin-dashboard')">
-          ${Icons.activity}
-          <span data-i18n="nav_admin_dashboard">${I18N.t('nav_admin_dashboard')}</span>
-        </button>
-        <button class="nav-item ${this.currentScreen === 'admin-users' ? 'active' : ''}" onclick="App.navigate('admin-users')">
-          ${Icons.users}
-          <span data-i18n="nav_admin_users">${I18N.t('nav_admin_users')}</span>
-        </button>
-        <button class="nav-item ${this.currentScreen === 'admin-devices' ? 'active' : ''}" onclick="App.navigate('admin-devices')">
-          ${Icons.devices}
-          <span data-i18n="nav_admin_devices">${I18N.t('nav_admin_devices')}</span>
-        </button>
-        <button class="nav-item ${this.currentScreen === 'admin-sensors' ? 'active' : ''}" onclick="App.navigate('admin-sensors')">
-          ${Icons.thermometer}
-          <span data-i18n="nav_admin_sensors">${I18N.t('nav_admin_sensors')}</span>
-        </button>
-        <button class="nav-item ${this.currentScreen === 'admin-plants' ? 'active' : ''}" onclick="App.navigate('admin-plants')">
-          ${Icons.leaf}
-          <span data-i18n="nav_admin_plants">${I18N.t('nav_admin_plants')}</span>
-        </button>
-        <button class="nav-item ${this.currentScreen === 'admin-logs' ? 'active' : ''}" onclick="App.navigate('admin-logs')">
-          ${Icons.fileText || Icons.reports}
-          <span data-i18n="nav_admin_logs">${I18N.t('nav_admin_logs')}</span>
-        </button>
-        <button class="nav-item ${this.currentScreen === 'iot-guide' ? 'active' : ''}" onclick="App.navigate('iot-guide')">
-          ${Icons.zap || Icons.activity}
-          <span data-i18n="nav_iot_guide">${I18N.t('nav_iot_guide')}</span>
-        </button>
-        <button class="nav-item ${this.currentScreen === 'admin-settings' ? 'active' : ''}" onclick="App.navigate('admin-settings')">
-          ${Icons.settings}
-          <span data-i18n="nav_admin_settings">${I18N.t('nav_admin_settings')}</span>
-        </button>
+    const persona = this.getUserPersona(this.currentUser);
+    let html = '';
+
+    if (persona === 'system_director') {
+      html = `
+        <div class="nav-section-title" style="color: var(--primary);" data-i18n="nav_admin">${I18N.t('nav_admin')}</div>
+        ${navBtn('admin-dashboard', Icons.activity, 'nav_admin_dashboard')}
+        ${navBtn('admin-users', Icons.users, 'nav_admin_users')}
+        ${navBtn('admin-devices', Icons.devices, 'nav_admin_devices')}
+        ${navBtn('admin-plants', Icons.leaf, 'nav_admin_plants')}
+        ${navBtn('admin-logs', Icons.fileText || Icons.reports, 'nav_admin_logs')}
+        ${navBtn('admin-settings', Icons.settings, 'nav_admin_settings')}
+
+        <div class="nav-section-title" data-i18n="nav_system">${I18N.t('nav_system')}</div>
+        ${navBtn('reports', Icons.reports, 'nav_reports')}
+        ${navBtn('alerts', Icons.alerts, 'nav_alerts', '<span class="nav-badge" id="sidebar-alert-badge" style="display: none;">3</span>')}
+        ${navBtn('settings', Icons.settings, 'nav_settings')}
+      `;
+    } else if (persona === 'iot_engineer') {
+      html = `
+        <div class="nav-section-title" style="color: var(--primary);" data-i18n="nav_iot">${I18N.t('nav_iot')}</div>
+        ${navBtn('admin-sensors', Icons.thermometer, 'nav_admin_sensors')}
+        ${navBtn('iot-guide', Icons.zap || Icons.activity, 'nav_iot_guide')}
+        ${navBtn('devices', Icons.devices, 'nav_devices')}
+        ${navBtn('admin-devices', Icons.devices, 'nav_admin_devices')}
+
+        <div class="nav-section-title" data-i18n="nav_system">${I18N.t('nav_system')}</div>
+        ${navBtn('alerts', Icons.alerts, 'nav_alerts', '<span class="nav-badge" id="sidebar-alert-badge" style="display: none;">3</span>')}
+        ${navBtn('admin-settings', Icons.settings, 'nav_admin_settings')}
+        ${navBtn('settings', Icons.settings, 'nav_settings')}
+      `;
+    } else if (persona === 'plant_protection') {
+      html = `
+        <div class="nav-section-title" data-i18n="nav_plant_protection">${I18N.t('nav_plant_protection')}</div>
+        ${navBtn('plant-health', Icons.plantHealth, 'nav_plant_health')}
+        ${navBtn('dashboard', Icons.dashboard, 'nav_dashboard')}
+        ${navBtn('soil', Icons.soil, 'nav_soil')}
+        ${navBtn('ai-chat', Icons.bot, 'nav_ai_chat', '<span class="badge badge-optimal" style="font-size: 0.65rem; padding: 2px 6px; margin-inline-start: auto;">AI</span>')}
+
+        <div class="nav-section-title" data-i18n="nav_system">${I18N.t('nav_system')}</div>
+        ${navBtn('history', Icons.history, 'nav_history')}
+        ${navBtn('reports', Icons.reports, 'nav_reports')}
+        ${navBtn('alerts', Icons.alerts, 'nav_alerts', '<span class="nav-badge" id="sidebar-alert-badge" style="display: none;">3</span>')}
+        ${navBtn('devices', Icons.devices, 'nav_devices')}
+        ${navBtn('settings', Icons.settings, 'nav_settings')}
+      `;
+    } else {
+      // field_farmer (default USER)
+      html = `
+        <div class="nav-section-title" data-i18n="nav_main">${I18N.t('nav_main')}</div>
+        ${navBtn('dashboard', Icons.dashboard, 'nav_dashboard')}
+        ${navBtn('soil', Icons.soil, 'nav_soil')}
+        ${navBtn('pest', Icons.pest, 'nav_pest')}
+        ${navBtn('ai-chat', Icons.bot, 'nav_ai_chat', '<span class="badge badge-optimal" style="font-size: 0.65rem; padding: 2px 6px; margin-inline-start: auto;">AI</span>')}
+
+        <div class="nav-section-title" data-i18n="nav_system">${I18N.t('nav_system')}</div>
+        ${navBtn('devices', Icons.devices, 'nav_devices')}
+        ${navBtn('alerts', Icons.alerts, 'nav_alerts', '<span class="nav-badge" id="sidebar-alert-badge" style="display: none;">3</span>')}
+        ${navBtn('settings', Icons.settings, 'nav_settings')}
       `;
     }
 
@@ -584,7 +659,7 @@ const App = {
   checkAdmin() {
     if (!this.currentUser || this.currentUser.role !== 'ADMIN') {
       this.showToast('Access Denied: 403 Forbidden. Administrator only.', 'critical');
-      this.navigate('dashboard');
+      this.navigate(this.getDefaultScreenForUser(this.currentUser));
       return false;
     }
     return true;
@@ -1731,13 +1806,7 @@ const App = {
           I18N.setLanguage(res.user.preferred_language, false);
         }
         this.showToast(I18N.currentLang === 'ar' ? `أهلاً بعودتك، ${res.user.name || res.user.username}!` : `Welcome back, ${res.user.name || res.user.username}!`, 'optimal');
-        if (res.user.role === 'ADMIN') {
-          this.navigate('admin-dashboard');
-        } else if (res.user.has_paired_device === false) {
-          this.navigate('pair-device');
-        } else {
-          this.navigate('dashboard');
-        }
+        this.navigate(this.getDefaultScreenForUser(res.user));
       } else if (res.requires_verification) {
         this.pendingVerificationEmail = res.email || identifier;
         this.showToast(res.error || 'Please verify your email address to activate your account.', 'warning');
@@ -1809,21 +1878,17 @@ const App = {
                 <div class="auth-input-group" style="margin-bottom: 8px;">
                   <label class="auth-field-label">${isAr ? 'نوع الحساب والدور الميداني' : 'Select Your Operational Role'}</label>
                   <input type="hidden" id="reg-role" value="USER">
-                  <div class="auth-role-grid">
-                    <div class="auth-role-card active" data-role="USER" onclick="App.selectRegisterRole(this, 'USER')">
+                  <input type="hidden" id="reg-job-title" value="مزارع الحقل">
+                  <div class="auth-role-grid two-cols">
+                    <div class="auth-role-card active" data-role="USER" data-title="مزارع الحقل" onclick="App.selectRegisterRole(this, 'USER', 'مزارع الحقل')">
                       <span class="auth-role-icon">${Icons.sprout}</span>
-                      <span class="auth-role-name">${isAr ? 'مزارع حقل' : 'Field Farmer'}</span>
-                      <span class="auth-role-desc">${isAr ? 'تحليل التربة والمحاصيل' : 'Soil & Crop Matching'}</span>
+                      <span class="auth-role-name">${isAr ? 'مزارع الحقل' : 'Field Farmer'}</span>
+                      <span class="auth-role-desc">${isAr ? 'لوحة التحكم، التربة، الردع الصوتي' : 'Dashboard, Soil & Bird Deterrent'}</span>
                     </div>
-                    <div class="auth-role-card" data-role="USER" onclick="App.selectRegisterRole(this, 'USER')">
+                    <div class="auth-role-card" data-role="USER" data-title="استشاري وقاية النبات" onclick="App.selectRegisterRole(this, 'USER', 'استشاري وقاية النبات')">
                       <span class="auth-role-icon">${Icons.microscope}</span>
-                      <span class="auth-role-name">${isAr ? 'خبير زراعي' : 'Agronomist'}</span>
-                      <span class="auth-role-desc">${isAr ? 'تشخيص الأمراض' : 'Crop Diagnostics'}</span>
-                    </div>
-                    <div class="auth-role-card" data-role="USER" onclick="App.selectRegisterRole(this, 'USER')">
-                      <span class="auth-role-icon">${Icons.briefcase}</span>
-                      <span class="auth-role-name">${isAr ? 'مشرف مزرعة' : 'Farm Manager'}</span>
-                      <span class="auth-role-desc">${isAr ? 'متابعة وتقارير' : 'Reports & Ops'}</span>
+                      <span class="auth-role-name">${isAr ? 'استشاري وقاية النبات' : 'Plant Protection'}</span>
+                      <span class="auth-role-desc">${isAr ? 'تشخيص الأمراض، العلاج، التقارير' : 'Foliar AI, Treatment & Reports'}</span>
                     </div>
                   </div>
                 </div>
@@ -1873,6 +1938,7 @@ const App = {
       const username = document.getElementById('reg-username').value.trim();
       const email = document.getElementById('reg-email').value.trim();
       const role = document.getElementById('reg-role').value;
+      const jobTitle = document.getElementById('reg-job-title')?.value || 'مزارع الحقل';
       const password = document.getElementById('reg-password').value;
       const btn = document.getElementById('reg-submit-btn');
 
@@ -1885,6 +1951,7 @@ const App = {
         email,
         password,
         role,
+        job_title: jobTitle,
         preferred_language: I18N.currentLang
       });
 
@@ -1901,11 +1968,13 @@ const App = {
     });
   },
 
-  selectRegisterRole(cardEl, roleVal) {
+  selectRegisterRole(cardEl, roleVal, jobTitleVal = 'مزارع الحقل') {
     document.querySelectorAll('.auth-role-card').forEach(c => c.classList.remove('active'));
     cardEl.classList.add('active');
     const roleInput = document.getElementById('reg-role');
     if (roleInput) roleInput.value = roleVal;
+    const titleInput = document.getElementById('reg-job-title');
+    if (titleInput) titleInput.value = jobTitleVal;
   },
 
   // -------------------------------------------------------------
@@ -2771,16 +2840,17 @@ const App = {
 
     const isSoilAr = I18N.currentLang === 'ar';
     container.innerHTML = `
-      <div class="api-sync-banner">
+        <div class="api-sync-banner">
         <div style="display: inline-flex; align-items: center; gap: 8px;">
           <span class="badge-dot" style="display: inline-block; background: #10B981;"></span>
           <strong>${isSoilAr ? 'مصدر القراءات:' : 'Telemetry Source:'}</strong>
           <span class="ltr-token" style="font-weight: 700; color: var(--primary);">PIQ-2026-001</span>
           <span style="color: var(--text-muted);">${isSoilAr ? '• مستلمة عبر IoT API' : '• Live via IoT API'}</span>
         </div>
+        ${this.getUserPersona() === 'iot_engineer' ? `
         <button class="btn btn-sm btn-secondary" onclick="App.navigate('iot-guide')" style="padding: 4px 10px; font-size: 0.76rem;">
           ${Icons.zap || Icons.activity} ${isSoilAr ? 'روابط API للجهاز' : 'Device API'}
-        </button>
+        </button>` : ''}
       </div>
 
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px;">
@@ -3839,7 +3909,7 @@ const App = {
           <button class="btn btn-secondary" onclick="App.navigate('pair-device')" style="display: flex; align-items: center; gap: 6px;">
             ${Icons.plus} <span>${isAr ? 'ربط جهاز بالباركود' : 'Pair Device (QR)'}</span>
           </button>
-          ${this.currentUser?.role === 'ADMIN' ? `
+          ${this.getUserPersona() === 'iot_engineer' ? `
           <button class="btn btn-secondary" onclick="App.navigate('iot-guide')" style="display: flex; align-items: center; gap: 6px;">
             ${Icons.zap || Icons.activity} <span>${isAr ? 'تعليمات API للجهاز' : 'Device API Guide'}</span>
           </button>` : ''}
@@ -6052,51 +6122,48 @@ const App = {
   },
 
   openAddUserModal() {
+    const isAr = I18N.currentLang === 'ar';
     const box = document.getElementById('generic-modal-box');
     box.innerHTML = `
       <div class="modal-header">
-        <h3 class="modal-title">Create New System User</h3>
+        <h3 class="modal-title">${isAr ? 'إضافة مستخدم جديد (الأدوار الأربعة)' : 'Create New System User (4 Roles)'}</h3>
         <button class="modal-close-btn" onclick="document.getElementById('generic-modal').classList.remove('active')">&times;</button>
       </div>
       <form id="add-user-form" style="margin-top: 14px;">
         <div class="form-group">
-          <label class="form-label">Full Name</label>
+          <label class="form-label">${isAr ? 'الاسم الكامل' : 'Full Name'}</label>
           <input type="text" id="new-user-name" class="form-input" required placeholder="Huda Mohammed zoli">
         </div>
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
           <div class="form-group">
-            <label class="form-label">Username</label>
+            <label class="form-label">${isAr ? 'اسم المستخدم' : 'Username'}</label>
             <input type="text" id="new-user-username" class="form-input" required placeholder="202208658">
           </div>
           <div class="form-group">
-            <label class="form-label">University ID</label>
+            <label class="form-label">${isAr ? 'الرقم الجامعي' : 'University ID'}</label>
             <input type="text" id="new-user-univ-id" class="form-input" placeholder="202208658">
           </div>
         </div>
         <div class="form-group">
-          <label class="form-label">Email</label>
-          <input type="email" id="new-user-email" class="form-input" required placeholder="202208658@stu.jazanu.edu.sa">
-        </div>
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
-          <div class="form-group">
-            <label class="form-label">Role</label>
-            <select id="new-user-role" class="form-select">
-              <option value="USER">USER</option>
-              <option value="ADMIN">ADMIN</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label class="form-label">${I18N.currentLang === 'ar' ? 'الصفة الوظيفية' : 'Job Title'}</label>
-            <input type="text" id="new-user-title" class="form-input" placeholder="${I18N.currentLang === 'ar' ? 'استشارية وقاية النبات' : 'Plant Protection Specialist'}">
-          </div>
+          <label class="form-label">${isAr ? 'البريد الإلكتروني' : 'Email'}</label>
+          <input type="email" id="new-user-email" class="form-input" required placeholder="user@plantiq.com">
         </div>
         <div class="form-group">
-          <label class="form-label">Password</label>
+          <label class="form-label">${isAr ? 'نوع المستخدم والصلاحية (من الأدوار الأربعة)' : 'User Type & Role (4 Personas)'}</label>
+          <select id="new-user-persona" class="form-select">
+            <option value="field_farmer">3. ${isAr ? 'مزارع الحقل (USER)' : 'Field Farmer (USER)'}</option>
+            <option value="plant_protection">4. ${isAr ? 'استشاري وقاية النبات (USER)' : 'Plant Protection Consultant (USER)'}</option>
+            <option value="iot_engineer">2. ${isAr ? 'مهندس إنترنت الأشياء والهاردوير (ADMIN)' : 'IoT & Hardware Engineer (ADMIN)'}</option>
+            <option value="system_director">1. ${isAr ? 'مدير المنظومة (ADMIN)' : 'System Director (ADMIN)'}</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">${isAr ? 'كلمة المرور' : 'Password'}</label>
           <input type="password" id="new-user-pwd" class="form-input" required placeholder="••••••••">
         </div>
         <div class="modal-actions">
-          <button type="button" class="btn btn-secondary" onclick="document.getElementById('generic-modal').classList.remove('active')">Cancel</button>
-          <button type="submit" class="btn btn-primary">Create User</button>
+          <button type="button" class="btn btn-secondary" onclick="document.getElementById('generic-modal').classList.remove('active')">${I18N.t('cancel_btn')}</button>
+          <button type="submit" class="btn btn-primary">${I18N.t('add_user')}</button>
         </div>
       </form>
     `;
@@ -6105,78 +6172,77 @@ const App = {
 
     document.getElementById('add-user-form').addEventListener('submit', async (e) => {
       e.preventDefault();
+      const persona = document.getElementById('new-user-persona').value;
+      const meta = this.USER_ROLES[persona] || this.USER_ROLES.field_farmer;
       const res = await API.admin.createUser({
-        name: document.getElementById('new-user-name').value,
-        username: document.getElementById('new-user-username').value,
-        university_id: document.getElementById('new-user-univ-id').value,
-        email: document.getElementById('new-user-email').value,
-        role: document.getElementById('new-user-role').value,
-        job_title: document.getElementById('new-user-title').value,
+        name: document.getElementById('new-user-name').value.trim(),
+        username: document.getElementById('new-user-username').value.trim(),
+        university_id: document.getElementById('new-user-univ-id').value.trim(),
+        email: document.getElementById('new-user-email').value.trim(),
+        persona,
+        role: meta.role,
+        job_title: meta.ar,
         password: document.getElementById('new-user-pwd').value
       });
 
       if (res.success) {
         document.getElementById('generic-modal').classList.remove('active');
-        this.showToast('User created successfully.', 'optimal');
+        this.showToast(isAr ? 'تم إنشاء حساب المستخدم بنجاح.' : 'User created successfully.', 'optimal');
         this.renderScreen('admin-users');
       } else {
-        alert(res.error || 'Failed to create user');
+        this.showToast(res.error || 'Failed to create user', 'critical');
       }
     });
   },
 
   openEditUserModal(id) {
+    const isAr = I18N.currentLang === 'ar';
     const u = (this._cachedAdminUsers || []).find(x => x.user_id === id) || {};
     const name = u.name || '';
     const email = u.email || '';
-    const role = u.role || 'USER';
     const status = u.status || 'ACTIVE';
     const univId = u.university_id || '';
-    const jobTitle = u.job_title || '';
+    const currentPersona = this.getUserPersona(u);
     const box = document.getElementById('generic-modal-box');
     box.innerHTML = `
       <div class="modal-header">
-        <h3 class="modal-title">Edit User #${id}</h3>
+        <h3 class="modal-title">${isAr ? `تعديل المستخدم #${id}` : `Edit User #${id}`}</h3>
         <button class="modal-close-btn" onclick="document.getElementById('generic-modal').classList.remove('active')">&times;</button>
       </div>
       <form id="edit-user-form" style="margin-top: 14px;">
         <div class="form-group">
-          <label class="form-label">Full Name</label>
+          <label class="form-label">${isAr ? 'الاسم الكامل' : 'Full Name'}</label>
           <input type="text" id="edit-user-name" class="form-input" required value="${name}">
         </div>
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
           <div class="form-group">
-            <label class="form-label">Email</label>
+            <label class="form-label">${isAr ? 'البريد الإلكتروني' : 'Email'}</label>
             <input type="email" id="edit-user-email" class="form-input" required value="${email}">
           </div>
           <div class="form-group">
-            <label class="form-label">University ID</label>
+            <label class="form-label">${isAr ? 'الرقم الجامعي' : 'University ID'}</label>
             <input type="text" id="edit-user-univ-id" class="form-input" value="${univId}">
           </div>
         </div>
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
-          <div class="form-group">
-            <label class="form-label">Role</label>
-            <select id="edit-user-role" class="form-select">
-              <option value="USER" ${role === 'USER' ? 'selected' : ''}>USER</option>
-              <option value="ADMIN" ${role === 'ADMIN' ? 'selected' : ''}>ADMIN</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label class="form-label">${I18N.currentLang === 'ar' ? 'الصفة الوظيفية' : 'Job Title'}</label>
-            <input type="text" id="edit-user-title" class="form-input" value="${jobTitle}">
-          </div>
+        <div class="form-group">
+          <label class="form-label">${isAr ? 'نوع المستخدم والصلاحية (من الأدوار الأربعة)' : 'User Type & Role (4 Personas)'}</label>
+          <select id="edit-user-persona" class="form-select">
+            <option value="system_director" ${currentPersona === 'system_director' ? 'selected' : ''}>1. ${isAr ? 'مدير المنظومة (ADMIN)' : 'System Director (ADMIN)'}</option>
+            <option value="iot_engineer" ${currentPersona === 'iot_engineer' ? 'selected' : ''}>2. ${isAr ? 'مهندس إنترنت الأشياء والهاردوير (ADMIN)' : 'IoT & Hardware Engineer (ADMIN)'}</option>
+            <option value="field_farmer" ${currentPersona === 'field_farmer' ? 'selected' : ''}>3. ${isAr ? 'مزارع الحقل (USER)' : 'Field Farmer (USER)'}</option>
+            <option value="plant_protection" ${currentPersona === 'plant_protection' ? 'selected' : ''}>4. ${isAr ? 'استشاري وقاية النبات (USER)' : 'Plant Protection Consultant (USER)'}</option>
+          </select>
         </div>
         <div class="form-group">
-          <label class="form-label">Account Status</label>
+          <label class="form-label">${isAr ? 'حالة الحساب' : 'Account Status'}</label>
           <select id="edit-user-status" class="form-select">
             <option value="ACTIVE" ${status === 'ACTIVE' ? 'selected' : ''}>ACTIVE</option>
             <option value="SUSPENDED" ${status === 'SUSPENDED' ? 'selected' : ''}>SUSPENDED</option>
           </select>
         </div>
         <div class="modal-actions">
-          <button type="button" class="btn btn-secondary" onclick="document.getElementById('generic-modal').classList.remove('active')">Cancel</button>
-          <button type="submit" class="btn btn-primary">Save Changes</button>
+          <button type="button" class="btn btn-secondary" onclick="document.getElementById('generic-modal').classList.remove('active')">${I18N.t('cancel_btn')}</button>
+          <button type="submit" class="btn btn-primary">${I18N.t('save_changes_btn')}</button>
         </div>
       </form>
     `;
@@ -6185,21 +6251,24 @@ const App = {
 
     document.getElementById('edit-user-form').addEventListener('submit', async (e) => {
       e.preventDefault();
+      const persona = document.getElementById('edit-user-persona').value;
+      const meta = this.USER_ROLES[persona] || this.USER_ROLES.field_farmer;
       const res = await API.admin.updateUser(id, {
-        name: document.getElementById('edit-user-name').value,
-        email: document.getElementById('edit-user-email').value,
-        university_id: document.getElementById('edit-user-univ-id').value,
-        role: document.getElementById('edit-user-role').value,
-        job_title: document.getElementById('edit-user-title').value,
+        name: document.getElementById('edit-user-name').value.trim(),
+        email: document.getElementById('edit-user-email').value.trim(),
+        university_id: document.getElementById('edit-user-univ-id').value.trim(),
+        persona,
+        role: meta.role,
+        job_title: meta.ar,
         status: document.getElementById('edit-user-status').value
       });
 
       if (res.success) {
         document.getElementById('generic-modal').classList.remove('active');
-        this.showToast('User updated.', 'optimal');
+        this.showToast(isAr ? 'تم تحديث بيانات المستخدم وصلاحيته.' : 'User updated.', 'optimal');
         this.renderScreen('admin-users');
       } else {
-        alert(res.error || 'Failed to update user');
+        this.showToast(res.error || 'Failed to update user', 'critical');
       }
     });
   },
@@ -6231,16 +6300,17 @@ const App = {
 
     const isSoilAr = I18N.currentLang === 'ar';
     container.innerHTML = `
-      <div class="api-sync-banner">
+        <div class="api-sync-banner">
         <div style="display: inline-flex; align-items: center; gap: 8px;">
           <span class="badge-dot" style="display: inline-block; background: #10B981;"></span>
           <strong>${isSoilAr ? 'مصدر القراءات:' : 'Telemetry Source:'}</strong>
           <span class="ltr-token" style="font-weight: 700; color: var(--primary);">PIQ-2026-001</span>
           <span style="color: var(--text-muted);">${isSoilAr ? '• مستلمة عبر IoT API' : '• Live via IoT API'}</span>
         </div>
+        ${this.getUserPersona() === 'iot_engineer' ? `
         <button class="btn btn-sm btn-secondary" onclick="App.navigate('iot-guide')" style="padding: 4px 10px; font-size: 0.76rem;">
           ${Icons.zap || Icons.activity} ${isSoilAr ? 'روابط API للجهاز' : 'Device API'}
-        </button>
+        </button>` : ''}
       </div>
 
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px;">
@@ -6315,16 +6385,17 @@ const App = {
 
     const isSoilAr = I18N.currentLang === 'ar';
     container.innerHTML = `
-      <div class="api-sync-banner">
+        <div class="api-sync-banner">
         <div style="display: inline-flex; align-items: center; gap: 8px;">
           <span class="badge-dot" style="display: inline-block; background: #10B981;"></span>
           <strong>${isSoilAr ? 'مصدر القراءات:' : 'Telemetry Source:'}</strong>
           <span class="ltr-token" style="font-weight: 700; color: var(--primary);">PIQ-2026-001</span>
           <span style="color: var(--text-muted);">${isSoilAr ? '• مستلمة عبر IoT API' : '• Live via IoT API'}</span>
         </div>
+        ${this.getUserPersona() === 'iot_engineer' ? `
         <button class="btn btn-sm btn-secondary" onclick="App.navigate('iot-guide')" style="padding: 4px 10px; font-size: 0.76rem;">
           ${Icons.zap || Icons.activity} ${isSoilAr ? 'روابط API للجهاز' : 'Device API'}
-        </button>
+        </button>` : ''}
       </div>
 
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px;">
@@ -6492,16 +6563,17 @@ const App = {
 
     const isSoilAr = I18N.currentLang === 'ar';
     container.innerHTML = `
-      <div class="api-sync-banner">
+        <div class="api-sync-banner">
         <div style="display: inline-flex; align-items: center; gap: 8px;">
           <span class="badge-dot" style="display: inline-block; background: #10B981;"></span>
           <strong>${isSoilAr ? 'مصدر القراءات:' : 'Telemetry Source:'}</strong>
           <span class="ltr-token" style="font-weight: 700; color: var(--primary);">PIQ-2026-001</span>
           <span style="color: var(--text-muted);">${isSoilAr ? '• مستلمة عبر IoT API' : '• Live via IoT API'}</span>
         </div>
+        ${this.getUserPersona() === 'iot_engineer' ? `
         <button class="btn btn-sm btn-secondary" onclick="App.navigate('iot-guide')" style="padding: 4px 10px; font-size: 0.76rem;">
           ${Icons.zap || Icons.activity} ${isSoilAr ? 'روابط API للجهاز' : 'Device API'}
-        </button>
+        </button>` : ''}
       </div>
 
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px;">
