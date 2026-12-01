@@ -68,6 +68,9 @@ const API = {
       }
 
       if (response.status === 403) {
+        if (data && data.requires_verification) {
+          return { ...data, success: false, requires_verification: true, email: data.email || null, error: data.error, status: 403 };
+        }
         if (data && data.requires_device_pairing) {
           const u = API.getCurrentUser();
           if (u) {
@@ -79,16 +82,16 @@ const API = {
           if (window.App && window.App.currentScreen !== 'pair-device') {
             window.App.navigate('pair-device');
           }
-          return { success: false, requires_device_pairing: true, error: data.error_ar || data.error, status: 403 };
+          return { ...data, success: false, requires_device_pairing: true, error: data.error_ar || data.error, status: 403 };
         }
         if (window.App && typeof window.App.showToast === 'function') {
           window.App.showToast(data.error || 'Access Denied: 403 Forbidden.', 'critical');
         }
-        return { success: false, error: data.error, status: 403 };
+        return { ...data, success: false, error: data.error, status: 403 };
       }
 
       if (!response.ok) {
-        return { success: false, error: data.error || `HTTP ${response.status} Error`, status: response.status };
+        return { ...data, success: false, error: data.error || `HTTP ${response.status} Error`, status: response.status };
       }
 
       return data;
