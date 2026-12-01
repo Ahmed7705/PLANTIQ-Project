@@ -1234,6 +1234,44 @@ const I18N = {
     return role;
   },
 
+  translateSensor(sensorName, sensorType) {
+    const isAr = this.currentLang === 'ar';
+    const typeKey = String(sensorType || '').toUpperCase().trim();
+    const raw = String(sensorName || '').trim();
+
+    const byType = {
+      SOIL_NPK: { ar: '\u0645\u0642\u064a\u0627\u0633 \u0639\u0646\u0627\u0635\u0631 \u0627\u0644\u062a\u0631\u0628\u0629 (NPK Probe)', en: 'Soil NPK Probe (N-P-K)' },
+      SOIL_PH: { ar: '\u0645\u0642\u064a\u0627\u0633 \u062d\u0645\u0648\u0636\u0629 \u0627\u0644\u062a\u0631\u0628\u0629 (pH Probe)', en: 'Soil pH Probe' },
+      SOIL_EC: { ar: '\u0645\u0642\u064a\u0627\u0633 \u0645\u0644\u0648\u062d\u0629 \u0627\u0644\u062a\u0631\u0628\u0629 (EC Sensor)', en: 'Soil Salinity EC Sensor' },
+      SOIL_MOISTURE: { ar: '\u062d\u0633\u0627\u0633 \u0631\u0637\u0648\u0628\u0629 \u0648\u062d\u0631\u0627\u0631\u0629 \u0627\u0644\u062a\u0631\u0628\u0629', en: 'Soil Moisture & Temperature Sensor' },
+      CAMERA_HD: { ar: '\u0643\u0627\u0645\u064a\u0631\u0627 \u062a\u0634\u062e\u064a\u0635 \u0627\u0644\u0646\u0628\u0627\u062a \u0648\u0631\u0635\u062f \u0627\u0644\u0637\u064a\u0648\u0631 (AI Cam)', en: 'AI Plant Diagnosis & Bird Camera' },
+      SPEAKER_ACOUSTIC: { ar: '\u0648\u062d\u062f\u0629 \u0627\u0644\u0631\u062f\u0639 \u0627\u0644\u0635\u0648\u062a\u064a \u0627\u0644\u062a\u0631\u062f\u062f\u064a \u0648\u0641\u0648\u0642 \u0627\u0644\u0635\u0648\u062a\u064a (18-25 kHz)', en: 'Ultrasonic & Acoustic Deterrent (18-25 kHz)' },
+      TEMPERATURE_DHT22: { ar: '\u062d\u0633\u0627\u0633 \u0627\u0644\u062d\u0631\u0627\u0631\u0629 \u0648\u0627\u0644\u0631\u0637\u0648\u0628\u0629 \u0627\u0644\u0645\u062d\u064a\u0637\u0629 (DHT22)', en: 'Ambient Temp & Humidity (DHT22)' },
+      PIR_MOTION: { ar: '\u062d\u0633\u0627\u0633 \u0631\u0635\u062f \u0627\u0644\u062d\u0631\u0643\u0629 (PIR)', en: 'PIR Motion Detector' },
+    };
+
+    const byRaw = {
+      'مقياس عناصر التربة (npk probe)': byType.SOIL_NPK,
+      'مقياس حموضة التربة (ph probe)': byType.SOIL_PH,
+      'مقياس ملوحة التربة (ec sensor)': byType.SOIL_EC,
+      'حساس رطوبة وحرارة التربة': byType.SOIL_MOISTURE,
+      'كاميرا تشخيص النبات ورصد الطيور (ai cam)': byType.CAMERA_HD,
+      'وحدة الردع الصوتي الترددي وفوق الصوتي (18-25 khz)': byType.SPEAKER_ACOUSTIC,
+    };
+
+    const entry = byRaw[raw.toLowerCase()] || byType[typeKey];
+    if (entry) {
+      return isAr ? entry.ar : entry.en;
+    }
+
+    if (raw) {
+      const hasArabic = /[\u0600-\u06FF]/.test(raw);
+      if (isAr && hasArabic) return raw;
+      if (!isAr && !hasArabic) return raw;
+    }
+    return raw || typeKey || (isAr ? '\u062d\u0633\u0627\u0633' : 'Sensor');
+  },
+
   translateAlertTitle(title) {
     if (!title) return '';
     if (this.currentLang !== 'ar') return title;

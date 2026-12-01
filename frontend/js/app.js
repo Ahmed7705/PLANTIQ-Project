@@ -3836,9 +3836,10 @@ const App = {
           <button class="btn btn-primary" onclick="App.navigate('pair-device')" style="display: flex; align-items: center; gap: 6px;">
             ${Icons.plus} <span>${isAr ? 'ربط جهاز بالباركود' : 'Pair Device (QR)'}</span>
           </button>
+          ${this.currentUser?.role === 'ADMIN' ? `
           <button class="btn btn-secondary" onclick="App.navigate('iot-guide')" style="display: flex; align-items: center; gap: 6px;">
             ${Icons.zap || Icons.activity} <span>${isAr ? 'تعليمات API للجهاز' : 'Device API Guide'}</span>
-          </button>
+          </button>` : ''}
           <button class="btn btn-secondary" onclick="App.renderScreen('devices')" data-i18n="refresh">
             ${Icons.refresh} ${I18N.t('refresh')}
           </button>
@@ -4225,9 +4226,9 @@ const App = {
           <tbody>
             ${sensors.map(s => `
               <tr>
-                <td><strong>${s.sensor_name || s.sensor_type}</strong></td>
+                <td><strong>${I18N.translateSensor(s.sensor_name, s.sensor_type)}</strong></td>
                 <td><code style="background: var(--bg-surface); padding: 2px 6px; border-radius: 4px;">${s.pin_assignment || 'A0'}</code></td>
-                <td>${s.warning_threshold_min} - ${s.warning_threshold_max}</td>
+                <td>${s.warning_threshold_min !== null && s.warning_threshold_min !== undefined && s.warning_threshold_max !== null && s.warning_threshold_max !== undefined ? `${s.warning_threshold_min} - ${s.warning_threshold_max}` : '--'}</td>
                 <td><span class="badge ${s.status === 'OPERATIONAL' ? 'badge-optimal' : 'badge-warning'}">${I18N.translateStatus(s.status)}</span></td>
               </tr>
             `).join('')}
@@ -6316,9 +6317,12 @@ const App = {
               </tr>
             </thead>
             <tbody>
-              ${sensors.map(s => `
+              ${sensors.map(s => {
+                const sLabel = I18N.translateSensor(s.sensor_name, s.sensor_type);
+                const sEscaped = sLabel.replace(/'/g, "\\'");
+                return `
                 <tr>
-                  <td><strong>${s.sensor_name}</strong></td>
+                  <td><strong>${sLabel}</strong></td>
                   <td><span class="ltr-token">${s.device_id}</span></td>
                   <td><code class="ltr-token">${s.pin_assignment || 'A0'}</code></td>
                   <td>${s.calibration_offset}</td>
@@ -6327,16 +6331,16 @@ const App = {
                   <td><span class="badge badge-optimal">${I18N.translateStatus(s.status)}</span></td>
                   <td>
                     <div style="display: flex; gap: 6px;">
-                      <button class="btn btn-sm btn-secondary" onclick="App.calibrateSensorPrompt(${s.sensor_id}, '${s.sensor_name}', ${s.calibration_offset})">
+                      <button class="btn btn-sm btn-secondary" onclick="App.calibrateSensorPrompt(${s.sensor_id}, '${sEscaped}', ${s.calibration_offset})">
                         ${isSoilAr ? 'معايرة' : 'Calibrate'}
                       </button>
-                      <button class="btn btn-sm btn-danger" onclick="App.deleteSensorConfirm(${s.sensor_id}, '${s.sensor_name}')">
+                      <button class="btn btn-sm btn-danger" onclick="App.deleteSensorConfirm(${s.sensor_id}, '${sEscaped}')">
                         ${isSoilAr ? 'حذف' : 'Delete'}
                       </button>
                     </div>
                   </td>
                 </tr>
-              `).join('')}
+              `; }).join('')}
             </tbody>
           </table>
         </div>
