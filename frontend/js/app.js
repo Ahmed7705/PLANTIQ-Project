@@ -48,11 +48,13 @@ const App = {
         this.navigate(this.currentUser ? 'dashboard' : 'landing');
       }
 
-      // 3. Initialize notification polling if logged in (every 2 mins, active tab only)
-      if (this.currentUser) {
+      // 3. Initialize notification polling only for paired users / admins (every 2 mins, active tab only)
+      const isInitPaired = this.currentUser && (this.currentUser.role === 'ADMIN' || this.currentUser.has_paired_device === true || (Array.isArray(this.currentUser.paired_devices) && this.currentUser.paired_devices.length > 0));
+      if (isInitPaired) {
         this.fetchNotifications();
         this.pollTimer = setInterval(() => {
-          if (!document.hidden && this.currentUser) this.fetchNotifications();
+          const stillPaired = this.currentUser && (this.currentUser.role === 'ADMIN' || this.currentUser.has_paired_device === true);
+          if (!document.hidden && stillPaired) this.fetchNotifications();
         }, 120000);
       }
     } catch (e) {
@@ -207,7 +209,8 @@ const App = {
     const isAuthPage = screenName === 'login' || screenName === 'register' || screenName === 'landing' || screenName === 'about' || screenName === 'verify-email' || screenName === 'forgot-password';
 
     // Strictly enforce mandatory #/pair-device before accessing ANY feature
-    if (!isAuthPage && this.currentUser && this.currentUser.role !== 'ADMIN' && this.currentUser.has_paired_device === false) {
+    const userIsPaired = !this.currentUser || this.currentUser.role === 'ADMIN' || this.currentUser.has_paired_device === true || (Array.isArray(this.currentUser.paired_devices) && this.currentUser.paired_devices.length > 0);
+    if (!isAuthPage && this.currentUser && !userIsPaired) {
       if (screenName !== 'pair-device') {
         screenName = 'pair-device';
       }
@@ -291,23 +294,34 @@ const App = {
     document.getElementById('compact-user-name').textContent = fullName;
     document.getElementById('compact-user-role').textContent = roleLabel;
 
+    const isPairedHeader = this.currentUser.role === 'ADMIN' || this.currentUser.has_paired_device === true || (Array.isArray(this.currentUser.paired_devices) && this.currentUser.paired_devices.length > 0);
     const modeText = document.getElementById('mode-text');
     const modeBadge = document.getElementById('system-mode-indicator');
     if (modeText) {
-      if (this.currentUser.has_paired_device === false && this.currentUser.role !== 'ADMIN') {
-        modeText.textContent = isAr ? 'غير مرتبط بجهاز' : 'UNPAIRED';
+      if (!isPairedHeader) {
+        modeText.textContent = isAr ? 'بانتظار ربط الجهاز' : 'PAIRING REQUIRED';
         if (modeBadge) modeBadge.className = 'mode-badge demo';
       } else {
         modeText.textContent = I18N.t('live_hardware');
         if (modeBadge) modeBadge.className = 'mode-badge live';
       }
     }
+
+    // Lock header search, notifications, and profile/settings shortcuts until device is paired
+    const hSearch = document.querySelector('.header-search');
+    if (hSearch) hSearch.style.display = isPairedHeader ? '' : 'none';
+    const notifBtn = document.getElementById('notifications-btn');
+    if (notifBtn && notifBtn.parentElement) notifBtn.parentElement.style.display = isPairedHeader ? '' : 'none';
+    const dProf = document.getElementById('dropdown-profile-btn');
+    if (dProf) dProf.style.display = isPairedHeader ? '' : 'none';
+    const dSett = document.getElementById('dropdown-settings-btn');
+    if (dSett) dSett.style.display = isPairedHeader ? '' : 'none';
   },
 
   renderSidebar() {
     const menuContainer = document.getElementById('sidebar-nav-menu');
     const role = this.currentUser ? this.currentUser.role : 'USER';
-    const isPaired = !this.currentUser || role === 'ADMIN' || this.currentUser.has_paired_device !== false;
+    const isPaired = !this.currentUser || role === 'ADMIN' || this.currentUser.has_paired_device === true || (Array.isArray(this.currentUser.paired_devices) && this.currentUser.paired_devices.length > 0);
 
     if (!isPaired) {
       menuContainer.innerHTML = `
@@ -352,10 +366,6 @@ const App = {
       <button class="nav-item ${this.currentScreen === 'devices' ? 'active' : ''}" onclick="App.navigate('devices')">
         ${Icons.devices}
         <span data-i18n="nav_devices">${I18N.t('nav_devices')}</span>
-      </button>
-      <button class="nav-item ${this.currentScreen === 'iot-guide' ? 'active' : ''}" onclick="App.navigate('iot-guide')">
-        ${Icons.zap || Icons.activity}
-        <span data-i18n="nav_iot_guide">${I18N.t('nav_iot_guide')}</span>
       </button>
       <button class="nav-item ${this.currentScreen === 'alerts' ? 'active' : ''}" onclick="App.navigate('alerts')">
         ${Icons.alerts}
@@ -403,6 +413,10 @@ const App = {
         <button class="nav-item ${this.currentScreen === 'admin-logs' ? 'active' : ''}" onclick="App.navigate('admin-logs')">
           ${Icons.fileText || Icons.reports}
           <span data-i18n="nav_admin_logs">${I18N.t('nav_admin_logs')}</span>
+        </button>
+        <button class="nav-item ${this.currentScreen === 'iot-guide' ? 'active' : ''}" onclick="App.navigate('iot-guide')">
+          ${Icons.zap || Icons.activity}
+          <span data-i18n="nav_iot_guide">${I18N.t('nav_iot_guide')}</span>
         </button>
         <button class="nav-item ${this.currentScreen === 'admin-settings' ? 'active' : ''}" onclick="App.navigate('admin-settings')">
           ${Icons.settings}
@@ -498,6 +512,7 @@ const App = {
         this.renderPairDevice(viewport);
         break;
       case 'iot-guide':
+        if (!this.checkAdmin()) return;
         pageTitle.textContent = I18N.t('nav_iot_guide');
         this.renderIoTGuide(viewport);
         break;
