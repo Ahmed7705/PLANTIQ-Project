@@ -190,9 +190,9 @@ def list_device_zones():
 
 
 @devices_bp.route('', methods=['POST'])
-@admin_required
+@token_required
 def create_device():
-    """Registers a new agricultural hardware device (Admin only)."""
+    """Registers a new agricultural hardware device for paired users and admins."""
     data = request.get_json(silent=True) or {}
     device_id = (data.get('device_id') or '').strip().upper()
     device_name = (data.get('device_name') or '').strip()
@@ -246,6 +246,7 @@ def create_device():
     """, (device_id, device_name, zone_id, user_id, mcu, fw, pwd_hash, f"PLANTIQ:{device_id}", is_sim, battery, solar))
 
     execute_db("INSERT IGNORE INTO user_devices (user_id, device_id) VALUES (%s, %s)", (user_id, device_id))
+    log_audit_event('DEVICE_REGISTERED', 'DEVICE', device_id, {'name': device_name, 'user_id': user_id})
 
     return jsonify({
         'success': True,

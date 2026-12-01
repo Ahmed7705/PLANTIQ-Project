@@ -3833,11 +3833,10 @@ const App = {
           <p style="color: var(--text-muted); font-size: 0.9rem;" data-i18n="device_management_sub">${I18N.t('device_management_sub')}</p>
         </div>
         <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-          ${this.currentUser?.role === 'ADMIN' ? `
           <button class="btn btn-primary" onclick="App.openAddDeviceModal()" style="display: flex; align-items: center; gap: 6px;">
             ${Icons.plus} <span>${I18N.t('add_device_btn')}</span>
-          </button>` : ''}
-          <button class="btn ${this.currentUser?.role === 'ADMIN' ? 'btn-secondary' : 'btn-primary'}" onclick="App.navigate('pair-device')" style="display: flex; align-items: center; gap: 6px;">
+          </button>
+          <button class="btn btn-secondary" onclick="App.navigate('pair-device')" style="display: flex; align-items: center; gap: 6px;">
             ${Icons.plus} <span>${isAr ? 'ربط جهاز بالباركود' : 'Pair Device (QR)'}</span>
           </button>
           ${this.currentUser?.role === 'ADMIN' ? `
