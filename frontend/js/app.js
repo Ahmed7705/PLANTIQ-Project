@@ -392,8 +392,20 @@ const App = {
   },
 
   renderScreen(name) {
-    const viewport = document.getElementById('app-viewport');
+    const rawViewport = document.getElementById('app-viewport');
     const pageTitle = document.getElementById('page-title');
+    const renderSeq = (this._navSeq = (this._navSeq || 0) + 1);
+    const viewport = new Proxy(rawViewport, {
+      set(target, prop, value) {
+        if (prop === 'innerHTML' && App._navSeq !== renderSeq) return true;
+        target[prop] = value;
+        return true;
+      },
+      get(target, prop) {
+        const v = target[prop];
+        return typeof v === 'function' ? v.bind(target) : v;
+      }
+    });
 
     // Dismiss any active modals upon navigation
     const gm = document.getElementById('generic-modal');
