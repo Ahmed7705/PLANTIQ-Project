@@ -88,6 +88,9 @@ def register():
     email = data.get('email', '').strip()
     password = data.get('password', '')
     raw_title = (data.get('job_title') or '').strip()
+    pref_lang = (data.get('preferred_language') or 'en').strip().lower()
+    if pref_lang not in ('ar', 'en'):
+        pref_lang = 'en'
     role = 'USER'
 
     allowed_self_titles = {
@@ -112,27 +115,51 @@ def register():
     # Check if username or email exists
     existing = query_db("SELECT user_id FROM users WHERE username = %s OR email = %s", (username, email), one=True)
     if existing:
-        return jsonify({'success': False, 'error': 'Username or Email is already registered.'}), 409
+        return jsonify({
+            'success': False,
+            'error': 'Username or Email is already registered.',
+            'error_ar': 'اسم المستخدم أو البريد الإلكتروني مسجل مسبقاً.'
+        }), 409
 
-    # Generate 6-digit OTP verification code
-    otp_code = f"{random.randint(100000, 999999)}"
     pwd_hash = generate_password_hash(password)
 
     last_id, _ = execute_db("""
-        INSERT INTO users (username, name, email, password_hash, role, job_title, status, preferred_language, preferred_theme, is_verified, verification_code, verification_expires_at)
-        VALUES (%s, %s, %s, %s, %s, %s, 'ACTIVE', 'en', 'light', 0, %s, NOW() + INTERVAL 15 MINUTE)
-    """, (username, name, email, pwd_hash, role, job_title, otp_code))
+        INSERT INTO users (username, name, email, password_hash, role, job_title, status, preferred_language, preferred_theme, is_verified, verification_code, verification_expires_at, last_login_at)
+        VALUES (%s, %s, %s, %s, %s, %s, 'ACTIVE', %s, 'light', 1, NULL, NULL, NOW())
+    """, (username, name, email, pwd_hash, role, job_title, pref_lang))
 
-    # Send ultra-concise verification OTP email via Resend
-    email_res = EmailService.send_verification_email(email, name or username, otp_code)
-    log_audit_event('USER_REGISTERED', 'USER', last_id, {'email': email, 'email_sent': email_res.get('success', False)})
+    log_audit_event('USER_REGISTERED', 'USER', last_id, {'email': email, 'auto_verified': True})
 
-    return jsonify({
-        'success': True,
-        'requires_verification': True,
+    token = create_token(last_id, role, username)
+    paired_ids = get_user_paired_devices(last_id)
+    safe_user = {
+        'user_id': last_id,
+        'username': username,
+        'university_id': '',
+        'name': name,
         'email': email,
-        'message': 'Account created successfully! A 6-digit verification code has been sent to your email.'
-    }), 201
+        'phone': '',
+        'role': role,
+        'job_title': job_title,
+        'persona': resolve_user_persona(role, job_title),
+        'preferred_language': pref_lang,
+        'preferred_theme': 'light',
+        'avatar_url': None,
+        'paired_devices': paired_ids,
+        'has_paired_device': len(paired_ids) > 0
+    }
+
+    resp = make_response(jsonify({
+        'success': True,
+        'requires_verification': False,
+        'email': email,
+        'message': 'Account created successfully! Please pair your PlantIQ device to get started.',
+        'message_ar': 'تم إنشاء الحساب بنجاح! يرجى ربط جهاز PlantIQ للمتابعة.',
+        'token': token,
+        'user': safe_user
+    }), 201)
+    resp.set_cookie('plantiq_token', token, max_age=86400, httponly=False, samesite='Lax')
+    return resp
 
 @auth_bp.route('/verify-email', methods=['POST'])
 def verify_email():

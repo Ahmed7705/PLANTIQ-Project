@@ -139,8 +139,8 @@ const App = {
       }
 
       // 3. Refresh current user profile & permissions from backend to prevent stale localStorage permissions
-      if (this.currentUser) {
-        API.auth.me().then(meRes => {
+      if (this.currentUser && typeof API.auth.getMe === 'function') {
+        API.auth.getMe().then(meRes => {
           if (meRes && meRes.success && meRes.user) {
             this.currentUser = meRes.user;
             API.setCurrentUser(meRes.user);
@@ -1929,7 +1929,7 @@ const App = {
                 </div>
 
                 <button type="submit" class="auth-btn-primary-creative" id="reg-submit-btn">
-                  <span>${isAr ? 'تأكيد الحساب والانتقال للتحقق' : 'Create Account & Verify'}</span>
+                  <span>${isAr ? 'إنشاء الحساب والمتابعة' : 'Create Account'}</span>
                   <span class="auth-btn-arrow">${isAr ? '←' : '→'}</span>
                 </button>
               </form>
@@ -1983,14 +1983,18 @@ const App = {
       });
 
       btn.disabled = false;
-      btn.innerHTML = `<span>${isAr ? 'تأكيد الحساب والانتقال للتحقق' : 'Create Account & Verify'}</span><span class="auth-btn-arrow">${isAr ? '←' : '→'}</span>`;
+      btn.innerHTML = `<span>${isAr ? 'إنشاء الحساب والمتابعة' : 'Create Account'}</span><span class="auth-btn-arrow">${isAr ? '←' : '→'}</span>`;
 
-      if (res.success) {
+      if (res.success && !res.requires_verification && res.user) {
+        this.currentUser = res.user;
+        this.showToast(isAr ? (res.message_ar || 'تم إنشاء الحساب بنجاح! يرجى ربط جهاز PlantIQ للمتابعة.') : (res.message || 'Account created successfully!'), 'optimal');
+        this.navigate(this.getDefaultScreenForUser(res.user));
+      } else if (res.success) {
         this.pendingVerificationEmail = email;
         this.showToast(res.message || 'Account created! Please check your email for the verification code.', 'optimal');
         this.navigate('verify-email');
       } else {
-        this.showToast(res.error || 'Registration failed', 'critical');
+        this.showToast(isAr ? (res.error_ar || res.error || 'فشل إنشاء الحساب') : (res.error || 'Registration failed'), 'critical');
       }
     });
   },
@@ -5670,8 +5674,9 @@ const App = {
         this.stopQrCamera();
         this.currentUser = { ...this.currentUser, has_paired_device: true, paired_devices: res.paired_devices || [res.device_id] };
         API.setCurrentUser(this.currentUser);
+        this.fetchNotifications();
         this.showToast(isAr ? 'تم ربط الجهاز بنجاح' : 'Device paired successfully', 'optimal');
-        this.navigate('dashboard');
+        this.navigate(this.getDefaultScreenForUser(this.currentUser));
       } else {
         this.showToast(isAr ? (res.error_ar || res.error || 'فشل الربط') : (res.error || 'Pairing failed'), 'critical');
       }
